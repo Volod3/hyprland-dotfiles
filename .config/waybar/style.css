@@ -273,8 +273,9 @@ window#waybar.empty #window {
   color: alpha(@text, 0.45);
 }
 
-/* мова — кнопка (клік перемикає розкладку) */
-#language:hover {
+/* мова — кнопка (клік перемикає розкладку); годинник — так само підсвічується при наведенні */
+#language:hover,
+#clock:hover {
   color: @accent;
 }
 
