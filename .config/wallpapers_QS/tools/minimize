@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""minimize — згортання вікон, як у KDE (Hyprland 0.57 сам кнопку «–» у програмах ігнорує).
+
+  minimize                 згорнути активне вікно (Win+H / Win+PgDown)
+  minimize restore [ADDR]  повернути вікно (без ADDR — останнє згорнуте) на поточний стіл і дати фокус
+  minimize run [--hint X]... -- CMD...
+                           «запустити програму»: якщо таке вікно згорнуте — повернути його, інакше запустити CMD
+                           (так працюють бокова панель, лаунчер, wofi і клавіші програм)
+  minimize waybar          JSON для модуля waybar (скільки згорнуто)
+  minimize menu            список згорнутих (wofi) → повернути вибране
+
+Згорнуті вікна живуть у спецстолі special:minimized; список — ~/.cache/minimized.json.
+"""
+import json, os, re, subprocess, sys
+
+STATE = os.path.expanduser("~/.cache/minimized.json")
+SPECIAL = "special:minimized"
+SIGNAL = 9          # waybar custom/minimized
+
+
+def hc(*a, j=False):
+    try:
+        out = subprocess.run(["hyprctl", *a] + (["-j"] if j else []), capture_output=True, text=True, timeout=4).stdout
+        return json.loads(out) if j else out
+    except Exception:  # noqa: BLE001
+        return [] if j else ""
+
+
+def dsp(lua):
+    hc("dispatch", lua)
+
+
+def clients():
+    return hc("clients", j=True) or []
+
+
+def load():
+    try:
+        return json.load(open(STATE))
+    except (OSError, ValueError):
+        return []
+
+
+def save(lst):
+    tmp = STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(lst, f, ensure_ascii=False)
+    os.replace(tmp, STATE)
+    subprocess.run(["pkill", "-RTMIN+%d" % SIGNAL, "-x", "waybar"], capture_output=True)
+
+
+def alive():
+    """Список згорнутих, яких ще не закрили і які досі в спецстолі."""
+    cl = {c["address"]: c for c in clients()}
+    out = []
+    for e in load():
+        c = cl.get(e["address"])
+        if c and c.get("workspace", {}).get("name") == SPECIAL:
+            e.update(title=c.get("title", e.get("title", "")))
+            out.append(e)
+    return out
+
+
+def minimize():
+    w = hc("activewindow", j=True)
+    if not isinstance(w, dict) or not w.get("address"):
+        return 1
+    if w.get("workspace", {}).get("name", "").startswith("special:"):
+        return 0
+    lst = [e for e in alive() if e["address"] != w["address"]]
+    lst.append({"address": w["address"], "class": w.get("class", ""), "initialClass": w.get("initialClass", ""),
+                "title": w.get("title", ""), "floating": w.get("floating", False)})
+    if w.get("fullscreen"):
+        dsp('hl.dsp.window.fullscreen({ mode = "0" })')
+    dsp("hl.dsp.window.move({ workspace = '%s', window = 'address:%s', follow = false })" % (SPECIAL, w["address"]))
+    save(lst)
+    return 0
+
+
+def restore(addr=None):
+    lst = alive()
+    if not lst:
+        save(lst)
+        return 1
+    if addr and not addr.startswith("0x"):
+        addr = "0x" + addr
+    e = next((x for x in lst if x["address"] == addr), None) if addr else lst[-1]
+    if not e:
+        return 1
+    ws = hc("activeworkspace", j=True)
+    wid = ws.get("id", 1) if isinstance(ws, dict) else 1
+    dsp("hl.dsp.window.move({ workspace = '%s', window = 'address:%s', follow = false })" % (wid, e["address"]))
+    dsp("hl.dsp.focus({ window = 'address:%s' })" % e["address"])
+    save([x for x in lst if x["address"] != e["address"]])
+    return 0
+
+
+def norm(s):
+    s = os.path.basename(str(s or "")).lower()
+    s = re.sub(r"\.desktop$", "", s)
+    s = re.sub(r"[-_](stable|beta|bin|desktop|launcher)$", "", s)
+    return s
+
+
+def run(argv):
+    hints, cmd = [], []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--hint" and i + 1 < len(argv):
+            hints.append(argv[i + 1]); i += 2
+        elif argv[i] == "--":
+            cmd = argv[i + 1:]; break
+        else:
+            cmd = argv[i:]; break
+    if cmd:
+        first = cmd[0] if len(cmd) > 1 or " " not in cmd[0] else cmd[0].split()[0]
+        if first in ("sh", "bash") and "-c" in cmd:
+            first = (cmd[cmd.index("-c") + 1].split() or [""])[0]
+        hints.append(first)
+    keys = {norm(h) for h in hints if h}
+    keys |= {k.split(".")[-1] for k in keys if "." in k}          # org.telegram.desktop → desktop? (короткий хвіст)
+    keys.discard(""); keys.discard("desktop"); keys.discard("env"); keys.discard("setsid")
+    for e in reversed(alive()):
+        cls = {norm(e.get("class")), norm(e.get("initialClass"))}
+        cls |= {c.split(".")[-1] for c in cls if "." in c} | {c.split(".")[-2] for c in cls if c.count(".") >= 2}
+        if keys & cls or any(k and (k in c or c in k) for k in keys for c in cls if len(c) > 3 and len(k) > 3):
+            return restore(e["address"])
+    if cmd:
+        if len(cmd) == 1:
+            cmd = ["sh", "-c", cmd[0]]
+        subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return 0
+
+
+def waybar():
+    lst = alive()
+    if not lst:
+        print(json.dumps({"text": "", "class": "empty", "tooltip": ""}))
+        return 0
+    tip = "Згорнуті вікна (клік — повернути останнє, ПКМ — список):\n" + "\n".join("• " + (e.get("title") or e.get("class"))[:60] for e in reversed(lst))
+    print(json.dumps({"text": "󰖰 %d" % len(lst), "class": "has", "tooltip": tip}, ensure_ascii=False))
+    return 0
+
+
+def menu():
+    lst = list(reversed(alive()))
+    if not lst:
+        return 1
+    rows = ["%d. %s — %s" % (i + 1, (e.get("title") or "")[:70], e.get("class", "")) for i, e in enumerate(lst)]
+    r = subprocess.run(["wofi", "--dmenu", "--prompt", "Повернути вікно", "-i"], input="\n".join(rows),
+                       capture_output=True, text=True)
+    sel = r.stdout.strip()
+    if not sel:
+        return 1
+    n = int(sel.split(".", 1)[0]) - 1
+    return restore(lst[n]["address"]) if 0 <= n < len(lst) else 1
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        return minimize()
+    if a[0] == "restore":
+        return restore(a[1] if len(a) > 1 else None)
+    if a[0] == "run":
+        return run(a[1:])
+    if a[0] == "waybar":
+        return waybar()
+    if a[0] == "menu":
+        return menu()
+    print(__doc__)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

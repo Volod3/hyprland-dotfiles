@@ -402,3 +402,7 @@ label:focus {
 #custom-appmenu {
   padding: 0 14px 0 10px;
 }
+
+/* згорнуті вікна (tools/minimize) */
+#custom-minimized { padding: 0 9px; font-size: 14px; color: @accent; }
+#custom-minimized.empty { padding: 0; margin: 0; min-width: 0; }

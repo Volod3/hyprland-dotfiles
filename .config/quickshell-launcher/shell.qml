@@ -172,7 +172,9 @@ PanelWindow {
         var full = app.terminal ? ("kitty -e sh -c " + win.shq(app.exec)) : String(app.exec);
         console.log("launch: " + full);
         // setsid -f: повністю відв'язуємо дочірній процес, щоб лаунчер його не тримав
-        Quickshell.execDetached(["setsid", "-f", "sh", "-c", full]);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/minimize", "run",
+                                 "--hint", String(app.id || ""), "--hint", String(app.wmclass || ""), "--",
+                                 "setsid", "-f", "sh", "-c", full]);   // згорнуту — повернути, а не відкрити вдруге
         win.closePanel();
     }
 

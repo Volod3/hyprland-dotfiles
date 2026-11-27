@@ -95,6 +95,7 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 | **Pause** | меню тем |
 | **Win+F** / **F11** | на весь екран |
 | **Win+Shift+F** | розгорнути |
+| **Win+H** / **Win+PgDown** | згорнути вікно (повернути — запустити програму ще раз, значок 󰖰 у панелі або **Win+Shift+H**) |
 | **Win+Shift+V** | плаваюче вікно |
 | **Win+Alt+P** | псевдоплитка |
 | **Win+1…0** / **Win+Shift+1…0** | робочий стіл / перенести вікно |

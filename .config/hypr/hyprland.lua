@@ -340,14 +340,28 @@ local mainMod = "SUPER" -- комбінації на Win; сама клавіш�
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 
-hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("pavucontrol"))
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("google-chrome-stable"))
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("Telegram"))
+-- згортання вікон як у KDE (кнопку «–» у програмах Hyprland 0.57 ігнорує): Win+H / Win+PgDown — згорнути,
+-- повернути — повторний запуск програми (клавіша, панель, лаунчер), значок 󰖰 у waybar або Win+Shift+H (список)
+local minimizeTool = "/home/voltimeter/.config/wallpapers_QS/tools/minimize"
+local minimizeRun = minimizeTool .. " run -- "
+hl.bind(mainMod .. " + H", hl.dsp.exec_cmd(minimizeTool))
+hl.bind(mainMod .. " + Page_Down", hl.dsp.exec_cmd(minimizeTool))
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd(minimizeTool .. " menu"))
+-- програма сама просить уваги / фокус (наприклад, запустили вдруге Telegram) — повернути зі згорнутих
+hl.on("window.urgent", function(w)
+    if w and w.workspace and w.workspace.name == "special:minimized" then
+        hl.dispatch(hl.dsp.exec_cmd(minimizeTool .. " restore " .. w.address))
+    end
+end)
+
+hl.bind(mainMod .. " + S", hl.dsp.exec_cmd(minimizeRun .. "pavucontrol"))
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(minimizeRun .. "google-chrome-stable"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(minimizeRun .. "Telegram"))
 -- hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("flatpak run com.ktechpit.whatsie"))  -- Whatsie не встановлений
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("dolphin"))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("wofi --show drun"))
-hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("kate"))                -- текстовий редактор
-hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd("code"))       -- Visual Studio Code
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(minimizeRun .. "dolphin"))
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("c=$(wofi --show drun --define=drun-print_command=true) && [ -n \"$c\" ] && " .. minimizeRun .. "\"$c\""))   -- згорнуту програму поверне, а не відкриє вдруге
+hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(minimizeRun .. "kate"))                -- текстовий редактор
+hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd(minimizeRun .. "code"))       -- Visual Studio Code
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/lock"))   -- заблокувати екран
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("/home/voltimeter/.config/theme-switch/bin/hypr-settings"))   -- налаштування Hyprland
 
@@ -477,15 +491,22 @@ hl.window_rule({
 -- Лаунчери / інсталятори / вікна Proton: плаваючі, свого розміру, збоку — решта місця лишається іншим вікнам.
 hl.window_rule({
     name  = "games-launchers-float",
-    match = { title = ".+", class = "^(steam_app_[0-9]+|.*\\.exe|lutris|net\\.lutris\\.Lutris|heroic|com\\.heroicgameslauncher\\.hgl|bottles|com\\.usebottles\\.bottles|steam_proton|wine.*)$" },
+    match = { title = ".+", class = "^(steam_app_[0-9]{9,}|.*\\.exe|lutris|net\\.lutris\\.Lutris|heroic|com\\.heroicgameslauncher\\.hgl|bottles|com\\.usebottles\\.bottles|steam_proton|wine.*)$" },
     float  = true,
     move   = "24 64",              -- збоку (лівий верхній кут під панеллю), а не посередині — як у KDE; тягати: Win+ЛКМ або за свій заголовок
 })
--- Справжні ігри: одразу на весь екран (F11 — повернути у вікно і назад).
--- steam_app_<до 8 цифр> — ігри зі Steam; сторонні ярлики (10 цифр) часто лаунчери, тож лише плаваючі.
+-- Ігри зі Steam (steam_app_<до 8 цифр>): плаваючі по центру свого розміру; на весь екран вони переходять САМІ
+-- (Unity / Proton просять це в налаштуваннях гри). Примусове розгортання конфліктувало з цим: чорний екран до Esc.
+hl.window_rule({
+    name  = "steam-games-float",
+    match = { title = ".+", class = "^steam_app_[1-9][0-9]{0,7}$" },
+    float  = true,
+    center = true,
+})
+-- Нативні ігри, що самі на весь екран не переходять: розгорнути (F11 — у вікно і назад).
 hl.window_rule({
     name  = "games-fullscreen",
-    match = { title = ".+", class = "^(steam_app_[1-9][0-9]{0,7}|gamescope|minecraft.*|Minecraft.*|sober|org\\.vinegarhq\\.Sober|retroarch|osu!?|hl2_linux|csgo_linux64|cs2|dota2|factorio|[Tt]erraria.*|[Ss]tardew.*|[Hh]ollow_knight.*|[Cc]eleste.*|mysummercar\\.exe)$" },
+    match = { title = ".+", class = "^(gamescope|minecraft.*|Minecraft.*|sober|org\\.vinegarhq\\.Sober|retroarch|osu!?|hl2_linux|csgo_linux64|cs2|dota2|factorio|[Tt]erraria.*|[Ss]tardew.*|[Hh]ollow_knight.*|[Cc]eleste.*)$" },
     fullscreen = true,
 })
 -- (title = ".+": випадні списки / меню / підказки Wine не мають заголовка — їх правила не чіпають,

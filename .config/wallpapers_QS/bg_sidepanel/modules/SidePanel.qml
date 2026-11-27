@@ -164,7 +164,10 @@ Scope {
         if (!a || !a.exec) return
         const cmd = a.terminal ? "kitty -e sh -c '" + String(a.exec).replace(/'/g, "'\\''") + "'" : String(a.exec)
         // ~/.cache/gpu-env.sh — вибір відеокарти (Win+I → Живлення → Відеокарта), пише tools/powerd
-        Quickshell.execDetached(["setsid", "-f", "sh", "-c", ". \"$HOME/.cache/gpu-env.sh\" 2>/dev/null; " + cmd])
+        // через tools/minimize: якщо програма згорнута — повернути її, а не відкривати вдруге
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/minimize", "run",
+                                 "--hint", String(a.id || ""), "--hint", String(a.wmclass || ""), "--",
+                                 "setsid", "-f", "sh", "-c", ". \"$HOME/.cache/gpu-env.sh\" 2>/dev/null; " + cmd])
         root.open = false
     }
 
