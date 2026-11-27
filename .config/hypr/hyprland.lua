@@ -477,7 +477,7 @@ hl.window_rule({
 -- Лаунчери / інсталятори / вікна Proton: плаваючі, свого розміру, по центру — решта місця лишається іншим вікнам.
 hl.window_rule({
     name  = "games-launchers-float",
-    match = { class = "^(steam_app_[0-9]+|.*\\.exe|lutris|net\\.lutris\\.Lutris|heroic|com\\.heroicgameslauncher\\.hgl|bottles|com\\.usebottles\\.bottles|steam_proton|wine.*)$" },
+    match = { title = ".+", class = "^(steam_app_[0-9]+|.*\\.exe|lutris|net\\.lutris\\.Lutris|heroic|com\\.heroicgameslauncher\\.hgl|bottles|com\\.usebottles\\.bottles|steam_proton|wine.*)$" },
     float  = true,
     center = true,
 })
@@ -485,9 +485,11 @@ hl.window_rule({
 -- steam_app_<до 8 цифр> — ігри зі Steam; сторонні ярлики (10 цифр) часто лаунчери, тож лише плаваючі.
 hl.window_rule({
     name  = "games-fullscreen",
-    match = { class = "^(steam_app_[1-9][0-9]{0,7}|gamescope|minecraft.*|Minecraft.*|sober|org\\.vinegarhq\\.Sober|retroarch|osu!?|hl2_linux|csgo_linux64|cs2|dota2|factorio|[Tt]erraria.*|[Ss]tardew.*|[Hh]ollow_knight.*|[Cc]eleste.*|mysummercar\\.exe)$" },
+    match = { title = ".+", class = "^(steam_app_[1-9][0-9]{0,7}|gamescope|minecraft.*|Minecraft.*|sober|org\\.vinegarhq\\.Sober|retroarch|osu!?|hl2_linux|csgo_linux64|cs2|dota2|factorio|[Tt]erraria.*|[Ss]tardew.*|[Hh]ollow_knight.*|[Cc]eleste.*|mysummercar\\.exe)$" },
     fullscreen = true,
 })
+-- (title = ".+": випадні списки / меню / підказки Wine не мають заголовка — їх правила не чіпають,
+--  інакше список роздільних здатностей у налаштуваннях гри розгортався на весь екран і стрибав у центр)
 -- лаунчери з «грою» в класі, але не ігри (вікна вибору, налаштувань, оновлень) — не на весь екран
 hl.window_rule({
     name  = "game-launcher-windows",
