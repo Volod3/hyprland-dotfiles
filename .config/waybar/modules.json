@@ -85,6 +85,15 @@
       "on-click-right": "wofi --show drun",
       "tooltip": true
   },
+  "custom/minimized": {
+    "exec": "~/.config/wallpapers_QS/tools/minimize waybar",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 9,
+    "on-click": "~/.config/wallpapers_QS/tools/minimize restore",
+    "on-click-right": "~/.config/wallpapers_QS/tools/minimize menu",
+    "tooltip": true
+  },
   "custom/notification": {
     "tooltip": false,
     // "format": "{} {icon}",

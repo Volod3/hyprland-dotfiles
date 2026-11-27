@@ -20,6 +20,7 @@
     "custom/appmenu",
     // "group/quicklinks",
     "tray",
+    "custom/minimized",       // згорнуті вікна (з'являється, лише коли щось згорнуто)
     //"bluetooth",
     //"network",
     //"hyprland/window"
