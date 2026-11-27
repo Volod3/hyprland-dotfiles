@@ -474,12 +474,12 @@ hl.window_rule({
 -- overlayLayerRule:set_enabled(false)
 
 -- ===== Ігри та лаунчери (див. також tools/gamemode) =====
--- Лаунчери / інсталятори / вікна Proton: плаваючі, свого розміру, по центру — решта місця лишається іншим вікнам.
+-- Лаунчери / інсталятори / вікна Proton: плаваючі, свого розміру, збоку — решта місця лишається іншим вікнам.
 hl.window_rule({
     name  = "games-launchers-float",
     match = { title = ".+", class = "^(steam_app_[0-9]+|.*\\.exe|lutris|net\\.lutris\\.Lutris|heroic|com\\.heroicgameslauncher\\.hgl|bottles|com\\.usebottles\\.bottles|steam_proton|wine.*)$" },
     float  = true,
-    center = true,
+    move   = "24 64",              -- збоку (лівий верхній кут під панеллю), а не посередині — як у KDE; тягати: Win+ЛКМ або за свій заголовок
 })
 -- Справжні ігри: одразу на весь екран (F11 — повернути у вікно і назад).
 -- steam_app_<до 8 цифр> — ігри зі Steam; сторонні ярлики (10 цифр) часто лаунчери, тож лише плаваючі.
