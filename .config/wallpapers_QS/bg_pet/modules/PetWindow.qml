@@ -1606,7 +1606,8 @@ PanelWindow {
         onTriggered: {
             interval = win.nextFreeWillMs()
             if (petBrain.busy || petBrain.deciding || win.isWandering || !win.grounded && !win.sleeping) return
-            const acts = win.availableActions()
+            // сама собі (без прохання) не шкодить: розбитись / сховатись / вийти — лише якщо попросили в чаті
+            const acts = win.availableActions().filter(a => a !== "shatter" && a !== "hide" && a !== "quit")
             if (!acts.length) return
             win.pendingActions = acts
             petBrain.decide(win.situation(), acts)

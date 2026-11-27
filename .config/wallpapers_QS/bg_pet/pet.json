@@ -216,7 +216,7 @@
       "inChat": true,                  // у розмові може сама щось зробити (дописує тег [dance] тощо)
       "fallbackRandom": true,          // якщо модель не відповіла / сказала дурницю — обирає навмання
       // що їй ДОЗВОЛЕНО (білий список). Можливі: dance, sleep, wake, hop, flip, travel, look, say, nothing,
-      // а також poke, hide, shatter — якщо не шкода 💀
+      // а також poke, hide, shatter — якщо не шкода 💀 (shatter / hide вона робить лише на прохання в чаті, сама — ніколи)
       "actions": ["dance", "sleep", "wake", "hop", "flip", "travel", "say", "nothing", "poke", "shatter"]   // "look" прибрано: сама не підглядає, лише на прохання
     },
 
