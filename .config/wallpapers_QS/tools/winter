@@ -4,6 +4,8 @@
   winter status             JSON: режим, чи активний зараз, кількість снігу
   winter mode auto|on|off   auto — з 1 грудня до кінця лютого (у південній півкулі: червень–серпень, якщо "south": true)
   winter snow 0..100        скільки снігу
+  winter windows on|off     снігові шапки на вікнах
+  winter floor on|off       замет унизу екрана
   winter apply              перерахувати «чи зима зараз» і оновити все (викликають налаштування і шпалери раз на годину)
 
 Стан: ~/.config/wallpapers_QS/themes/winter.json (за ним стежать усі вікна Quickshell — ThemeColors.winter).
@@ -27,6 +29,8 @@ def load():
     d.setdefault("mode", "auto")
     d.setdefault("snow", 60)
     d.setdefault("south", False)
+    d.setdefault("windows", True)
+    d.setdefault("floor", True)
     return d
 
 
@@ -99,6 +103,8 @@ def main():
         d["mode"] = a[1]; write(STATE, json.dumps(d, ensure_ascii=False, indent=1)); apply()
     elif a[0] == "snow" and len(a) > 1:
         d["snow"] = max(0, min(100, int(float(a[1])))); write(STATE, json.dumps(d, ensure_ascii=False, indent=1)); apply()
+    elif a[0] in ("windows", "floor") and len(a) > 1:
+        d[a[0]] = a[1] in ("on", "1", "true"); write(STATE, json.dumps(d, ensure_ascii=False, indent=1)); apply()
     elif a[0] == "apply":
         apply()
     elif a[0] == "status":

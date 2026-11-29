@@ -21,6 +21,8 @@ Item {
     property string note: ""
 
     function val(k, d) { const x = vals[k]; return (x === undefined || x === null) ? d : x }
+    // «needs»: розділ / рядок показується лише якщо таке залізо є (hw.battery, hw.lid, hw.touchpad, hw.kbdlight, hw.dgpu…)
+    function has(o) { return !o || !o.needs || page.val(o.needs, true) !== false }
 
     function reload() { if (!getP.running) getP.running = true }
     Component.onCompleted: reload()
@@ -154,7 +156,7 @@ Item {
             spacing: 18
 
             Repeater {
-                model: page.schema
+                model: page.schema.filter(x => page.has(x))
                 Column {
                     id: sec
                     required property var modelData
@@ -177,7 +179,7 @@ Item {
                             width: parent.width - 28
 
                             Repeater {
-                                model: sec.modelData.items
+                                model: sec.modelData.items.filter(x => page.has(x))
                                 Item {
                                     id: row
                                     required property var modelData

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""btauto — автопідключення вибраних Bluetooth-пристроїв (навушники, колонка, геймпад…).
+
+  btauto watch            служба (автозапуск з hyprland.lua): щойно Bluetooth увімкнено / ПК прокинувся /
+                          пристрій поруч — сама підключає вибрані пристрої
+  btauto list             JSON: MAC-адреси з автопідключенням
+  btauto set MAC on|off   увімкнути / вимкнути автопідключення для пристрою (кнопка 󰑓 у вікні Bluetooth)
+
+Список: ~/.config/wallpapers_QS/bt-autoconnect.json. Пробує не частіше ніж раз на 20 с, після невдач — рідше
+(до 3 хв), щоб не сідала батарея й не заважало, коли навушники просто в кейсі.
+"""
+import json, os, re, subprocess, sys, time
+
+CFG = os.path.expanduser("~/.config/wallpapers_QS/bt-autoconnect.json")
+
+
+def load():
+    try:
+        return [m.upper() for m in json.load(open(CFG)).get("devices", [])]
+    except (OSError, ValueError):
+        return []
+
+
+def save(lst):
+    tmp = CFG + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump({"devices": sorted(set(lst))}, f, indent=1)
+    os.replace(tmp, CFG)
+
+
+def btctl(*a, timeout=8):
+    try:
+        return subprocess.run(["bluetoothctl", *a], capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def watch():
+    nxt, fails = {}, {}
+    while True:
+        devs = load()
+        if devs and "Powered: yes" in btctl("show", timeout=4):
+            now = time.time()
+            for mac in devs:
+                if now < nxt.get(mac, 0):
+                    continue
+                info = btctl("info", mac, timeout=4)
+                if "Paired: yes" not in info:
+                    continue
+                if "Connected: yes" in info:
+                    fails[mac] = 0
+                    nxt[mac] = now + 20
+                    continue
+                if "Trusted: yes" not in info:
+                    btctl("trust", mac)
+                out = btctl("connect", mac, timeout=15)
+                ok = "successful" in out.lower()
+                fails[mac] = 0 if ok else fails.get(mac, 0) + 1
+                nxt[mac] = now + (20 if ok else min(180, 20 * (2 ** min(fails[mac], 4))))
+        time.sleep(10)
+
+
+def main():
+    a = sys.argv[1:] or ["list"]
+    if a[0] == "watch":
+        watch()
+    elif a[0] == "list":
+        print(json.dumps(load()))
+    elif a[0] == "set" and len(a) > 2 and re.fullmatch(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", a[1]):
+        lst = [m for m in load() if m != a[1].upper()]
+        if a[2] == "on":
+            lst.append(a[1].upper())
+            btctl("trust", a[1])
+        save(lst)
+        print(json.dumps(load()))
+    else:
+        print(__doc__)
+
+
+if __name__ == "__main__":
+    main()

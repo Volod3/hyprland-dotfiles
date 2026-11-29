@@ -1,0 +1,31 @@
+#!/bin/sh
+# cputemp — температура процесора, однаково для Intel / AMD / ARM / будь-якого ноутбука чи ПК.
+#   cputemp          число °C (медіана 3 вимірів за ~0,2 с — без випадкових стрибків)
+#   cputemp waybar   JSON для модуля waybar (custom/cputemp)
+# Датчик шукає сам: coretemp (Intel) → k10temp / zenpower (AMD) → cpu_thermal (ARM) → acpitz.
+find_sensor() {
+  for want in coretemp k10temp zenpower cpu_thermal acpitz; do
+    for h in /sys/class/hwmon/hwmon*; do
+      [ "$(cat "$h/name" 2>/dev/null)" = "$want" ] || continue
+      # AMD: Tctl/Tdie; Intel: Package id 0 (temp1)
+      for l in "$h"/temp*_label; do
+        case "$(cat "$l" 2>/dev/null)" in Tdie|Tctl|"Package id 0") echo "${l%_label}_input"; return 0 ;; esac
+      done
+      [ -f "$h/temp1_input" ] && { echo "$h/temp1_input"; return 0; }
+    done
+  done
+  for z in /sys/class/thermal/thermal_zone*; do
+    case "$(cat "$z/type" 2>/dev/null)" in x86_pkg_temp|*cpu*|*CPU*) echo "$z/temp"; return 0 ;; esac
+  done
+  return 1
+}
+S=$(find_sensor) || { [ "$1" = waybar ] && echo '{"text":"","class":"none"}'; exit 0; }
+a=$(cat "$S"); sleep 0.1; b=$(cat "$S"); sleep 0.1; c=$(cat "$S")
+t=$(printf '%s\n%s\n%s\n' "$a" "$b" "$c" | sort -n | sed -n 2p)
+t=$(( (t + 500) / 1000 ))
+if [ "$1" = waybar ]; then
+  if [ "$t" -ge 85 ]; then cls=critical; ic="󱃂"; elif [ "$t" -ge 65 ]; then cls=warm; ic="󰔏"; else cls=normal; ic="󱃃"; fi
+  printf '{"text":"%s %s°C","class":"%s","tooltip":"Процесор: %s°C\\nдатчик: %s"}\n' "$ic" "$t" "$cls" "$t" "$S"
+else
+  echo "$t"
+fi

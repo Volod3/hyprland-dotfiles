@@ -43,7 +43,7 @@ ShellRoot {
             { type: "toggle", key: "misc:mouse_move_enables_dpms", label: "Будити вимкнений екран рухом миші", hint: "лише вимкнений екран; зі СНУ миша не будить (клавіатура, кришка, кнопка живлення)" },
             { type: "toggle", key: "misc:key_press_enables_dpms", label: "Будити екран клавішею" }
         ]},
-        { title: "Коли закриваєш кришку", icon: "\uf109", items: [
+        { needs: "hw.lid", title: "Коли закриваєш кришку", icon: "\uf109", items: [
             { type: "choice", key: "lid.battery", label: "Від батареї", options: [
                 { v: "suspend", t: "Сон" }, { v: "lock", t: "Блокування" }, { v: "screen", t: "Вимкнути екран" }, { v: "nothing", t: "Нічого" } ] },
             { type: "choice", key: "lid.ac", label: "Від мережі", options: [
@@ -52,13 +52,13 @@ ShellRoot {
         { title: "Режим живлення", icon: "\uf0e7", items: [
             { type: "choice", key: "power.profile", label: "Профіль", options: [
                 { v: "power-saver", t: "Економія" }, { v: "balanced", t: "Баланс" }, { v: "performance", t: "Потужність" } ] },
-            { type: "choice", key: "power.on_battery", label: "Коли відключаєш зарядку", hint: "профіль перемкнеться сам", options: [
+            { needs: "hw.battery", type: "choice", key: "power.on_battery", label: "Коли відключаєш зарядку", hint: "профіль перемкнеться сам", options: [
                 { v: "keep", t: "Не міняти" }, { v: "balanced", t: "Баланс" }, { v: "power-saver", t: "Економія" } ] },
-            { type: "choice", key: "power.on_ac", label: "Коли підключаєш зарядку", options: [
+            { needs: "hw.battery", type: "choice", key: "power.on_ac", label: "Коли підключаєш зарядку", options: [
                 { v: "keep", t: "Не міняти" }, { v: "balanced", t: "Баланс" }, { v: "performance", t: "Потужність" } ] },
-            { type: "choice", key: "power.critical_action", label: "Коли заряд 3%", hint: "сповіщення приходять на 20%, 10% і 5%", options: [
+            { needs: "hw.battery", type: "choice", key: "power.critical_action", label: "Коли заряд 3%", hint: "сповіщення приходять на 20%, 10% і 5%", options: [
                 { v: "suspend", t: "Сон" }, { v: "none", t: "Нічого" } ] },
-            { type: "slider", key: "power.low_battery", label: "Економія, коли заряд нижче", from: 0, to: 50, step: 5, suffix: "%", zeroText: "ніколи" },
+            { needs: "hw.battery", type: "slider", key: "power.low_battery", label: "Економія, коли заряд нижче", from: 0, to: 50, step: 5, suffix: "%", zeroText: "ніколи" },
             { type: "button", label: "Батарея, процеси, навантаження", text: "Відкрити", cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys" }
         ]},
         { title: "Що вимикає «Економія»", icon: "\uf06c", items: [
@@ -67,16 +67,16 @@ ShellRoot {
             { type: "toggle", key: "eco.static_wallpaper", label: "Статичні шпалери", hint: "паралакс і хвилька cava зупиняються" },
             { type: "toggle", key: "eco.hide_pet", label: "Ховати пета", hint: "і вивантажувати модель Ollama з пам'яті" },
             { type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
-            { type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
+            { needs: "hw.kbdlight", type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
             { type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
         ]},
-        { title: "Відеокарта", icon: "\uf26c", items: [
+        { needs: "hw.dgpu", title: "Відеокарта", icon: "\uf26c", items: [
             { type: "note", label: "Робочий стіл (Hyprland, панелі, шпалери)", hint: "завжди на вбудованій Intel: екран ноутбука підключений до неї — так найменше енергії й затримок" },
             { type: "choice", key: "gpu.apps", label: "Програми та ігри", hintKey: "gpu.info", options: [
                 { v: "auto", t: "Авто" }, { v: "igpu", t: "Вбудована" }, { v: "dgpu", t: "NVIDIA" } ] },
             { type: "note", label: "Як це працює", hint: "діє на програми, запущені після зміни; в «Економії» — завжди вбудована" }
         ]},
-        { title: "Захист батареї", icon: "\uf240", items: [
+        { needs: "hw.chargelimit", title: "Захист батареї", icon: "\uf240", items: [
             { type: "choice", key: "battery.limit", label: "Заряджати до", hintKey: "battery.info", options: [
                 { v: "60", t: "60%" }, { v: "80", t: "80% (типово)" }, { v: "90", t: "90%" }, { v: "100", t: "100%" } ] },
             { type: "note", label: "Навіщо", hint: "батарея, що стоїть на 100%, старіє швидше; 80% — запас на відключення світла і довге життя батареї" },
@@ -92,7 +92,9 @@ ShellRoot {
             { type: "choice", key: "winter.mode", label: "Сніг і зимовий вайб",
               hint: "сніг на робочому столі й екрані блокування, замет унизу, снігові шапки на панелі та вікнах",
               options: [ { v: "auto", t: "Авто (грудень – лютий)" }, { v: "on", t: "Завжди" }, { v: "off", t: "Вимкнено" } ] },
-            { type: "slider", key: "winter.snow", label: "Скільки снігу", from: 10, to: 100, step: 5, suffix: "%" }
+            { type: "slider", key: "winter.snow", label: "Скільки снігу", from: 10, to: 100, step: 5, suffix: "%" },
+            { type: "toggle", key: "winter.windows", label: "Сніг на вікнах", hint: "снігові шапки на верхніх краях вікон" },
+            { type: "toggle", key: "winter.floor", label: "Замет унизу екрана", hint: "поволі наростає, поки йде сніг" }
         ]}
     ]
     readonly property var disksSchema: [
@@ -155,8 +157,8 @@ ShellRoot {
             { type: "choice", key: "input:follow_mouse", label: "Фокус вікна", options: [
                 { v: 1, t: "За мишею" }, { v: 2, t: "Клік" }, { v: 0, t: "Не міняти" } ] }
         ]},
-        { title: "Тачпад", icon: "\uf0a6", items: [
-            { type: "toggle", key: "touchpad.enabled", label: "Сенсорна панель", hint: "також клавіша тачпада на ноутбуці (Fn+F10 на ASUS)" },
+        { needs: "hw.touchpad", title: "Тачпад", icon: "\uf0a6", items: [
+            { needs: "hw.touchpad", type: "toggle", key: "touchpad.enabled", label: "Сенсорна панель", hint: "також клавіша тачпада на ноутбуці (Fn+F10 на ASUS)" },
             { type: "toggle", key: "input:touchpad:tap-to-click", label: "Дотик = клік" },
             { type: "toggle", key: "input:touchpad:natural_scroll", label: "Природна прокрутка" },
             { type: "toggle", key: "input:touchpad:disable_while_typing", label: "Вимикати, коли друкуєш" },

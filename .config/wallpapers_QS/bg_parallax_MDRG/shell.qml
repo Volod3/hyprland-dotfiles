@@ -148,7 +148,8 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             mask: Region {}
-            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow }
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor }
+            WindowSnow { anchors.fill: parent; active: tcw.winter && tcw.winterWindows; screenObj: modelData }
         }
     }
 
