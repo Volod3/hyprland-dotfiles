@@ -141,7 +141,37 @@ Item {
         id: getP
         command: [page.ctl, "get"]
         stdout: StdioCollector {
-            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) page.vals = j.values } catch (e) {} }
+            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) page.vals = j.values } catch (e) {} ; page.loaded = true }
+        }
+    }
+    // поки вперше вантажаться значення сторінки — угорі крутиться стрілочка (а не порожні / типові значення)
+    property bool loaded: false
+    Rectangle {
+        id: loadBadge
+        readonly property bool show: getP.running && !page.loaded
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: show ? 6 : -height - 4
+        Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        opacity: show ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 240 } }
+        visible: opacity > 0
+        z: 60
+        width: loadRow.implicitWidth + 26; height: 32; radius: 16
+        color: Theme.bg0
+        border.width: 1; border.color: Theme.accent
+        Row {
+            id: loadRow
+            anchors.centerIn: parent
+            spacing: 8
+            Text {
+                id: spinIcon
+                text: "\uf021"                    // стрілочка «оновити»
+                font.family: Theme.mono; font.pixelSize: 14
+                color: Theme.accent
+                anchors.verticalCenter: parent.verticalCenter
+                RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: loadBadge.visible }
+            }
+            Text { text: "Завантаження…"; color: Theme.text; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Process {
@@ -189,6 +219,8 @@ Item {
         id: flick
         anchors.fill: parent
         anchors.rightMargin: 14          // місце для смуги прокрутки
+        opacity: page.loaded ? 1 : 0.35         // поки вантажиться — притінено (щоб не плутати з типовими значеннями)
+        Behavior on opacity { NumberAnimation { duration: 260 } }
         contentHeight: col.implicitHeight + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
