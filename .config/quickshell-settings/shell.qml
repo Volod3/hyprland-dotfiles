@@ -18,7 +18,7 @@ ShellRoot {
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
         "живі зміни через hyprctl eval + перевірка getoption",
-        "theme-switch, ігровий режим, шпалери та знімки",
+        "ігровий режим, шпалери, знімки екрана",
         "залізо, версії Hyprland і ядра",
         "затемнення, вимкнення екрана, блокування, сон, режим живлення",
         "дисплеї й монітори, яскравість, масштаб, нічний режим, частота",
@@ -196,6 +196,27 @@ ShellRoot {
         { title: "Неактивні вікна", icon: "\uf06e", items: [
             { type: "toggle", key: "decoration:dim_inactive", label: "Затемнювати неактивні вікна" },
             { type: "slider", key: "decoration:dim_strength", label: "Сила затемнення", from: 0, to: 1, step: 0.05, decimals: 2 }
+        ]}
+    ]
+    readonly property var effectsSchema: [
+        { title: "Ігровий режим", icon: "\uf11b", items: [
+            { type: "toggle", key: "game.on", label: "Ігровий режим", hintKey: "game.status" },
+            { type: "toggle", key: "game.auto", label: "Вмикати сам, коли запускаєш гру",
+              hint: "закрив гру — ефекти, шпалери й пет повертаються самі" },
+            { type: "note", label: "Що робить", hint: "вимикає розмиття й анімації, звільняє пам'ять (модель пета), профіль «Потужність», не засинає" }
+        ]},
+        { title: "Шпалери й теми", icon: "\uf03e", items: [
+            { type: "button", label: "Теми та шпалери", hint: "5 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
+              cmd: "qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 11" },
+            { type: "button", label: "Перезапустити шпалери", hint: "якщо шпалери зависли або зникли", text: "Перезапустити",
+              cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f qs -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }
+        ]},
+        { title: "Знімки екрана", icon: "\uf030", items: [
+            { type: "button", label: "Знімок частини екрана", hint: "виділи мишкою зону · Shift+Print або Win+Shift+S", text: "Зняти",
+              cmd: "sleep 0.4; d=\"$(xdg-user-dir PICTURES)/Знімки вікон\"; [ -d \"$d\" ] || d=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$d\"; hyprshot -m region --freeze -o \"$d\" && ~/.config/wallpapers_QS/tools/sfx screenshot" },
+            { type: "note", label: "Весь екран", hint: "клавіша Print — знімок одразу зберігається в «Знімки вікон» і копіюється в буфер" },
+            { type: "button", label: "Папка зі знімками", text: "Відкрити",
+              cmd: "d=\"$(xdg-user-dir PICTURES)/Знімки вікон\"; [ -d \"$d\" ] || d=\"$(xdg-user-dir PICTURES)/Screenshots\"; xdg-open \"$d\"" }
         ]}
     ]
     readonly property var audioSchema: [
@@ -677,11 +698,7 @@ ShellRoot {
                             visible: root.page === 1
                             bridge: bridge
                         }
-                        ThemePage {
-                            anchors.fill: parent
-                            visible: root.page === 2
-                            bridge: bridge
-                        }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 2; schema: root.effectsSchema; live: true }
                         SchemaPage { anchors.fill: parent; visible: root.page === 4; schema: root.powerSchema }
                         SchemaPage { anchors.fill: parent; visible: root.page === 5; schema: root.displaySchema }
                         SchemaPage { anchors.fill: parent; visible: root.page === 6; schema: root.keyboardSchema }

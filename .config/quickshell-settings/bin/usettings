@@ -58,7 +58,8 @@ DEFAULTS = {
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
-    "mouse.binds": "[]",          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
+    "mouse.binds": "[]",
+    "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
 POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.")
@@ -450,6 +451,11 @@ def cmd_get():
     vals["hint.gpu_desktop"] = "на вбудованій відеокарті (%s): найменше енергії й затримок" % hw["igpu"]
     vals["label.gpu_dgpu"] = hw.get("dgpu_vendor") or "Дискретна"
     vals["mouse.binds"] = mouse_binds(load())
+    _, gm = run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "status"])
+    vals["game.on"] = gm.strip() == "on"
+    vals["game.status"] = ("увімкнено: ефекти вимкнено, пам'ять звільнено, профіль «Потужність»" if vals["game.on"]
+                           else "вимкнено — увімкнеться сам, щойно запустиш гру" if load().get("game.auto", True) is not False
+                           else "вимкнено")
     for fn in (audio_vals, net_vals, bt_vals):
         try:
             fn(vals)
@@ -598,6 +604,10 @@ def cmd_set(key, raw):
             run([os.path.join(HOME, ".config/wallpapers_QS/tools/btauto"), "set", mac, "on" if a == "auto-on" else "off"])
         elif a in ("connect", "disconnect", "remove"):
             run([POPCTL, "bt-" + a, mac])
+    elif key == "game.on":
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "on" if str(raw).lower() in ("1", "true", "on") else "off"])
+    elif key == "game.auto":
+        d[key] = coerce(key, raw); save(d)
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
