@@ -930,7 +930,6 @@ Scope {
 
             Rectangle {
                 id: body
-                SnowCap { target: body; radius: 28; depth: 10; active: tcw.winter; seed: 11 }   // зимовий режим
                 x: root.isRight ? 0 : 10
                 width: root.panelW
                 height: parent.height
@@ -1447,6 +1446,8 @@ Scope {
                     }
                 }
             }
+            // зимовий режим: снігова шапка поверх картки (у картки clip — тому окремо від неї)
+            SnowCap { target: body; radius: 28; depth: 10; active: tcw.winter; seed: 11 }
         }
     }
 }

@@ -121,6 +121,8 @@ ShellRoot {
     // швидкі дії без очікування (гучність, вибір пристрою)
     function fire(args) { Quickshell.execDetached([root.ctl].concat(args)); soon.restart() }
     Timer { id: soon; interval: 350; onTriggered: root.refresh() }
+    function fmtMB(v) { return v >= 100 ? Math.round(v) + "" : v >= 10 ? v.toFixed(0) : v.toFixed(1) }   // МБ/с коротко
+
     function sh(cmd) { Quickshell.execDetached(["setsid", "-f", "sh", "-c", cmd]); root.mode = "" }
 
     function parse(t) {
@@ -1407,10 +1409,11 @@ ShellRoot {
                     value: root.sys.ram ? root.sys.ram.used / root.sys.ram.total : 0
                     rtext: root.sys.ram ? root.sys.ram.used + " / " + root.sys.ram.total + " ГБ" : ""
                 }
-                Bar {
+                Bar {   // навантаження диска (місце на диску — у розділі «Диски» нижче)
                     width: (parent.width - 16) / 2; icon: "󰋊"; label: "Диск"
-                    value: root.sys.disk ? root.sys.disk.used / root.sys.disk.total : 0
-                    rtext: root.sys.disk ? root.sys.disk.used + " / " + root.sys.disk.total + " ГБ" : ""
+                    value: root.sys.io ? root.sys.io.busy / 100 : 0
+                    rtext: !root.sys.io ? "" : root.sys.io.busy + "%" + (root.sys.io.read + root.sys.io.write >= 0.1
+                           ? "  ↓" + root.fmtMB(root.sys.io.read) + " ↑" + root.fmtMB(root.sys.io.write) + " МБ/с" : "")
                 }
             }
 

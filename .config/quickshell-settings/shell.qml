@@ -94,7 +94,7 @@ ShellRoot {
         ]},
         { title: "Зимовий режим", icon: "\uf2dc", items: [
             { type: "choice", key: "winter.mode", label: "Сніг і зимовий вайб",
-              hint: "сніг на робочому столі й екрані блокування, замет унизу, снігові шапки на панелі та вікнах",
+              hint: "сніг, замет, снігові шапки",
               options: [ { v: "auto", t: "Авто (грудень – лютий)" }, { v: "on", t: "Завжди" }, { v: "off", t: "Вимкнено" } ] },
             { type: "slider", key: "winter.snow", label: "Скільки снігу", from: 10, to: 100, step: 5, suffix: "%" },
             { type: "toggle", key: "winter.windows", label: "Сніг на вікнах", hint: "снігові шапки на верхніх краях вікон" },
@@ -493,8 +493,10 @@ ShellRoot {
                                 Text {
                                     id: navIcon
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 14
+                                    anchors.leftMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: 20                                   // однакова ширина — назви пунктів починаються рівно
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: modelData.icon
                                     color: root.page === modelData.p ? Theme.accent : Theme.textMute
                                     font.family: Theme.mono
