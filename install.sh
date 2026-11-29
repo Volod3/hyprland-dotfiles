@@ -75,6 +75,9 @@ chmod +x "$HOME"/.config/wallpapers_QS/tools/* "$HOME"/.config/wallpapers_QS/bg_
 "$HOME/.config/wallpapers_QS/tools/theme" set mountains >/dev/null 2>&1 || true
 "$HOME/.config/wallpapers_QS/tools/winter" apply >/dev/null 2>&1 || true      # зимовий режим (авто: грудень–лютий)
 
+# blueman — лише агент спарювання Bluetooth, без власної іконки й автопідключення (його робить tools/btauto)
+gsettings set org.blueman.general plugin-list "['!StatusIcon', '!ShowConnected', '!AutoConnect', '!PowerManager', '!ConnectionNotifier']" 2>/dev/null || true
+
 # ---------- 4. fish як оболонка ----------
 if [ "$(basename "${SHELL:-}")" != fish ] && command -v fish >/dev/null; then
     say "Роблю fish оболонкою за замовчуванням"
