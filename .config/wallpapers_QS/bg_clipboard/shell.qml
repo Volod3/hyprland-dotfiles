@@ -313,109 +313,113 @@ ShellRoot {
                 }
 
                 // ── список ──
-                ListView {
-                    id: list
-                    width: parent.width - 14         // місце для смуги прокрутки
+                Item {        // список + смуга прокрутки разом (у Column прив'язки anchors не працюють)
+                    width: parent.width
                     height: card.height - y - 16 - 26
-                    clip: true
-                    spacing: 6
-                    model: root.shownItems
-                    currentIndex: root.sel
-                    highlightFollowsCurrentItem: false
-                    boundsBehavior: Flickable.StopAtBounds
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                    ListView {
+                        id: list
+                        width: parent.width - 14         // місце для смуги прокрутки
+                        height: parent.height
+                        clip: true
+                        spacing: 6
+                        model: root.shownItems
+                        currentIndex: root.sel
+                        highlightFollowsCurrentItem: false
+                        boundsBehavior: Flickable.StopAtBounds
+                        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-                    add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 160 } }
-                    displaced: Transition { NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutCubic } }
+                        add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 160 } }
+                        displaced: Transition { NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutCubic } }
 
-                    delegate: Rectangle {
-                        id: row
-                        required property var modelData
-                        required property int index
-                        readonly property bool isSel: index === root.sel
-                        readonly property bool isImg: modelData.kind === "image" || !!modelData.thumb
-                        width: ListView.view.width
-                        height: isImg ? 112 : Math.min(84, txt.implicitHeight + 38)
-                        radius: 14
-                        color: isSel ? tc.a(tc.accent, 0.14) : (rma.containsMouse ? root.cCardHover : root.cCard)
-                        border.width: 1
-                        border.color: isSel ? tc.a(tc.accent, 0.55) : (modelData.pinned ? tc.a(tc.accent2, 0.45) : "transparent")
-                        Behavior on color { ColorAnimation { duration: 110 } }
+                        delegate: Rectangle {
+                            id: row
+                            required property var modelData
+                            required property int index
+                            readonly property bool isSel: index === root.sel
+                            readonly property bool isImg: modelData.kind === "image" || !!modelData.thumb
+                            width: ListView.view.width
+                            height: isImg ? 112 : Math.min(84, txt.implicitHeight + 38)
+                            radius: 14
+                            color: isSel ? tc.a(tc.accent, 0.14) : (rma.containsMouse ? root.cCardHover : root.cCard)
+                            border.width: 1
+                            border.color: isSel ? tc.a(tc.accent, 0.55) : (modelData.pinned ? tc.a(tc.accent2, 0.45) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 110 } }
 
-                        MouseArea {
-                            id: rma
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                            onEntered: root.sel = row.index
-                            onClicked: (m) => { if (m.button === Qt.MiddleButton) root.remove(row.modelData); else root.pick(row.modelData) }
-                        }
-
-                        // вміст
-                        Text {
-                            id: txt
-                            visible: !row.isImg
-                            x: 14; y: 10
-                            width: parent.width - 28 - (rma.containsMouse || row.isSel ? 66 : 0)
-                            text: row.isImg ? "" : row.modelData.preview.replace(/\t/g, "    ").replace(/\n{3,}/g, "\n\n")
-                            color: root.cText; font.pixelSize: 13
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 3
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                        }
-                        Rectangle {
-                            visible: row.isImg
-                            x: 10; y: 10
-                            width: Math.min(parent.width * 0.55, Math.max(60, pic.implicitWidth > 0 ? 70 * pic.implicitWidth / pic.implicitHeight : 120))
-                            height: 70; radius: 10
-                            color: Qt.rgba(0, 0, 0, 0.25)
-                            RoundImage {              // кути справді заокруглені (clip обрізав лише прямокутником)
-                                id: pic
+                            MouseArea {
+                                id: rma
                                 anchors.fill: parent
-                                source: row.isImg ? "file://" + (row.modelData.thumb || row.modelData.path) : ""
-                                radius: 10
-                                maxSide: 280
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                onEntered: root.sel = row.index
+                                onClicked: (m) => { if (m.button === Qt.MiddleButton) root.remove(row.modelData); else root.pick(row.modelData) }
+                            }
+
+                            // вміст
+                            Text {
+                                id: txt
+                                visible: !row.isImg
+                                x: 14; y: 10
+                                width: parent.width - 28 - (rma.containsMouse || row.isSel ? 66 : 0)
+                                text: row.isImg ? "" : row.modelData.preview.replace(/\t/g, "    ").replace(/\n{3,}/g, "\n\n")
+                                color: root.cText; font.pixelSize: 13
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
+                            Rectangle {
+                                visible: row.isImg
+                                x: 10; y: 10
+                                width: Math.min(parent.width * 0.55, Math.max(60, pic.implicitWidth > 0 ? 70 * pic.implicitWidth / pic.implicitHeight : 120))
+                                height: 70; radius: 10
+                                color: Qt.rgba(0, 0, 0, 0.25)
+                                RoundImage {              // кути справді заокруглені (clip обрізав лише прямокутником)
+                                    id: pic
+                                    anchors.fill: parent
+                                    source: row.isImg ? "file://" + (row.modelData.thumb || row.modelData.path) : ""
+                                    radius: 10
+                                    maxSide: 280
+                                }
+                            }
+                            // підпис унизу
+                            Label {
+                                x: 14
+                                anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                                font.pixelSize: 11; color: root.cSub
+                                font.family: root.iconFont
+                                text: (row.modelData.pinned ? "󰐃 " : "") + root.ago(row.modelData.time) + " · " +
+                                      (row.modelData.thumb ? "файл · " + row.modelData.thumb.split("/").pop()
+                                       : row.isImg ? "зображення · " + root.sizeText(row.modelData.size)
+                                                 : row.modelData.chars + " симв." + (row.modelData.lines > 1 ? " · " + row.modelData.lines + " рядк." : ""))
+                            }
+                            // кнопки (видно при наведенні / виборі)
+                            Row {
+                                anchors.right: parent.right; anchors.rightMargin: 8
+                                anchors.top: parent.top; anchors.topMargin: 8
+                                spacing: 4
+                                opacity: rma.containsMouse || row.isSel ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                IconBtn { icon: "󰐃"; on: !!row.modelData.pinned; tint: row.modelData.pinned ? root.cPink : root.cSub; onClicked: root.pin(row.modelData) }
+                                IconBtn { icon: "󰆴"; tint: root.cWarn; onClicked: root.remove(row.modelData) }
                             }
                         }
-                        // підпис унизу
-                        Label {
-                            x: 14
-                            anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                            font.pixelSize: 11; color: root.cSub
-                            font.family: root.iconFont
-                            text: (row.modelData.pinned ? "󰐃 " : "") + root.ago(row.modelData.time) + " · " +
-                                  (row.modelData.thumb ? "файл · " + row.modelData.thumb.split("/").pop()
-                                   : row.isImg ? "зображення · " + root.sizeText(row.modelData.size)
-                                             : row.modelData.chars + " симв." + (row.modelData.lines > 1 ? " · " + row.modelData.lines + " рядк." : ""))
-                        }
-                        // кнопки (видно при наведенні / виборі)
-                        Row {
-                            anchors.right: parent.right; anchors.rightMargin: 8
-                            anchors.top: parent.top; anchors.topMargin: 8
-                            spacing: 4
-                            opacity: rma.containsMouse || row.isSel ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
-                            IconBtn { icon: "󰐃"; on: !!row.modelData.pinned; tint: row.modelData.pinned ? root.cPink : root.cSub; onClicked: root.pin(row.modelData) }
-                            IconBtn { icon: "󰆴"; tint: root.cWarn; onClicked: root.remove(row.modelData) }
-                        }
-                    }
 
-                    // порожньо
-                    Column {
-                        anchors.centerIn: parent
-                        visible: list.count === 0
-                        spacing: 8
-                        Icon { anchors.horizontalCenter: parent.horizontalCenter; text: root.query.length ? "󰍉" : "󰅌"; font.pixelSize: 42; color: Qt.rgba(0.6, 0.64, 0.71, 0.5) }
-                        Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.query.length ? "Нічого не знайдено" : (root.filter === 3 ? "Немає закріплених записів" : "Історія порожня — скопіюй щось")
-                            color: root.cSub
+                        // порожньо
+                        Column {
+                            anchors.centerIn: parent
+                            visible: list.count === 0
+                            spacing: 8
+                            Icon { anchors.horizontalCenter: parent.horizontalCenter; text: root.query.length ? "󰍉" : "󰅌"; font.pixelSize: 42; color: Qt.rgba(0.6, 0.64, 0.71, 0.5) }
+                            Label {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.query.length ? "Нічого не знайдено" : (root.filter === 3 ? "Немає закріплених записів" : "Історія порожня — скопіюй щось")
+                                color: root.cSub
+                            }
                         }
                     }
+                    ScrollPad { flick: list; color: root.cText; accent: root.cAccent }
                 }
-                ScrollPad { flick: list; color: root.cText; accent: root.cAccent }
             }
 
             // підказка

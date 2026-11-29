@@ -41,6 +41,7 @@ Item {
     FileView {
         id: fv
         path: Quickshell.env("HOME") + "/.cache/qs-winpos-" + h.key + ".json"
+        printErrors: false                 // файлу ще немає (вікно не пересували) — це нормально
         onLoaded: {
             try {
                 const p = JSON.parse(text())
