@@ -291,6 +291,7 @@ ShellRoot {
         property string sub: ""
         property string sub2: ""          // другий рядок (заряд, сигнал…) — щоб нічого не обрізалось
         property bool buttonsBelow: false // кнопки окремим рядком знизу (тоді текст на всю ширину)
+        property int battery: -1          // заряд пристрою (навушники, миша…) — значок справа
         property bool highlight: false
         property alias trailing: trail.data
         signal clicked()
@@ -313,9 +314,37 @@ ShellRoot {
             y: ir.buttonsBelow ? 9 : (parent.height - height) / 2
             width: parent.width - 54 - (ir.buttonsBelow ? 12 : trail.width + 12)
             spacing: 1
-            Label { width: parent.width; text: ir.title; font.bold: true }
+            Label { width: parent.width - (ir.battery >= 0 ? 86 : 0); text: ir.title; font.bold: true }
             Label { width: parent.width; text: ir.sub; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
             Label { width: parent.width; text: ir.sub2; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
+        }
+        // ── заряд пристрою: батарейка з рівнем + відсоток, праворуч угорі ──
+        Rectangle {
+            visible: ir.battery >= 0
+            anchors.right: parent.right; anchors.rightMargin: 10
+            y: ir.buttonsBelow ? 12 : (parent.height - height) / 2
+            height: 24; radius: 12
+            width: batRow.implicitWidth + 16
+            readonly property color lvl: ir.battery <= 15 ? root.cWarn : ir.battery <= 35 ? "#ffd38a" : tc.good
+            color: tc.a(lvl, 0.12)
+            border.width: 1; border.color: tc.a(lvl, 0.35)
+            Row {
+                id: batRow
+                anchors.centerIn: parent
+                spacing: 6
+                Item {        // батарейка: корпус + «пипка» + заповнення за рівнем
+                    width: 22; height: 11; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { width: 19; height: 11; radius: 3; color: "transparent"; border.width: 1.5; border.color: parent.parent.parent.lvl }
+                    Rectangle { x: 19.5; y: 3.5; width: 2.5; height: 4; radius: 1; color: parent.parent.parent.lvl }
+                    Rectangle {
+                        x: 2.5; y: 2.5; height: 6; radius: 1.5
+                        width: Math.max(1.5, 14 * Math.max(0, Math.min(100, ir.battery)) / 100)
+                        color: parent.parent.parent.lvl
+                        Behavior on width { NumberAnimation { duration: 300 } }
+                    }
+                }
+                Label { text: ir.battery + "%"; font.pixelSize: 12; font.bold: true; color: parent.parent.lvl; anchors.verticalCenter: parent.verticalCenter }
+            }
         }
         Row {
             id: trail
@@ -982,7 +1011,8 @@ ShellRoot {
                     highlight: modelData.connected
                     title: modelData.name
                     sub: devType(modelData.icon) + " · " + (modelData.connected ? "підключено" : "не підключено")
-                    sub2: [modelData.battery >= 0 ? "󰁹 заряд " + modelData.battery + "%" : "", sig(modelData.rssi).replace(/^ · /, ""),
+                    battery: modelData.battery >= 0 ? modelData.battery : -1
+                    sub2: [sig(modelData.rssi).replace(/^ · /, ""),
                            modelData.auto ? "󰑓 підключається сам" : ""].filter(x => x.length).join("  ·  ")
                     buttonsBelow: true
                     trailing: [
