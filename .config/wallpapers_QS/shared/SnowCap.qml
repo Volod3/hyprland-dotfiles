@@ -13,7 +13,7 @@ Item {
     property int seed: 7
 
     x: target && target !== parent ? target.x : 0
-    y: (target && target !== parent ? target.y : 0) - depth * 0.55
+    y: (target && target !== parent ? target.y : 0) - depth * 0.45
     width: target ? target.width : 0
     height: depth * 2.6
     z: 1000
@@ -31,48 +31,60 @@ Item {
         onPaint: {
             const c = getContext("2d"); c.reset()
             const W = width, d = cap.depth, r = cap.radius
-            let s = cap.seed
-            const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
-            // нерівний верх снігу + кілька «бурульок» знизу
-            const top = []
-            const n = Math.max(6, Math.round(W / 22))
-            for (let i = 0; i <= n; i++) top.push(d * (0.15 + 0.55 * rnd()))
-            const x0 = r * 0.35, x1 = W - r * 0.35
-            const px = i => x0 + (x1 - x0) * i / n
+            let sd = cap.seed * 7919 + 13
+            const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647 }
+            const base = d * 1.0                     // лінія верхнього краю картки (сніг лежить на ній)
+            const x0 = Math.max(2, r * 0.25) - 2, x1 = W - Math.max(2, r * 0.25) + 2
+            // пухкі горбки: сума кількох синусоїд — плавно, без «зубців»
+            const ph1 = rnd() * 6.28, ph2 = rnd() * 6.28, ph3 = rnd() * 6.28
+            const f1 = 2 + Math.round(W / 260), f2 = f1 * 2 + 1, f3 = f1 * 5 + 2
+            const top = x => {
+                const t = (x - x0) / (x1 - x0)
+                const edge = Math.min(1, Math.min(t, 1 - t) * (W / (r * 1.6 + 10)))        // до країв сніг тоншає й заокруглюється
+                const bump = 0.55 + 0.22 * Math.sin(t * Math.PI * f1 + ph1) + 0.13 * Math.sin(t * Math.PI * f2 + ph2) + 0.06 * Math.sin(t * Math.PI * f3 + ph3)
+                return base - d * bump * Math.pow(edge, 0.55)
+            }
+            const under = x => {                     // нижній край звисає м'якими «подушками»
+                const t = (x - x0) / (x1 - x0)
+                const edge = Math.min(1, Math.min(t, 1 - t) * (W / (r + 8)))
+                return base + d * (0.18 + 0.16 * Math.max(0, Math.sin(t * Math.PI * (f1 + 3) + ph2))) * edge
+            }
+            const N = Math.max(24, Math.round(W / 6))
             c.beginPath()
-            c.moveTo(x0, d * 0.95)
-            c.quadraticCurveTo(x0 - r * 0.15, d * 0.55, px(0), top[0])
-            for (let i = 0; i < n; i++) {
-                const mx = (px(i) + px(i + 1)) / 2
-                c.quadraticCurveTo(px(i), top[i] - d * 0.25, mx, (top[i] + top[i + 1]) / 2)
-            }
-            c.quadraticCurveTo(x1 + r * 0.15, d * 0.55, x1, d * 0.95)
-            // нижній край з бурульками
-            for (let i = n; i > 0; i--) {
-                const xa = px(i), xb = px(i - 1)
-                if (rnd() < 0.22) {
-                    const xm = (xa + xb) / 2, len = d * (0.5 + 1.1 * rnd())
-                    c.lineTo(xm + 3, d * 1.05)
-                    c.quadraticCurveTo(xm + 1, d * 1.05 + len, xm, d * 1.05 + len)
-                    c.quadraticCurveTo(xm - 1, d * 1.05 + len, xm - 3, d * 1.05)
-                } else {
-                    c.quadraticCurveTo((xa + xb) / 2, d * (1.0 + 0.25 * rnd()), xb, d * 1.0)
-                }
-            }
+            c.moveTo(x0, base)
+            for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N; c.lineTo(x, top(x)) }
+            for (let i = N; i >= 0; i--) { const x = x0 + (x1 - x0) * i / N; c.lineTo(x, under(x)) }
             c.closePath()
-            const g = c.createLinearGradient(0, 0, 0, d * 1.6)
-            g.addColorStop(0.0, "rgba(255,255,255,0.97)")
-            g.addColorStop(0.65, "rgba(236,244,255,0.95)")
-            g.addColorStop(1.0, "rgba(190,214,245,0.85)")
+            const g = c.createLinearGradient(0, base - d, 0, base + d * 0.5)
+            g.addColorStop(0.0, "rgba(255,255,255,1)")
+            g.addColorStop(0.55, "rgba(243,248,255,0.98)")
+            g.addColorStop(1.0, "rgba(200,220,246,0.95)")
             c.fillStyle = g
-            c.shadowColor = "rgba(150,190,255,0.35)"
-            c.shadowBlur = 4
+            c.shadowColor = "rgba(110,150,220,0.45)"; c.shadowBlur = 6; c.shadowOffsetY = 1.5
             c.fill()
-            // блиск
-            c.shadowBlur = 0
-            c.fillStyle = "rgba(255,255,255,0.9)"
-            for (let i = 0; i < n; i += 2) {
-                c.beginPath(); c.arc(px(i) + 4, top[i] + d * 0.25, 0.9, 0, Math.PI * 2); c.fill()
+            c.shadowBlur = 0; c.shadowOffsetY = 0
+            // світлий відблиск по гребеню
+            c.beginPath()
+            for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N; if (i) c.lineTo(x, top(x) + 1); else c.moveTo(x, top(x) + 1) }
+            c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 1; c.stroke()
+            // бурульки: небагато, тонкі, прозорі
+            const n = Math.max(1, Math.round(W / 140))
+            for (let k = 0; k < n; k++) {
+                const x = x0 + r + (x1 - x0 - 2 * r) * (k + 0.2 + rnd() * 0.6) / n
+                const y = under(x) - 1, len = d * (0.8 + rnd() * 1.1), w = 2.2 + rnd() * 1.6
+                const ig = c.createLinearGradient(0, y, 0, y + len)
+                ig.addColorStop(0, "rgba(232,242,255,0.95)"); ig.addColorStop(1, "rgba(200,225,255,0.05)")
+                c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * 0.3, y + len * 0.6, x, y + len)
+                c.quadraticCurveTo(x + w * 0.3, y + len * 0.6, x + w, y); c.closePath()
+                c.fillStyle = ig; c.fill()
+                c.beginPath(); c.moveTo(x - w * 0.35, y + 1); c.lineTo(x - w * 0.1, y + len * 0.55)
+                c.strokeStyle = "rgba(255,255,255,0.7)"; c.lineWidth = 0.8; c.stroke()
+            }
+            // блискітки
+            c.fillStyle = "rgba(255,255,255,0.95)"
+            for (let k = 0; k < Math.round(W / 45); k++) {
+                const x = x0 + r + (x1 - x0 - 2 * r) * rnd(), y = top(x) + 2 + rnd() * d * 0.5
+                c.beginPath(); c.arc(x, y, 0.7 + rnd() * 0.5, 0, Math.PI * 2); c.fill()
             }
         }
     }

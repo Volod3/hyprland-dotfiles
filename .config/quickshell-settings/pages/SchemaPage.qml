@@ -198,7 +198,7 @@ Item {
                                           : it.type === "layouts" ? 58 + (open ? 250 : 0)
                                           : it.type === "cursors" ? 48 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
                                           : it.type === "displays" ? 50 + dispCol.implicitHeight
-                                          : it.type === "themes" ? 50 + Math.ceil(Math.max(1, page.themeList.length) / 3) * 196
+                                          : it.type === "themes" ? 62 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
                                           : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
                                           : (it.hint || it.hintKey ? 54 : 44)
@@ -506,7 +506,7 @@ Item {
                                     // ── галерея тем ──
                                     Flow {
                                         visible: row.it.type === "themes"
-                                        x: 0; y: 46
+                                        x: 0; y: 54
                                         width: parent.width
                                         spacing: 14
                                         Repeater {
@@ -515,7 +515,7 @@ Item {
                                                 id: tcard
                                                 required property var modelData
                                                 readonly property var t: modelData
-                                                width: (parent.width - 28) / 3; height: 182
+                                                width: Math.floor((parent.width - 28) / 3); height: Math.round(width * 9 / 16) + 36
                                                 scale: tma.pressed ? 0.97 : (tma.containsMouse ? 1.03 : 1)
                                                 Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                                 Rectangle {
@@ -531,6 +531,8 @@ Item {
                                                         fillMode: Image.PreserveAspectCrop
                                                         asynchronous: true
                                                         sourceSize.width: 480
+                                                        mipmap: true          // чітке зменшення без «драбинок»
+                                                        smooth: true
                                                     }
                                                     Rectangle {
                                                         visible: tcard.t.current

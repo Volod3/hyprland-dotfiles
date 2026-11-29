@@ -16,6 +16,8 @@ Item {
         color: Theme.accent
         font.family: Theme.mono
         font.pixelSize: 13
+        width: 16                               // однакова ширина значка — заголовки розділів рівні
+        horizontalAlignment: Text.AlignHCenter
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
     }

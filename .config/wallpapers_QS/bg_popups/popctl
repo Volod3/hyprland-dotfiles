@@ -329,6 +329,43 @@ def igpu_util(pdev):
     return max(0, min(100, round(100 * best / dt)))
 
 
+def disk_io():
+    """Навантаження дисків: % часу зайнятості (найзавантаженіший диск) і швидкість читання / запису, МБ/с.
+    Рахується від попереднього виміру (~/.cache/popctl-disk.json); перший раз — два виміри з паузою."""
+    def sample():
+        tot = {"busy": {}, "rd": 0, "wr": 0}
+        try:
+            for line in open("/proc/diskstats"):
+                f = line.split()
+                name = f[2]
+                if not re.match(r"^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+|hd[a-z]+)$", name):
+                    continue                       # лише фізичні диски, без розділів / loop / zram
+                tot["busy"][name] = int(f[12])     # мс, коли диск був зайнятий
+                tot["rd"] += int(f[5]); tot["wr"] += int(f[9])   # сектори по 512 Б
+        except (OSError, IndexError, ValueError):
+            pass
+        tot["t"] = time.time()
+        return tot
+    cache = os.path.expanduser("~/.cache/popctl-disk.json")
+    try:
+        prev = json.load(open(cache))
+    except (OSError, ValueError):
+        prev = None
+    if not prev or time.time() - prev.get("t", 0) > 30:
+        prev = sample(); time.sleep(0.25)
+    cur = sample()
+    try:
+        with open(cache, "w") as f:
+            json.dump(cur, f)
+    except OSError:
+        pass
+    dt = max(0.05, cur["t"] - prev["t"])
+    busy = max([(cur["busy"][d] - prev["busy"].get(d, cur["busy"][d])) / (dt * 1000) for d in cur["busy"]] or [0])
+    return {"busy": max(0, min(100, round(busy * 100))),
+            "read": round(max(0, cur["rd"] - prev["rd"]) * 512 / dt / 1e6, 1),
+            "write": round(max(0, cur["wr"] - prev["wr"]) * 512 / dt / 1e6, 1)}
+
+
 def sysinfo():
     res = {}
     # батарея / зарядка — за типом пристрою (назви бувають BAT0, BAT1, CMB0, ACAD, AC, ADP1…)
@@ -396,6 +433,7 @@ def sysinfo():
         mem[k] = int(v.split()[0])
     res["ram"] = {"used": round((mem["MemTotal"] - mem["MemAvailable"]) / 1048576, 1),
                   "total": round(mem["MemTotal"] / 1048576, 1)}
+    res["io"] = disk_io()
     st = os.statvfs("/")
     res["disk"] = {"used": round((st.f_blocks - st.f_bfree) * st.f_frsize / 1e9),
                    "total": round(st.f_blocks * st.f_frsize / 1e9)}
