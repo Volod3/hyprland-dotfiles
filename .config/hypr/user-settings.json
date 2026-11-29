@@ -27,5 +27,6 @@
   "cursor.size": 24,
   "lid.ac": "suspend",
   "sound.volume": 70,
-  "audio.autoswitch_out": true
+  "audio.autoswitch_out": true,
+  "eco.brightness": 5
 }

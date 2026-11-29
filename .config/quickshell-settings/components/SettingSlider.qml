@@ -43,8 +43,7 @@ Item {
         id: labelText
         text: root.label
         color: root.enabled ? Theme.text : Theme.textMute
-        font.family: Theme.mono
-        font.pixelSize: 12
+        font.pixelSize: 13                      // той самий шрифт і розмір, що й у інших підписів налаштувань
         anchors.left: parent.left
         anchors.top: parent.top
     }
@@ -53,8 +52,7 @@ Item {
         visible: root.hint !== ""
         text: root.hint
         color: Theme.textMute
-        font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: 11
         anchors.left: parent.left
         anchors.top: labelText.bottom
         anchors.topMargin: 2

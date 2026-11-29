@@ -4,7 +4,7 @@
   touchpad toggle | on | off | status      Сам знаходить тачпад(и) серед пристроїв Hyprland — працює на будь-якому ноуті.
 Стан пишеться в ~/.config/hypr/touchpad.lua (hyprland.lua його підключає), тож переживає перезапуск і hyprctl reload.
 """
-import json, os, subprocess, sys
+import json, os, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 LUA = os.path.join(HOME, ".config/hypr/touchpad.lua")
@@ -53,6 +53,14 @@ def main():
     elif a == "off":
         apply(False)
     elif a == "toggle":
+        # деякі ноутбуки на одне натискання шлють дві події (XF86TouchpadToggle + Ctrl+Super+F24) — друга ігнорується
+        stamp = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "touchpad-toggle")
+        try:
+            if time.time() - os.path.getmtime(stamp) < 0.6:
+                return
+        except OSError:
+            pass
+        open(stamp, "w").close()
         apply(is_off())
     else:
         print(__doc__)
