@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../components"
@@ -534,10 +535,10 @@ Item {
                                                     id: tthumb
                                                     width: parent.width; height: width * 9 / 16; radius: 14
                                                     color: tcard.t.palette.bg
-                                                    clip: true
-                                                    border.width: tcard.t.current ? 2 : 1
-                                                    border.color: tcard.t.current ? tcard.t.palette.accent : Theme.strokeSoft
+                                                    // картинка з ПО-СПРАВЖНЬОМУ заокругленими кутами (clip обрізає лише прямокутником —
+                                                    // кути картинки вилазили за заокруглену рамку)
                                                     Image {
+                                                        id: thImg
                                                         anchors.fill: parent; anchors.margins: 2
                                                         source: "file://" + tcard.t.thumb
                                                         fillMode: Image.PreserveAspectCrop
@@ -545,6 +546,29 @@ Item {
                                                         sourceSize.width: 480
                                                         mipmap: true          // чітке зменшення без «драбинок»
                                                         smooth: true
+                                                        visible: false
+                                                    }
+                                                    Rectangle {
+                                                        id: thMask
+                                                        anchors.fill: thImg
+                                                        radius: tthumb.radius - 2
+                                                        layer.enabled: true
+                                                        visible: false
+                                                    }
+                                                    MultiEffect {
+                                                        anchors.fill: thImg
+                                                        source: thImg
+                                                        maskEnabled: true
+                                                        maskSource: thMask
+                                                        maskThresholdMin: 0.5
+                                                        maskSpreadAtMin: 1.0
+                                                    }
+                                                    Rectangle {      // рамка — поверх картинки
+                                                        anchors.fill: parent
+                                                        radius: parent.radius
+                                                        color: "transparent"
+                                                        border.width: tcard.t.current ? 2 : 1
+                                                        border.color: tcard.t.current ? tcard.t.palette.accent : Theme.strokeSoft
                                                     }
                                                     Rectangle {
                                                         visible: tcard.t.current
