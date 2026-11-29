@@ -154,13 +154,14 @@ Item {
     Flickable {
         id: flick
         anchors.fill: parent
+        anchors.rightMargin: 14          // місце для смуги прокрутки
         contentHeight: col.implicitHeight + 20
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         Column {
             id: col
-            width: flick.width - 8
+            width: flick.width - 4
             spacing: 18
 
             Repeater {
