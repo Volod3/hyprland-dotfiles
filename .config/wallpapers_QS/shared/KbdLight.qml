@@ -201,7 +201,8 @@ Item {
                 function pick(mx) { kb.setLevel(Math.round((mx - 14) / steps.stepW)) }
                 onPressed: (m) => pick(m.x)
                 onPositionChanged: (m) => { if (pressed) pick(m.x) }
-                onWheel: (w) => kb.setLevel(kb.cur + (w.angleDelta.y > 0 ? 1 : -1))
+                onWheel: (w) => { if (!(w.modifiers & Qt.ControlModifier)) { w.accepted = false; return }   // без Ctrl — гортати
+                                  kb.setLevel(kb.cur + (w.angleDelta.y > 0 ? 1 : -1)) }
             }
         }
 

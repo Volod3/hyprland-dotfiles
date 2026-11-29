@@ -158,6 +158,7 @@ Item {
             onReleased: { root.dragging = false; root.released(); }
             onCanceled: root.dragging = false
             onWheel: (wheel) => {
+                if (!(wheel.modifiers & Qt.ControlModifier)) { wheel.accepted = false; return }   // без Ctrl — гортати сторінку, а не міняти значення
                 var v = root.quantize(root.shown + (wheel.angleDelta.y > 0 ? root.step : -root.step));
                 if (v !== root.shown) {
                     root.shown = v;
