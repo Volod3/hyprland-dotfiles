@@ -562,6 +562,7 @@ PanelWindow {
                     onHovered: win.sel = index
                 }
             }
+            ScrollPad { flick: list }   // смуга прокрутки — тягни, щоб швидко гортати
 
             // стан завантаження
             Column {

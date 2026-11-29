@@ -869,6 +869,7 @@ ShellRoot {
                 }
             }
             Flickable {
+                id: popFlick1
                 width: parent.width
                 visible: nets.length > 0
                 height: Math.min(nets.length * 54, 54 * 5)
@@ -926,6 +927,7 @@ ShellRoot {
                     }
                 }
             }
+            ScrollPad { flick: popFlick1; color: root.cText; accent: root.cAccent }
 
             // ── збережені з'єднання ──
             SectionTitle { text: "ЗБЕРЕЖЕНІ З'ЄДНАННЯ"; visible: profiles.length > 0 }
@@ -1061,6 +1063,7 @@ ShellRoot {
 
             SectionTitle { text: "ЗНАЙДЕНІ ПОРУЧ"; visible: found.length > 0 }
             Flickable {
+                id: popFlick2
                 width: parent.width
                 visible: found.length > 0
                 height: Math.min(found.length * 54, 54 * 4)
@@ -1085,6 +1088,7 @@ ShellRoot {
                     }
                 }
             }
+            ScrollPad { flick: popFlick2; color: root.cText; accent: root.cAccent }
 
             Row {
                 spacing: 8

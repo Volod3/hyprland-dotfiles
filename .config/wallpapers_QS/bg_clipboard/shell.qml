@@ -418,6 +418,7 @@ ShellRoot {
                         }
                     }
                 }
+                ScrollPad { flick: list; color: root.cText; accent: root.cAccent }
             }
 
             // підказка

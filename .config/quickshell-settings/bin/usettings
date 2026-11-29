@@ -58,6 +58,7 @@ DEFAULTS = {
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
+    "mouse.binds": "[]",          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
 POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.")
@@ -107,6 +108,62 @@ def monitor_name():
         return "eDP-1"
 
 
+# ── кнопки миші: що вміє «дія» ──
+SHOT = ('d="$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME/Pictures)/Знімки вікон"; [ -d "$d" ] || d="$(dirname "$d")/Screenshots"; '
+        'mkdir -p "$d"; hyprshot -m region --freeze -o "$d" && ~/.config/wallpapers_QS/tools/sfx screenshot')
+MOUSE_ACTIONS = {
+    "ws_next":    'hl.dsp.focus({ workspace = "e+1" })',
+    "ws_prev":    'hl.dsp.focus({ workspace = "e-1" })',
+    "close":      'hl.dsp.window.close()',
+    "fullscreen": 'hl.dsp.window.fullscreen({ mode = "0" })',
+    "float":      'hl.dsp.window.float({ action = "toggle" })',
+    "minimize":   "exec:~/.config/wallpapers_QS/tools/minimize",
+    "clipboard":  "exec:qs -p ~/.config/wallpapers_QS/bg_clipboard/shell.qml ipc call clipboard toggle",
+    "sidepanel":  "exec:qs -p ~/.config/wallpapers_QS/bg_sidepanel/shell.qml ipc call sidepanel toggle",
+    "launcher":   "exec:wofi --show drun",
+    "terminal":   "exec:kitty",
+    "screenshot": "exec:" + SHOT,
+    "vol_up":     "exec:~/.config/wallpapers_QS/tools/osdctl volume up",
+    "vol_down":   "exec:~/.config/wallpapers_QS/tools/osdctl volume down",
+    "mute":       "exec:~/.config/wallpapers_QS/tools/osdctl volume mute",
+    "play":       "exec:playerctl play-pause",
+    "next":       "exec:playerctl next",
+    "prev":       "exec:playerctl previous",
+    "lock":       "exec:~/.config/wallpapers_QS/tools/lock",
+}
+
+
+def lua_str(x):
+    return '"' + str(x).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def mouse_binds(d):
+    try:
+        lst = json.loads(d.get("mouse.binds") or "[]")
+    except (ValueError, TypeError):
+        lst = []
+    return [b for b in lst if isinstance(b, dict) and str(b.get("btn", "")).isdigit()]
+
+
+def mouse_bind_lines(d):
+    out = []
+    for b in mouse_binds(d):
+        btn = int(b["btn"])
+        mods = [m for m in b.get("mods", []) if m in ("SUPER", "CTRL", "ALT", "SHIFT")]
+        if btn in (272, 273) and not mods:
+            continue                      # ліва / права кнопка без модифікатора — заборонено (не зламати мишу)
+        key = " + ".join(mods + ["mouse:%d" % btn])
+        act = b.get("act", "")
+        spec = MOUSE_ACTIONS.get(act, "")
+        if act == "custom":
+            spec = "exec:" + str(b.get("cmd", "")).strip()
+        if not spec or spec == "exec:":
+            continue
+        dsp = ("hl.dsp.exec_cmd(%s)" % lua_str(spec[5:])) if spec.startswith("exec:") else spec
+        out.append("hl.bind(%s, %s)   -- кнопка миші (Win+I → Миша й тачпад)" % (lua_str(key), dsp))
+    return out
+
+
 def write_lua(d):
     lines = ["-- Згенеровано застосунком «Налаштування» (Win+I). Вручну не редагуй — перезапишеться.",
              "-- Підключається в кінці hyprland.lua, тож перекриває значення звідти.", ""]
@@ -124,6 +181,7 @@ def write_lua(d):
                   'hl.env("HYPRCURSOR_THEME", "%s")' % th, 'hl.env("HYPRCURSOR_SIZE", "%d")' % sz]
     for name, m in (d.get("monitors") or {}).items():
         lines.append(monitor_spec(name, m))
+    lines += mouse_bind_lines(d)
     sc = d.get("display.scale")
     if sc and float(sc) != 1.0:
         lines.append('hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "%s" })' % sc)
@@ -367,6 +425,7 @@ def cmd_get():
         vals["display.brightness"] = 100
     for k, v in hw_info().items():
         vals["hw." + k] = v
+    vals["mouse.binds"] = mouse_binds(load())
     for fn in (audio_vals, net_vals, bt_vals):
         try:
             fn(vals)
@@ -474,6 +533,16 @@ def cmd_set(key, raw):
     elif key in ("winter.windows", "winter.floor"):
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), key.split(".")[1],
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
+    elif key == "mouse.binds":
+        try:
+            lst = json.loads(raw)
+            assert isinstance(lst, list)
+        except (ValueError, AssertionError):
+            print(json.dumps({"ok": False, "error": "некоректний список"}, ensure_ascii=False)); return
+        d[key] = json.dumps(lst, ensure_ascii=False)
+        save(d)
+        write_lua(d)
+        run(["hyprctl", "reload"])         # прибрати старі прив'язки й додати нові
     elif key.startswith("audio."):
         if key in ("audio.out", "audio.in"):
             kind = "sink" if key == "audio.out" else "source"

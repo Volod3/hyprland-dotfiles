@@ -28,5 +28,6 @@
   "lid.ac": "suspend",
   "sound.volume": 70,
   "audio.autoswitch_out": true,
-  "eco.brightness": 5
+  "eco.brightness": 5,
+  "mouse.binds": "[]"
 }

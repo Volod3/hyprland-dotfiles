@@ -347,6 +347,7 @@ Item {
             }
         }
     }
+    ScrollPad { flick: list; color: Theme.text; accent: Theme.accent }
 
     Text {
         visible: page.rows.length === 0 && (bridge ? bridge.binds.count > 0 : false)
