@@ -180,6 +180,7 @@ ShellRoot {
                     Item {
                         id: card
                         required property var modelData
+                        SnowCap { target: card; radius: 18; depth: 7; active: tc.winter; seed: index + 3 }   // зимовий режим
                         required property int index
                         readonly property var t: modelData
                         readonly property bool isSel: index === root.sel

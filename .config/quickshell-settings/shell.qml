@@ -87,6 +87,12 @@ ShellRoot {
     readonly property var themesSchema: [
         { title: "Теми робочого столу", icon: "\uf1fc", items: [
             { type: "themes", key: "theme", label: "Шпалери й кольори всього інтерфейсу", hint: "клік — перемкнути з анімацією; швидке меню — клавіша Pause / Break" }
+        ]},
+        { title: "Зимовий режим", icon: "\uf2dc", items: [
+            { type: "choice", key: "winter.mode", label: "Сніг і зимовий вайб",
+              hint: "сніг на робочому столі й екрані блокування, замет унизу, снігові шапки на панелі та вікнах",
+              options: [ { v: "auto", t: "Авто (грудень – лютий)" }, { v: "on", t: "Завжди" }, { v: "off", t: "Вимкнено" } ] },
+            { type: "slider", key: "winter.snow", label: "Скільки снігу", from: 10, to: 100, step: 5, suffix: "%" }
         ]}
     ]
     readonly property var disksSchema: [
@@ -150,6 +156,7 @@ ShellRoot {
                 { v: 1, t: "За мишею" }, { v: 2, t: "Клік" }, { v: 0, t: "Не міняти" } ] }
         ]},
         { title: "Тачпад", icon: "\uf0a6", items: [
+            { type: "toggle", key: "touchpad.enabled", label: "Сенсорна панель", hint: "також клавіша тачпада на ноутбуці (Fn+F10 на ASUS)" },
             { type: "toggle", key: "input:touchpad:tap-to-click", label: "Дотик = клік" },
             { type: "toggle", key: "input:touchpad:natural_scroll", label: "Природна прокрутка" },
             { type: "toggle", key: "input:touchpad:disable_while_typing", label: "Вимикати, коли друкуєш" },

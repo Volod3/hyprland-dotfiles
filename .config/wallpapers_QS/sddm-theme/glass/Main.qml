@@ -359,6 +359,14 @@ Rectangle {
                         onAccepted: root.login()
                         onTextChanged: if (text.length) root.msg = ""
                         Keys.onEscapePressed: text = ""
+                        // цифровий блок вводить цифри завжди (навіть якщо NumLock вимкнений / не встиг увімкнутись)
+                        Keys.onPressed: (e) => {
+                            if (!(e.modifiers & Qt.KeypadModifier) || e.text.length) return
+                            const m = ({ [Qt.Key_Insert]: "0", [Qt.Key_End]: "1", [Qt.Key_Down]: "2", [Qt.Key_PageDown]: "3",
+                                         [Qt.Key_Left]: "4", [Qt.Key_Clear]: "5", [Qt.Key_Right]: "6", [Qt.Key_Home]: "7",
+                                         [Qt.Key_Up]: "8", [Qt.Key_PageUp]: "9", [Qt.Key_Delete]: "." })[e.key]
+                            if (m !== undefined) { field.insert(field.cursorPosition, m); e.accepted = true }
+                        }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !field.text.length

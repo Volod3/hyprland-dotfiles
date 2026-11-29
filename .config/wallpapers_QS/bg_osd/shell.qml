@@ -67,7 +67,7 @@ ShellRoot {
     }
     readonly property var levelTitle: ({ volume: "Гучність", mic: "Мікрофон", brightness: "Яскравість", kbd: "Підсвітка клавіатури" })
     readonly property var eventIcon: ({ usb: "󱊞", "usb-off": "󱊟", "usb-ok": "󰕓", ac: "󰚥", battery: "󰁹", layout: "󰌌",
-                                        error: "󰀦", game: "󰊴", eco: "󰌪", info: "󰋽", dnd: "󰂛" })
+                                        error: "󰀦", game: "󰊴", touchpad: "󰍽", "touchpad-off": "󰍾", airplane: "󰀝", eco: "󰌪", info: "󰋽", dnd: "󰂛" })
 
     IpcHandler {
         target: "osd"
@@ -195,6 +195,7 @@ ShellRoot {
 
         Rectangle {
             id: card
+        SnowCap { target: card; radius: 22; depth: 7; active: tc.winter }   // зимовий режим
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             width: Math.max(260, Math.min(400, row.implicitWidth + 40))

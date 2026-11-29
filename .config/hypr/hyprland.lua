@@ -442,6 +442,27 @@ hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
 -- Кнопка живлення (було в hyprland.conf)
+-- ── інші Fn-клавіші ноутбука (стандартні назви — однакові на ASUS / Lenovo / HP / Dell…) ──
+local QSTOOLS = "~/.config/wallpapers_QS/tools/"
+hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd(QSTOOLS .. "touchpad toggle"), { locked = true })   -- Fn+F10 на ASUS
+hl.bind("XF86TouchpadOn",     hl.dsp.exec_cmd(QSTOOLS .. "touchpad on"),     { locked = true })
+hl.bind("XF86TouchpadOff",    hl.dsp.exec_cmd(QSTOOLS .. "touchpad off"),    { locked = true })
+hl.bind("SUPER + CTRL + F24", hl.dsp.exec_cmd(QSTOOLS .. "touchpad toggle"), { locked = true })   -- так шлють тачпади «Precision» (як у Windows)
+hl.bind("F21",                hl.dsp.exec_cmd(QSTOOLS .. "touchpad toggle"), { locked = true })   -- так шлють деякі Lenovo
+hl.bind("XF86WLAN",           hl.dsp.exec_cmd(QSTOOLS .. "airplane"))        -- літачок
+hl.bind("XF86RFKill",         hl.dsp.exec_cmd(QSTOOLS .. "airplane"))
+hl.bind("XF86Display",        hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings start; sleep 0.8; qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 5"))   -- екрани
+hl.bind("XF86Calculator",     hl.dsp.exec_cmd("kcalc || gnome-calculator || qalculate-qt"))
+hl.bind("XF86Sleep",          hl.dsp.exec_cmd("systemctl suspend"))
+hl.bind("XF86ScreenSaver",    hl.dsp.exec_cmd(QSTOOLS .. "lock"))
+hl.bind("XF86Explorer",       hl.dsp.exec_cmd("dolphin"))
+hl.bind("XF86MyComputer",     hl.dsp.exec_cmd("dolphin"))
+hl.bind("XF86Search",         hl.dsp.exec_cmd("wofi --show drun"))
+hl.bind("XF86HomePage",       hl.dsp.exec_cmd("xdg-open https://"))
+hl.bind("XF86WWW",            hl.dsp.exec_cmd("xdg-open https://"))
+hl.bind("XF86Mail",           hl.dsp.exec_cmd("xdg-email"))
+hl.bind("XF86Tools",          hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings"))
+hl.bind("XF86Launch1",        hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings"))   -- «фірмова» клавіша (Armoury / ROG / Vantage)
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle power"))   -- меню живлення (замість wlogout)
 
 
@@ -560,3 +581,6 @@ if not okUS then print("user-settings.lua: " .. tostring(errUS)) end
 
 -- рамки вікон у кольорах теми (генерує tools/theme)
 pcall(dofile, os.getenv("HOME") .. "/.config/hypr/theme.lua")
+
+-- стан сенсорної панелі (tools/touchpad, Fn+F10)
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/touchpad.lua")

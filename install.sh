@@ -73,6 +73,7 @@ chmod +x "$HOME"/.config/wallpapers_QS/tools/* "$HOME"/.config/wallpapers_QS/bg_
 
 # тема за замовчуванням (перегенерує settings.json шпалер, кольори waybar / kitty / рамок)
 "$HOME/.config/wallpapers_QS/tools/theme" set mountains >/dev/null 2>&1 || true
+"$HOME/.config/wallpapers_QS/tools/winter" apply >/dev/null 2>&1 || true      # зимовий режим (авто: грудень–лютий)
 
 # ---------- 4. fish як оболонка ----------
 if [ "$(basename "${SHELL:-}")" != fish ] && command -v fish >/dev/null; then

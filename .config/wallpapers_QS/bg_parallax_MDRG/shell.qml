@@ -128,6 +128,30 @@ ShellRoot {
         onTriggered: cursorPoll.running = true
     }
 
+    // ===== ЗИМОВИЙ РЕЖИМ: стан + щогодинна перевірка «чи вже зима» (авто: грудень–лютий) =====
+    ThemeColors { id: tcw }
+    Timer {
+        interval: 3600000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/winter", "apply"])
+    }
+
+    // ===== СНІГ — окреме прозоре вікно над шпалерами, позаду вікон (шар Bottom), кліки проходять крізь.
+    //       Окремо від шпалер, щоб кожен кадр перемальовувались лише сніжинки, а не вся сцена паралаксу.
+    Variants {
+        model: tcw.winter ? Quickshell.screens : []
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "winter-snow"
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            mask: Region {}
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow }
+        }
+    }
+
     // ===== ВІКНО НА КОЖЕН ЕКРАН =====
     Variants {
         model: Quickshell.screens
