@@ -303,6 +303,24 @@ def hw_info():
         "touchpad": len(tp.split()) > 1,
         "dgpu": len(gpus) > 1,
     }
+    # максимальна частота екрана (для «Економії»: 60 Гц замість N)
+    maxhz = 60
+    try:
+        for m in json.loads(run(["hyprctl", "monitors", "-j"])[1] or "[]"):
+            for md in m.get("availableModes", []) + ["%dx%d@%.2fHz" % (m.get("width", 0), m.get("height", 0), m.get("refreshRate", 60))]:
+                mt = re.search(r"@([\d.]+)Hz", md)
+                if mt:
+                    maxhz = max(maxhz, round(float(mt.group(1))))
+    except (ValueError, TypeError):
+        pass
+    hw["maxhz"] = maxhz
+    hw["highhz"] = maxhz > 75
+    low = pci.lower()
+    hw["igpu"] = "Intel" if "intel" in low and ("vga" in low or "display" in low) else ("AMD" if "amd" in low or "ati " in low else "вбудована")
+    dg = [l for l in gpus if "NVIDIA" in l] or [l for l in gpus if ("AMD" in l or "ATI" in l)]
+    hw["dgpu_vendor"] = ("NVIDIA" if dg and "NVIDIA" in dg[0] else "AMD") if hw["dgpu"] else ""
+    hw["backlight"] = bool(glob.glob("/sys/class/backlight/*"))
+    hw["turbo"] = os.path.exists("/sys/devices/system/cpu/intel_pstate/no_turbo") or os.path.exists("/sys/devices/system/cpu/cpufreq/boost")
     try:
         os.makedirs(os.path.join(HOME, ".cache"), exist_ok=True)
         with open(os.path.join(HOME, ".cache/hwinfo.json"), "w") as f:
@@ -423,8 +441,14 @@ def cmd_get():
         vals["display.brightness"] = int(b.strip().split(",")[3].rstrip("%"))
     except (IndexError, ValueError):
         vals["display.brightness"] = 100
-    for k, v in hw_info().items():
+    hw = hw_info()
+    for k, v in hw.items():
         vals["hw." + k] = v
+    # написи під конкретне залізо
+    vals["label.eco_hz60"] = "Екран 60 Гц замість %d" % hw["maxhz"]
+    vals["hint.eco_hz60"] = "найбільша економія — у %s раза менше кадрів" % (("%.1f" % (hw["maxhz"] / 60)).rstrip("0").rstrip(".").replace(".", ","))
+    vals["hint.gpu_desktop"] = "на вбудованій відеокарті (%s): найменше енергії й затримок" % hw["igpu"]
+    vals["label.gpu_dgpu"] = hw.get("dgpu_vendor") or "Дискретна"
     vals["mouse.binds"] = mouse_binds(load())
     for fn in (audio_vals, net_vals, bt_vals):
         try:

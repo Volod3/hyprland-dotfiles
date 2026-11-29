@@ -42,7 +42,7 @@ ShellRoot {
             m({ type: "slider", key: "idle.dpms", label: "Вимкнути екран через", to: 60 }),
             m({ type: "slider", key: "idle.lock", label: "Заблокувати через", to: 60 }),
             m({ type: "slider", key: "idle.suspend", label: "Сон (suspend) через", to: 120 }),
-            { type: "toggle", key: "idle.ac_suspend", label: "Засинати й на зарядці", hint: "вимкнено — від мережі ПК не засинає (щоб був доступний з телефона); від батареї — засинає" },
+            { needs: "hw.battery", type: "toggle", key: "idle.ac_suspend", label: "Засинати й на зарядці", hint: "вимкнено — від мережі ПК не засинає (щоб був доступний з телефона); від батареї — засинає" },
             { type: "toggle", key: "idle.lock_before_sleep", label: "Блокувати перед сном", hint: "після пробудження — екран блокування з паролем" },
             { type: "toggle", key: "misc:mouse_move_enables_dpms", label: "Будити вимкнений екран рухом миші", hint: "лише вимкнений екран; зі СНУ миша не будить (клавіатура, кришка, кнопка живлення)" },
             { type: "toggle", key: "misc:key_press_enables_dpms", label: "Будити екран клавішею" }
@@ -66,18 +66,18 @@ ShellRoot {
             { type: "button", label: "Батарея, процеси, навантаження", text: "Відкрити", cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys" }
         ]},
         { title: "Що вимикає «Економія»", icon: "\uf06c", items: [
-            { type: "toggle", key: "eco.hz60", label: "Екран 60 Гц замість 144", hint: "найбільша економія — у 2,4 раза менше кадрів" },
+            { needs: "hw.highhz", type: "toggle", key: "eco.hz60", label: "Екран 60 Гц", labelKey: "label.eco_hz60", hintKey: "hint.eco_hz60" },
             { type: "toggle", key: "eco.effects", label: "Без розмиття й тіней", hint: "розмиття під вікнами — найважча робота для відеокарти" },
             { type: "toggle", key: "eco.static_wallpaper", label: "Статичні шпалери", hint: "паралакс і хвилька cava зупиняються" },
             { type: "toggle", key: "eco.hide_pet", label: "Ховати пета", hint: "і вивантажувати модель Ollama з пам'яті" },
-            { type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
+            { needs: "hw.turbo", type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
             { needs: "hw.kbdlight", type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
-            { type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
+            { needs: "hw.backlight", type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
         ]},
         { needs: "hw.dgpu", title: "Відеокарта", icon: "\uf26c", items: [
-            { type: "note", label: "Робочий стіл (Hyprland, панелі, шпалери)", hint: "завжди на вбудованій Intel: екран ноутбука підключений до неї — так найменше енергії й затримок" },
+            { type: "note", label: "Робочий стіл (Hyprland, панелі, шпалери)", hintKey: "hint.gpu_desktop" },
             { type: "choice", key: "gpu.apps", label: "Програми та ігри", hintKey: "gpu.info", options: [
-                { v: "auto", t: "Авто" }, { v: "igpu", t: "Вбудована" }, { v: "dgpu", t: "NVIDIA" } ] },
+                { v: "auto", t: "Авто" }, { v: "igpu", t: "Вбудована" }, { v: "dgpu", t: "Дискретна", tKey: "label.gpu_dgpu" } ] },
             { type: "note", label: "Як це працює", hint: "діє на програми, запущені після зміни; в «Економії» — завжди вбудована" }
         ]},
         { needs: "hw.chargelimit", title: "Захист батареї", icon: "\uf240", items: [
@@ -121,7 +121,7 @@ ShellRoot {
             { type: "displays", key: "monitors", label: "Монітори", hint: "як у KDE: роздільність, частота, масштаб, розташування другого екрана, дзеркало, поворот" }
         ]},
         { title: "Екран", icon: "\uf108", items: [
-            { type: "slider", key: "display.brightness", label: "Яскравість", from: 1, to: 100, suffix: "%" },
+            { needs: "hw.backlight", type: "slider", key: "display.brightness", label: "Яскравість", from: 1, to: 100, suffix: "%" },
             { type: "choice", key: "display.scale", label: "Масштаб", hint: "розмір усього на екрані", options: [
                 { v: 1, t: "100%" }, { v: 1.25, t: "125%" }, { v: 1.5, t: "150%" }, { v: 2, t: "200%" } ] },
             { type: "choice", key: "misc:vrr", label: "Адаптивна частота (VRR)", options: [
@@ -162,7 +162,7 @@ ShellRoot {
                 { v: 1, t: "За мишею" }, { v: 2, t: "Клік" }, { v: 0, t: "Не міняти" } ] }
         ]},
         { needs: "hw.touchpad", title: "Тачпад", icon: "\uf0a6", items: [
-            { needs: "hw.touchpad", type: "toggle", key: "touchpad.enabled", label: "Сенсорна панель", hint: "також клавіша тачпада на ноутбуці (Fn+F10 на ASUS)" },
+            { needs: "hw.touchpad", type: "toggle", key: "touchpad.enabled", label: "Сенсорна панель", hint: "також клавіша зі значком тачпада на ноутбуці (Fn + …)" },
             { type: "toggle", key: "input:touchpad:tap-to-click", label: "Дотик = клік" },
             { type: "toggle", key: "input:touchpad:natural_scroll", label: "Природна прокрутка" },
             { type: "toggle", key: "input:touchpad:disable_while_typing", label: "Вимикати, коли друкуєш" },

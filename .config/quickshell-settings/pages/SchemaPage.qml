@@ -263,7 +263,8 @@ Item {
                                                  : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
                                                  : 300))
                                         spacing: 2
-                                        Text { text: row.it.label; color: Theme.text; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
+                                        // labelKey — напис під конкретне залізо (напр. «60 Гц замість 144» — частота з монітора)
+                                        Text { text: row.it.labelKey ? String(page.val(row.it.labelKey, row.it.label)) : row.it.label; color: Theme.text; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
                                         Text {
                                             // hintKey — підказка береться зі значень бекенда (живий стан: ліміт заряду, відеокарта…)
                                             readonly property string t: row.it.hintKey ? String(page.val(row.it.hintKey, "")) : (row.it.hint || "")
@@ -362,7 +363,8 @@ Item {
                                                 border.width: on ? 0 : 1
                                                 border.color: Theme.stroke
                                                 Behavior on color { ColorAnimation { duration: 140 } }
-                                                Text { id: lbl; anchors.centerIn: parent; text: modelData.t; font.pixelSize: 12; font.bold: on; color: on ? Theme.bg0 : Theme.text }
+                                                Text { id: lbl; anchors.centerIn: parent; text: modelData.tKey ? String(page.val(modelData.tKey, modelData.t)) : modelData.t
+                                                       font.pixelSize: 12; font.bold: on; color: on ? Theme.bg0 : Theme.text }
                                                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, modelData.v) }
                                             }
                                         }
