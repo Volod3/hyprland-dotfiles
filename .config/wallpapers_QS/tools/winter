@@ -44,6 +44,12 @@ def is_winter_now(d):
 
 
 def write(path, text):
+    # стан, за яким стежать вікна Quickshell (FileView), пишемо В ТОЙ САМИЙ файл: після атомарної заміни
+    # (os.replace) стеження за файлом губиться і вікна перестають бачити зміни
+    if path.endswith((".json",)) and "/wallpapers_QS/themes/" in path and os.path.exists(path):
+        with open(path, "r+") as f:
+            f.seek(0); f.write(text); f.truncate()
+        return
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
         f.write(text)

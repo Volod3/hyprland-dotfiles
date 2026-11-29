@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""audiod — що робити зі звуком, коли підключаються навушники / колонка / USB-звук (автозапуск з hyprland.lua).
+
+  Налаштування (Win+I → Звук), ~/.config/hypr/user-settings.json:
+    audio.autoswitch_out  true  — новий пристрій виводу одразу стає основним (і те, що грає, переходить туди)
+                          false — звук лишається, де був (наприклад, на динаміках), навіть якщо PipeWire сам перемкнув
+    audio.autoswitch_in   те саме для мікрофона (типово вимкнено: мікрофон Bluetooth-навушників псує якість звуку)
+"""
+import json, os, re, subprocess, time
+
+STORE = os.path.expanduser("~/.config/hypr/user-settings.json")
+
+
+def cfg(key, default):
+    try:
+        v = json.load(open(STORE)).get(key, default)
+    except (OSError, ValueError):
+        return default
+    return v if isinstance(v, bool) else str(v).lower() in ("1", "true", "on")
+
+
+def pactl(*a):
+    try:
+        return subprocess.run(["pactl", *a], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def names(kind):
+    out = {}
+    for line in pactl("list", "short", kind + "s").splitlines():
+        p = line.split("\t")
+        if len(p) > 1 and not p[1].endswith(".monitor"):
+            out[p[0]] = p[1]
+    return out
+
+
+def move_streams(sink):
+    for line in pactl("list", "short", "sink-inputs").splitlines():
+        if line.split():
+            pactl("move-sink-input", line.split()[0], sink)
+
+
+def main():
+    last = {"sink": pactl("get-default-sink"), "source": pactl("get-default-source")}
+    known = {"sink": names("sink"), "source": names("source")}
+    grace = 0.0
+    p = subprocess.Popen(["pactl", "subscribe"], stdout=subprocess.PIPE, text=True)
+    for line in p.stdout:
+        m = re.match(r"Event '(new|remove|change)' on (sink|source|server) #?(\d*)", line)
+        if not m:
+            continue
+        ev, kind, idx = m.groups()
+        if kind == "server":
+            if time.time() > grace:             # користувач сам вибрав інший пристрій — запам'ятати
+                last = {"sink": pactl("get-default-sink"), "source": pactl("get-default-source")}
+            continue
+        if ev == "remove":
+            known[kind] = names(kind)
+            continue
+        if ev != "new":
+            continue
+        time.sleep(1.2)                          # дати WirePlumber зробити своє (профіль Bluetooth, порти)
+        now = names(kind)
+        name = now.get(idx)
+        known[kind] = now
+        if not name:
+            continue
+        grace = time.time() + 3
+        auto = cfg("audio.autoswitch_out" if kind == "sink" else "audio.autoswitch_in", kind == "sink")
+        if auto:
+            pactl("set-default-" + kind, name)
+            if kind == "sink":
+                move_streams(name)
+            last[kind] = name
+        else:
+            cur = pactl("get-default-" + kind)
+            if cur == name and last.get(kind) and last[kind] in now.values():
+                pactl("set-default-" + kind, last[kind])      # повернути, де було
+                if kind == "sink":
+                    move_streams(last[kind])
+
+
+if __name__ == "__main__":
+    while True:                                 # PipeWire перезапустився — підписатися знову
+        try:
+            main()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(3)

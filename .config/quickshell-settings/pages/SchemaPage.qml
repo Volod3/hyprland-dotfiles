@@ -30,6 +30,10 @@ Item {
 
     // зміни — в черзі, по одній (повзунок шле значення, коли його відпустили, або через 250 мс)
     property var queue: []
+    // «list»: пункти беруться зі значень бекенда (optionsKey) — пристрої звуку, Bluetooth, мережі…
+    function listOf(it) { const l = it.optionsKey ? page.val(it.optionsKey, []) : (it.options || []); return Array.isArray(l) ? l : [] }
+    function act(k, v) { setVal(k, v); reloadSoon.restart() }
+
     function setVal(k, v) {
         const nv = Object.assign({}, vals)
         nv[k] = v
@@ -130,6 +134,9 @@ Item {
         onExited: { if (page.queue.length) page.pump(); else page.reload() }
     }
     Timer { id: reloadSoon; interval: 1200; onTriggered: page.reload() }
+    // «живі» сторінки (звук, мережа, Bluetooth) — оновлюються самі, поки відкриті
+    property bool live: false
+    Timer { interval: 4000; repeat: true; running: page.live && page.visible; onTriggered: page.reload() }
     Timer { id: noteTimer; interval: 1800; onTriggered: page.note = "" }
 
     Text {
@@ -193,6 +200,7 @@ Item {
                                           : it.type === "displays" ? 50 + dispCol.implicitHeight
                                           : it.type === "themes" ? 50 + Math.ceil(Math.max(1, page.themeList.length) / 3) * 196
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
+                                          : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
                                           : (it.hint || it.hintKey ? 54 : 44)
                                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
                                     clip: it.type === "layouts"
@@ -205,7 +213,7 @@ Item {
 
                                     Column {
                                         visible: row.it.type !== "slider"
-                                        y: row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" ? 10 : (row.height - height) / 2
+                                        y: row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" || row.it.type === "list" ? 10 : (row.height - height) / 2
                                         // ширина підпису = усе місце зліва від елемента керування (раніше фіксовані 170/300 px
                                         // обрізали текст трикрапкою, хоча місця вистачало)
                                         width: Math.max(120, parent.width - 16 - (
@@ -215,7 +223,7 @@ Item {
                                                  : row.it.type === "time" ? timeRow.width
                                                  : row.it.type === "text" ? (row.it.width || 240)
                                                  : row.it.type === "button" ? buttonCtl.width
-                                                 : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" ? 0
+                                                 : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" ? 0
                                                  : 300))
                                         spacing: 2
                                         Text { text: row.it.label; color: Theme.text; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
@@ -234,6 +242,70 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         checked: page.val(row.it.key, false) === true || page.val(row.it.key, 0) === 1
                                         onToggled: (v) => page.setVal(row.it.key, v)
+                                    }
+
+                                    // ── список пристроїв / з'єднань: рядок = іконка, назва, опис; клік — вибрати; свої кнопки ──
+                                    Column {
+                                        visible: row.it.type === "list"
+                                        x: 0; y: row.it.label ? 38 : 6
+                                        width: parent.width
+                                        spacing: 4
+                                        Text {
+                                            visible: page.listOf(row.it).length === 0
+                                            text: row.it.empty || "нічого не знайдено"; color: Theme.textMute; font.pixelSize: 12
+                                            height: 44; verticalAlignment: Text.AlignVCenter; leftPadding: 6
+                                        }
+                                        Repeater {
+                                            model: row.it.type === "list" ? page.listOf(row.it) : []
+                                            Rectangle {
+                                                id: li
+                                                required property var modelData
+                                                readonly property var e: modelData
+                                                width: parent.width; height: 48; radius: 12
+                                                color: e.on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                                     : (lma.containsMouse && row.it.key ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07) : "transparent")
+                                                border.width: e.on ? 1 : 0
+                                                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true
+                                                            cursorShape: row.it.key ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                            onClicked: if (row.it.key && !li.e.on) page.act(row.it.key, li.e.v) }
+                                                Rectangle {
+                                                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                                                    width: 32; height: 32; radius: 10
+                                                    color: li.e.on ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.mono; font.pixelSize: 15
+                                                           color: li.e.on ? Theme.bg0 : Theme.text }
+                                                }
+                                                Column {
+                                                    x: 50; anchors.verticalCenter: parent.verticalCenter
+                                                    width: parent.width - 58 - btns.width - 8
+                                                    spacing: 1
+                                                    Text { width: parent.width; text: li.e.t || ""; color: Theme.text; font.pixelSize: 13; font.bold: li.e.on === true; elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: li.e.sub || ""; visible: text.length > 0; color: Theme.textMute; font.pixelSize: 11; elide: Text.ElideRight }
+                                                }
+                                                Row {
+                                                    id: btns
+                                                    anchors.right: parent.right; anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 6
+                                                    Repeater {
+                                                        model: li.e.buttons || []
+                                                        Rectangle {
+                                                            required property var modelData
+                                                            readonly property var b: modelData
+                                                            width: btxt.implicitWidth + 20; height: 28; radius: 9
+                                                            color: b.on ? Theme.accent : (bma.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
+                                                            border.width: b.on ? 0 : 1; border.color: Theme.stroke
+                                                            Text { id: btxt; anchors.centerIn: parent; text: b.t; font.pixelSize: 12; font.bold: b.on === true
+                                                                   color: b.on ? Theme.bg0 : (b.danger ? "#ff9db0" : Theme.text) }
+                                                            MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                                        onClicked: page.act(row.it.actKey || "list.action", b.act) }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
 
                                     // ── вибір ──

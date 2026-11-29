@@ -43,6 +43,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/clipd watch")                -- історія буфера обміну
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_clipboard/shell.qml")      -- вікно буфера обміну (Win+V)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/remote-desktop")             -- керування з телефона (VNC лише через Tailscale)
+  hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/audiod")                      -- звук на навушники одразу при підключенні (Win+I → Звук)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/btauto watch")               -- автопідключення вибраних Bluetooth-пристроїв
   hl.exec_cmd("blueman-applet")                                                          -- агент Bluetooth: підтвердження спарювання з телефона (без іконки)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/powerd watch")               -- економія, відеокарта для програм, ліміт заряду
