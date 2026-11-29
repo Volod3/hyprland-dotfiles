@@ -26,5 +26,6 @@
   "cursor.theme": "Minimal",
   "cursor.size": 24,
   "lid.ac": "suspend",
-  "sound.volume": 70
+  "sound.volume": 70,
+  "audio.autoswitch_out": true
 }

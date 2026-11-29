@@ -667,7 +667,8 @@ ShellRoot {
 
             Header {
                 icon: "󰕾"; title: "Звук"
-                Btn { icon: "󰒓"; text: "Мікшер"; onClicked: root.sh("pavucontrol") }
+                Btn { icon: "󰒓"; text: "Налаштування"; hint: "Win+I → Звук: пристрої, мікрофон, автоперемикання"; onClicked: { root.sh("~/.config/theme-switch/bin/hypr-settings start; for i in 1 2 3 4 5 6 7 8; do qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 12 >/dev/null 2>&1 && break; sleep 0.3; done") } }
+                Btn { icon: "󰕾"; text: "Мікшер"; hint: "pavucontrol — звук кожної програми окремо"; onClicked: root.sh("pavucontrol") }
             }
 
             // хвилька
@@ -944,7 +945,7 @@ ShellRoot {
             Row {
                 spacing: 8
                 Btn { icon: "󰐕"; text: "Додати з'єднання"; onClicked: root.sh("nm-connection-editor --create") }
-                Btn { icon: "󰒓"; text: "Налаштування"; onClicked: root.sh("nm-connection-editor") }
+                Btn { icon: "󰒓"; text: "Налаштування"; hint: "Win+I → Мережа"; onClicked: { root.sh("~/.config/theme-switch/bin/hypr-settings start; for i in 1 2 3 4 5 6 7 8; do qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 13 >/dev/null 2>&1 && break; sleep 0.3; done") } }
             }
         }
     }
@@ -1086,7 +1087,7 @@ ShellRoot {
             Row {
                 spacing: 8
                 visible: root.bt.available === true
-                Btn { icon: "󰒓"; text: "Налаштування Bluetooth"; onClicked: root.sh("blueman-manager") }
+                Btn { icon: "󰒓"; text: "Налаштування Bluetooth"; hint: "Win+I → Bluetooth"; onClicked: { root.sh("~/.config/theme-switch/bin/hypr-settings start; for i in 1 2 3 4 5 6 7 8; do qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 14 >/dev/null 2>&1 && break; sleep 0.3; done") } }
                 Btn { icon: "󰂳"; text: "Файл на пристрій"; onClicked: root.sh("blueman-sendto") }
             }
         }

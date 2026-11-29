@@ -13,7 +13,8 @@ ShellRoot {
 
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
-                          "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми"]
+                          "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
+                          "Звук", "Мережа", "Bluetooth"]
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
         "живі зміни через hyprctl eval + перевірка getoption",
@@ -26,7 +27,10 @@ ShellRoot {
         "фокус, розмітка, курсор, затемнення неактивних",
         "«Не турбувати» і центр сповіщень",
         "місце на диску, файли, флешки",
-        "шпалери й кольори всього інтерфейсу · швидко — Pause"
+        "шпалери й кольори всього інтерфейсу · швидко — Pause",
+        "куди йде звук, мікрофон, автоперемикання на навушники",
+        "дротове з'єднання, Wi-Fi, збережені мережі",
+        "пристрої, автопідключення, видимість для телефона"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -189,6 +193,57 @@ ShellRoot {
         { title: "Неактивні вікна", icon: "\uf06e", items: [
             { type: "toggle", key: "decoration:dim_inactive", label: "Затемнювати неактивні вікна" },
             { type: "slider", key: "decoration:dim_strength", label: "Сила затемнення", from: 0, to: 1, step: 0.05, decimals: 2 }
+        ]}
+    ]
+    readonly property var audioSchema: [
+        { title: "Вихід — куди йде звук", icon: "\uf028", items: [
+            { type: "slider", key: "audio.vol_out", label: "Гучність", from: 0, to: 150, step: 1, suffix: "%" },
+            { type: "list", key: "audio.out", optionsKey: "audio.sinks_list", label: "Пристрій виводу", empty: "немає пристроїв виводу" },
+            { type: "toggle", key: "audio.autoswitch_out", label: "Одразу перемикати на нові навушники / колонки",
+              hint: "вимкнено — звук лишається, де був (наприклад, на динаміках), доки сам не вибереш" }
+        ]},
+        { title: "Вхід — мікрофон", icon: "\uf130", items: [
+            { type: "slider", key: "audio.vol_in", label: "Чутливість мікрофона", from: 0, to: 150, step: 1, suffix: "%" },
+            { type: "list", key: "audio.in", optionsKey: "audio.sources_list", label: "Мікрофон", empty: "мікрофонів не знайдено" },
+            { type: "toggle", key: "audio.autoswitch_in", label: "Одразу перемикати на мікрофон нової гарнітури",
+              hint: "увага: мікрофон Bluetooth-навушників помітно погіршує якість музики в них" }
+        ]},
+        { title: "Ще", icon: "\uf1de", items: [
+            { type: "button", label: "Звук програм окремо, порти, профілі", hint: "pavucontrol — розширене керування", text: "Відкрити", cmd: "pavucontrol" },
+            { type: "button", label: "Швидке вікно звуку", hint: "те саме, що клік по гучності на панелі", text: "Відкрити",
+              cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open audio" }
+        ]}
+    ]
+    readonly property var netSchema: [
+        { title: "З'єднання", icon: "\uf6ff", items: [
+            { type: "note", label: "Зараз", hintKey: "net.status" },
+            { type: "list", optionsKey: "net.list", actKey: "net.action", label: "", empty: "немає мережевих з'єднань" }
+        ]},
+        { title: "Wi-Fi", icon: "\uf1eb", items: [
+            { needs: "hw.wifi", type: "toggle", key: "net.wifi", label: "Wi-Fi", hint: "бездротові мережі — у вікні мережі на панелі" },
+            { type: "note", label: "Адаптер", hintKey: "net.wifi_note" }
+        ]},
+        { title: "Ще", icon: "\uf1de", items: [
+            { type: "button", label: "Вікно мережі", hint: "підключитися до Wi-Fi, швидкість, IP, копіювати адресу", text: "Відкрити",
+              cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open net" },
+            { type: "button", label: "Розширені налаштування з'єднань", hint: "статичний IP, DNS, VPN, точка доступу", text: "Відкрити",
+              cmd: "nm-connection-editor || kitty -e nmtui" }
+        ]}
+    ]
+    readonly property var btSchema: [
+        { needs: "hw.bluetooth", title: "Bluetooth", icon: "\uf293", items: [
+            { type: "toggle", key: "bt.power", label: "Bluetooth увімкнено" },
+            { type: "toggle", key: "bt.discoverable", label: "Видимий для інших пристроїв", hintKey: "bt.status" }
+        ]},
+        { needs: "hw.bluetooth", title: "Мої пристрої", icon: "\uf025", items: [
+            { type: "list", optionsKey: "bt.devices", actKey: "bt.action", label: "",
+              empty: "ще немає спарених пристроїв — натисни «Додати пристрій»" },
+            { type: "note", label: "«Авто» — автопідключення", hint: "пристрій підключається сам, щойно його ввімкнеш і він поруч (навушники, колонка, геймпад)" }
+        ]},
+        { needs: "hw.bluetooth", title: "Ще", icon: "\uf1de", items: [
+            { type: "button", label: "Додати пристрій", hint: "пошук поруч і спарювання — у вікні Bluetooth на панелі", text: "Відкрити",
+              cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open bt" },
+            { type: "button", label: "Надіслати файл на телефон", text: "Відкрити", cmd: "blueman-sendto || bluedevil-sendfile" }
         ]}
     ]
     readonly property var notifySchema: [
@@ -391,6 +446,9 @@ ShellRoot {
                             // p — номер сторінки (порядок у меню — як у «Параметрах системи» KDE)
                             model: [
                                 { "p": 4, "icon": "\uf0e7", "label": "Живлення та сон" },
+                                { "p": 13, "icon": "\uf1eb", "label": "Мережа" },
+                                { "p": 14, "icon": "\uf293", "label": "Bluetooth" },
+                                { "p": 12, "icon": "\uf028", "label": "Звук" },
                                 { "p": 5, "icon": "\uf108", "label": "Екран" },
                                 { "p": 6, "icon": "\uf11c", "label": "Клавіатура" },
                                 { "p": 7, "icon": "\uf245", "label": "Миша й тачпад" },
@@ -627,6 +685,9 @@ ShellRoot {
                         SchemaPage { anchors.fill: parent; visible: root.page === 9; schema: root.notifySchema }
                         SchemaPage { anchors.fill: parent; visible: root.page === 10; schema: root.disksSchema }
                         SchemaPage { anchors.fill: parent; visible: root.page === 11; schema: root.themesSchema }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 12; schema: root.audioSchema; live: true }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 13; schema: root.netSchema; live: true }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 14; schema: root.btSchema; live: true }
                         SystemPage {
                             anchors.fill: parent
                             visible: root.page === 3

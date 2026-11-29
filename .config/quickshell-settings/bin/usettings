@@ -56,6 +56,8 @@ DEFAULTS = {
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
+    # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
+    "audio.autoswitch_out": True, "audio.autoswitch_in": False,
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
 POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.")
@@ -252,6 +254,91 @@ def hw_info():
     return hw
 
 
+POPCTL = os.path.join(HOME, ".config/wallpapers_QS/bg_popups/popctl")
+
+
+def pjson(*a):
+    _, o = run([POPCTL, *a])
+    try:
+        return json.loads(o)
+    except ValueError:
+        return {}
+
+
+def audio_vals(vals):
+    a = pjson("audio")
+    def icon(d, out):
+        n = (d.get("name", "") + " " + d.get("desc", "")).lower()
+        if d.get("bt") or "bluez" in n:
+            return "\uf025" if out else "\uf130"
+        if "hdmi" in n or "displayport" in n:
+            return "\uf26c"
+        if "usb" in n:
+            return "\uf287"
+        return "\uf028" if out else "\uf130"
+    for kind, key, out in (("sinks", "out", True), ("sources", "in", False)):
+        lst = []
+        for d in a.get(kind, []):
+            port = next((p["desc"] for p in d.get("ports", []) if p["name"] == d.get("port")), "")
+            lst.append({"v": d["name"], "t": d.get("desc") or d["name"], "icon": icon(d, out), "on": bool(d.get("default")),
+                        "sub": " · ".join(x for x in ((("Bluetooth" if d.get("bt") or "bluez" in d["name"] else "")), port,
+                                                     f"гучність {d.get('vol', 0)}%" + (" (вимкнено)" if d.get("muted") else "")) if x)})
+            if d.get("default"):
+                vals["audio." + key] = d["name"]
+                vals["audio.vol_" + key] = d.get("vol", 0)
+        vals["audio.%s_list" % ("sinks" if out else "sources")] = lst
+
+
+def net_vals(vals):
+    n = pjson("net")
+    lst = []
+    for e in n.get("ethernet", []):
+        if not e.get("connected") and not e.get("name"):
+            continue
+        sp = e.get("speed", "-1")
+        lst.append({"v": e.get("name", ""), "t": e.get("name") or e.get("dev"), "icon": "\uf6ff", "on": bool(e.get("connected")),
+                    "sub": " · ".join(x for x in ("Ethernet " + e.get("dev", ""), (sp + " Мбіт/с") if sp not in ("-1", "", None) else "",
+                                                   "IP " + e["ip"] if e.get("ip") else "не підключено") if x),
+                    "buttons": [{"t": "Відключити" if e.get("connected") else "Підключити",
+                                 "act": ("down:" if e.get("connected") else "up:") + (e.get("name") or "")}] if e.get("name") else []})
+    for w in n.get("wifi", []):
+        lst.append({"v": w.get("ssid", ""), "t": w.get("ssid", ""), "icon": "\uf1eb", "on": bool(w.get("active")),
+                    "sub": f"Wi-Fi · сигнал {w.get('signal', 0)}%" + (" · захищена" if w.get("secure") else "")})
+    vals["net.list"] = lst
+    vals["net.wifi"] = bool(n.get("wifiOn"))
+    vals["hw.wifi"] = bool(n.get("wifiHw"))
+    act = n.get("active") or {}
+    vals["net.status"] = ("Підключено: " + act.get("name", "") + (" · IP " + act["ip"] if act.get("ip") else "")) if act.get("name") else "Немає підключення"
+    vals["net.wifi_note"] = n.get("wifiNote", "")
+
+
+def bt_vals(vals):
+    b = pjson("bt")
+    vals["hw.bluetooth"] = bool(b.get("available"))
+    vals["bt.power"] = bool(b.get("powered"))
+    vals["bt.discoverable"] = bool(b.get("discoverable"))
+    vals["bt.status"] = ("ім'я цього ПК для інших: " + b.get("alias", "")) if b.get("alias") else ""
+    kinds = {"audio-headset": "Навушники", "audio-headphones": "Навушники", "audio-card": "Колонка", "input-mouse": "Миша",
+             "input-keyboard": "Клавіатура", "input-gaming": "Геймпад", "phone": "Телефон", "computer": "Комп'ютер"}
+    lst = []
+    for d in b.get("devices", []):
+        if not d.get("paired"):
+            continue
+        ic = {"audio-headset": "\uf025", "audio-headphones": "\uf025", "audio-card": "\uf028", "input-mouse": "\uf245",
+              "input-keyboard": "\uf11c", "input-gaming": "\uf11b", "phone": "\uf10b"}.get(d.get("icon", ""), "\uf293")
+        sub = [kinds.get(d.get("icon", ""), "Пристрій"), "підключено" if d.get("connected") else "не підключено"]
+        if d.get("battery", -1) >= 0:
+            sub.append(f"заряд {d['battery']}%")
+        if d.get("auto"):
+            sub.append("підключається сам")
+        lst.append({"v": d["mac"], "t": d.get("name", d["mac"]), "icon": ic, "on": bool(d.get("connected")), "sub": " · ".join(sub),
+                    "buttons": [{"t": "Відключити" if d.get("connected") else "Підключити",
+                                 "act": ("disconnect:" if d.get("connected") else "connect:") + d["mac"]},
+                                {"t": "Авто", "on": bool(d.get("auto")), "act": ("auto-off:" if d.get("auto") else "auto-on:") + d["mac"]},
+                                {"t": "Забути", "danger": True, "act": "remove:" + d["mac"]}]})
+    vals["bt.devices"] = lst
+
+
 def cmd_get():
     d = load()
     vals = {k: hypr_get(k) for k in HYPR_KEYS}
@@ -280,6 +367,11 @@ def cmd_get():
         vals["display.brightness"] = 100
     for k, v in hw_info().items():
         vals["hw." + k] = v
+    for fn in (audio_vals, net_vals, bt_vals):
+        try:
+            fn(vals)
+        except Exception:  # noqa: BLE001
+            pass
     _, wi = run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), "status"])
     try:
         wj = json.loads(wi)
@@ -382,6 +474,37 @@ def cmd_set(key, raw):
     elif key in ("winter.windows", "winter.floor"):
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), key.split(".")[1],
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
+    elif key.startswith("audio."):
+        if key in ("audio.out", "audio.in"):
+            kind = "sink" if key == "audio.out" else "source"
+            run(["pactl", "set-default-" + kind, str(raw)])
+            if kind == "sink":                 # уже відтворюване — теж туди
+                _, ins = run(["pactl", "list", "short", "sink-inputs"])
+                for line in ins.splitlines():
+                    if line.split():
+                        run(["pactl", "move-sink-input", line.split()[0], str(raw)])
+        elif key in ("audio.vol_out", "audio.vol_in"):
+            run(["pactl", "set-%s-volume" % ("sink" if key == "audio.vol_out" else "source"),
+                 "@DEFAULT_%s@" % ("SINK" if key == "audio.vol_out" else "SOURCE"), "%d%%" % int(float(raw))])
+        else:                                  # audio.autoswitch_out / _in
+            d[key] = coerce(key, raw)
+            save(d)
+    elif key == "net.wifi":
+        run(["nmcli", "radio", "wifi", "on" if str(raw).lower() in ("1", "true", "on") else "off"])
+    elif key == "net.action":                  # up:NAME / down:NAME
+        a, _, name = str(raw).partition(":")
+        run(["nmcli", "connection", "up" if a == "up" else "down", name])
+    elif key == "bt.power":
+        run(["bluetoothctl", "power", "on" if str(raw).lower() in ("1", "true", "on") else "off"])
+    elif key == "bt.discoverable":
+        v = "on" if str(raw).lower() in ("1", "true", "on") else "off"
+        run(["bluetoothctl", "pairable", v]); run(["bluetoothctl", "discoverable", v])
+    elif key == "bt.action":                   # connect: / disconnect: / auto-on: / auto-off: / remove: + MAC
+        a, _, mac = str(raw).partition(":")
+        if a in ("auto-on", "auto-off"):
+            run([os.path.join(HOME, ".config/wallpapers_QS/tools/btauto"), "set", mac, "on" if a == "auto-on" else "off"])
+        elif a in ("connect", "disconnect", "remove"):
+            run([POPCTL, "bt-" + a, mac])
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
