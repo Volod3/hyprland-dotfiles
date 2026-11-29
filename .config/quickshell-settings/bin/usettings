@@ -827,8 +827,101 @@ def cmd_startup():
     night(d)
 
 
+# ── скидання до заводських ──
+QSW = os.path.join(HOME, ".config/wallpapers_QS")
+FACTORY_THEME = "mountains"
+
+
+def _quiet(fn, *a):
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            fn(*a)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def reset_keys(keys):
+    """Повернути вибрані налаштування до заводських (з усіма побічними діями — як при ручній зміні)."""
+    d = load()
+    reload_hypr = False
+    for k in keys:
+        if k in HYPR_KEYS:
+            d.get("hypr", {}).pop(k, None); reload_hypr = True
+        elif k == "monitors":
+            d.pop("monitors", None); d.pop("display.scale", None); reload_hypr = True
+    save(d)
+    write_lua(d)
+    for k in keys:
+        if k in HYPR_KEYS or k == "monitors":
+            continue
+        if k in DEFAULTS:
+            _quiet(cmd_set, k, DEFAULTS[k] if not isinstance(DEFAULTS[k], bool) else ("true" if DEFAULTS[k] else "false"))
+        elif k in ("winter.mode", "winter.snow", "winter.windows", "winter.floor"):
+            w = os.path.join(QSW, "tools/winter")
+            {"winter.mode": lambda: run([w, "mode", "auto"]), "winter.snow": lambda: run([w, "snow", "60"]),
+             "winter.windows": lambda: run([w, "windows", "on"]), "winter.floor": lambda: run([w, "floor", "on"])}[k]()
+        elif k == "touchpad.enabled":
+            run([os.path.join(QSW, "tools/touchpad"), "on"])
+        elif k == "notify.dnd":
+            run(["swaync-client", "-df"])
+        elif k == "bt.discoverable":
+            run(["bluetoothctl", "discoverable", "off"]); run(["bluetoothctl", "pairable", "off"])
+        elif k == "power.profile":
+            run(["powerprofilesctl", "set", "balanced"])
+        elif k == "theme":
+            run([os.path.join(QSW, "tools/theme"), "set", FACTORY_THEME])
+    if reload_hypr:
+        run(["hyprctl", "reload"])
+    print(json.dumps({"ok": True, "reset": keys}, ensure_ascii=False))
+
+
+def reset_all():
+    """Усе до заводських. Перед цим — резервна копія всіх файлів налаштувань (можна повернути вручну)."""
+    import shutil, time
+    bk = os.path.join(HOME, ".config/settings-backup-" + time.strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(bk, exist_ok=True)
+    files = [STORE, LUA, OVERRIDES, os.path.join(QSW, "themes/winter.json"), os.path.join(QSW, "sounds/config.json"),
+             os.path.join(QSW, "bt-autoconnect.json"), os.path.join(HYPR, "touchpad.lua")]
+    for f in files:
+        if os.path.exists(f):
+            shutil.copy2(f, bk)
+    # «Оформлення» (відступи, рамки, блюр…) — назад до значень теми
+    run([os.path.join(HOME, ".config/quickshell-settings/bin/qsettings-ctl"), "reset"])
+    try:
+        os.remove(OVERRIDES)
+    except OSError:
+        pass
+    save({})
+    keys = list(DEFAULTS) + list(HYPR_KEYS) + ["monitors", "winter.mode", "winter.snow", "winter.windows", "winter.floor",
+                                               "touchpad.enabled", "notify.dnd", "power.profile", "theme"]
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()):
+        reset_keys(keys)
+    for f in (os.path.join(QSW, "bt-autoconnect.json"),):
+        with open(f, "w") as fh:
+            json.dump({"devices": []}, fh)
+    for f in glob_files(os.path.join(HOME, ".cache"), "qs-winpos-"):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    print(json.dumps({"ok": True, "backup": bk}, ensure_ascii=False))
+
+
+def glob_files(d, prefix):
+    try:
+        return [os.path.join(d, f) for f in os.listdir(d) if f.startswith(prefix)]
+    except OSError:
+        return []
+
+
 def main():
     a = sys.argv[1:]
+    if a and a[0] == "reset" and len(a) >= 2:
+        return reset_keys(a[1:])
+    if a and a[0] == "reset-all":
+        return reset_all()
     if not a or a[0] == "get":
         return cmd_get()
     if a[0] == "set" and len(a) >= 3:

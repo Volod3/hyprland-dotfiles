@@ -30,5 +30,6 @@
   "sound.volume": 70,
   "audio.autoswitch_out": true,
   "eco.brightness": 5,
-  "mouse.binds": "[]"
+  "mouse.binds": "[]",
+  "battery.limit": "80"
 }
