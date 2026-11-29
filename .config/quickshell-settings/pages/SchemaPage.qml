@@ -484,7 +484,8 @@ Item {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.SizeVerCursor
                                                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                                            onWheel: (w) => page.setVal(row.it.key, page.addMin(t, (w.angleDelta.y > 0 ? 1 : -1) * modelData.step))
+                                                            onWheel: (w) => { if (!(w.modifiers & Qt.ControlModifier)) { w.accepted = false; return }   // без Ctrl — гортати
+                                                                              page.setVal(row.it.key, page.addMin(t, (w.angleDelta.y > 0 ? 1 : -1) * modelData.step)) }
                                                             onClicked: (m) => page.setVal(row.it.key, page.addMin(t, (m.button === Qt.RightButton ? -1 : 1) * modelData.step))
                                                         }
                                                     }

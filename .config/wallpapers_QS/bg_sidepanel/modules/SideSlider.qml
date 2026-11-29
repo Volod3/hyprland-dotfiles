@@ -82,6 +82,7 @@ Item {
         // Раніше: горизонтальний скрол тачпада (y = 0) ЗМЕНШУВАВ значення, а кожна дрібна подія
         // тачпада міняла його на цілі 5%. Тепер дельти накопичуються: 1 клацання коліщатка = 5%.
         onWheel: (w) => {
+            if (!(w.modifiers & Qt.ControlModifier)) { w.accepted = false; return }   // без Ctrl — гортати сторінку, а не міняти значення
             const d = w.angleDelta.y
             if (d === 0) return
             wheelAcc += d
