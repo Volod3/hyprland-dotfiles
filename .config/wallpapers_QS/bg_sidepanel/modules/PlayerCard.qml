@@ -8,6 +8,12 @@ Rectangle {
     required property var player
     required property var theme
     property bool active: true          // false — панель закрита (зупиняє анімацію хвилі)
+    // позиція треку в MPRIS сама не оновлюється — «смикаємо» щосекунди, поки грає (інакше прогрес і час стоять)
+    Timer {
+        interval: 1000; repeat: true; triggeredOnStart: true
+        running: card.active && card.player !== null && card.player.isPlaying
+        onTriggered: if (card.player) card.player.positionChanged()
+    }
     property bool showVolume: false     // гучність через MPRIS у браузерів не працює — за замовчуванням вимкнено
     property string artUrl: player && player.trackArtUrl ? player.trackArtUrl : ""
     property string title: player && player.trackTitle ? player.trackTitle : ""

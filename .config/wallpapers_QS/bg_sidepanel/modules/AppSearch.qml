@@ -140,7 +140,7 @@ Rectangle {
         id: list
         x: 8
         y: countLabel.y + countLabel.height + 8
-        width: parent.width - 16 - (box.letters.length > 1 ? 24 : 0)
+        width: parent.width - 22                     // праворуч лише смуга прокрутки (букви прибрано)
         height: parent.height - y - 12
         clip: true
         model: box.filtered
@@ -237,7 +237,7 @@ Rectangle {
 
     Item {
         id: rail
-        visible: box.letters.length > 1
+        visible: false                               // алфавітний покажчик прибрано — є смуга прокрутки
         x: parent.width - 30
         y: list.y
         width: 24
