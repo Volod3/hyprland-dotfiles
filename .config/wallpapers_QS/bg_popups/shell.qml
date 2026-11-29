@@ -271,10 +271,17 @@ ShellRoot {
         property string hint: ""
         Timer { id: tipT; interval: 400; running: ma.containsMouse && b.hint.length > 0 }
         Rectangle {
+            id: tip
             visible: ma.containsMouse && b.hint.length > 0 && !tipT.running
             z: 100
             anchors.bottom: parent.top; anchors.bottomMargin: 6
-            anchors.right: parent.right
+            // не вилазити за краї вікна: по можливості — під правим краєм кнопки, інакше зсунути всередину
+            x: {
+                if (!tip.visible) return b.width - tip.width
+                const gx = b.mapToItem(null, 0, 0).x
+                const W = b.Window.width > 0 ? b.Window.width : 10000
+                return Math.max(8 - gx, Math.min(W - 8 - gx - tip.width, b.width - tip.width))
+            }
             width: Math.min(260, tipTxt.implicitWidth + 18); height: tipTxt.implicitHeight + 10
             radius: 8
             color: tc.a(tc.bg, 0.97)
