@@ -868,66 +868,71 @@ ShellRoot {
                     text: root.net.wifiNote || "Wi-Fi-адаптер не знайдено"
                 }
             }
-            Flickable {
-                id: popFlick1
-                width: parent.width - 14       // місце для смуги прокрутки
-                visible: nets.length > 0
+            Item {        // список + смуга прокрутки разом (у Column прив'язки anchors не працюють)
+                width: parent.width
                 height: Math.min(nets.length * 54, 54 * 5)
-                contentHeight: netCol.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Column {
-                    id: netCol
-                    width: parent.width
-                    spacing: 2
-                    Repeater {
-                        model: nets
-                        Column {
-                            required property var modelData
-                            width: netCol.width
-                            spacing: 4
-                            ItemRow {
-                                width: parent.width
-                                icon: modelData.signal > 75 ? "󰤨" : modelData.signal > 50 ? "󰤥" : modelData.signal > 25 ? "󰤢" : "󰤟"
-                                highlight: modelData.active
-                                title: modelData.ssid
-                                sub: (modelData.active ? "Підключено · " : (modelData.known ? "Збережена · " : "")) + "сигнал " + modelData.signal + "%" + (modelData.secure ? " · 󰌾" : " · відкрита")
-                                onClicked: {
-                                    if (modelData.active) root.act("w:" + modelData.ssid, ["net-down", modelData.ssid])
-                                    else if (modelData.secure && !modelData.known) root.pwFor = modelData.ssid
-                                    else root.act("w:" + modelData.ssid, ["wifi-connect", modelData.ssid])
-                                }
-                                trailing: Btn { text: root.busy === "w:" + modelData.ssid ? "…" : (modelData.active ? "Відключити" : "Підключити"); primary: !modelData.active }
-                            }
-                            Row {
-                                visible: root.pwFor === modelData.ssid
-                                spacing: 6
-                                x: 54
-                                Rectangle {
-                                    width: netCol.width - 54 - okBtn.width - 6; height: 30; radius: 10
-                                    color: Qt.rgba(1, 1, 1, 0.08); border.width: 1; border.color: root.cBorder
-                                    TextInput {
-                                        id: pw
-                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                                        verticalAlignment: TextInput.AlignVCenter
-                                        color: root.cText; font.pixelSize: 13
-                                        echoMode: TextInput.Password
-                                        focus: root.pwFor === modelData.ssid
-                                        onAccepted: okBtn.clicked()
-                                        Text { anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: "Пароль"; color: root.cSub; font.pixelSize: 13 }
+                visible: nets.length > 0
+                Flickable {
+                    id: popFlick1
+                    width: parent.width - 14       // місце для смуги прокрутки
+                    visible: nets.length > 0
+                    height: parent.height
+                    contentHeight: netCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Column {
+                        id: netCol
+                        width: parent.width
+                        spacing: 2
+                        Repeater {
+                            model: nets
+                            Column {
+                                required property var modelData
+                                width: netCol.width
+                                spacing: 4
+                                ItemRow {
+                                    width: parent.width
+                                    icon: modelData.signal > 75 ? "󰤨" : modelData.signal > 50 ? "󰤥" : modelData.signal > 25 ? "󰤢" : "󰤟"
+                                    highlight: modelData.active
+                                    title: modelData.ssid
+                                    sub: (modelData.active ? "Підключено · " : (modelData.known ? "Збережена · " : "")) + "сигнал " + modelData.signal + "%" + (modelData.secure ? " · 󰌾" : " · відкрита")
+                                    onClicked: {
+                                        if (modelData.active) root.act("w:" + modelData.ssid, ["net-down", modelData.ssid])
+                                        else if (modelData.secure && !modelData.known) root.pwFor = modelData.ssid
+                                        else root.act("w:" + modelData.ssid, ["wifi-connect", modelData.ssid])
                                     }
+                                    trailing: Btn { text: root.busy === "w:" + modelData.ssid ? "…" : (modelData.active ? "Відключити" : "Підключити"); primary: !modelData.active }
                                 }
-                                Btn {
-                                    id: okBtn
-                                    primary: true; text: "OK"
-                                    onClicked: { root.act("w:" + modelData.ssid, ["wifi-connect", modelData.ssid, pw.text]); root.pwFor = "" }
+                                Row {
+                                    visible: root.pwFor === modelData.ssid
+                                    spacing: 6
+                                    x: 54
+                                    Rectangle {
+                                        width: netCol.width - 54 - okBtn.width - 6; height: 30; radius: 10
+                                        color: Qt.rgba(1, 1, 1, 0.08); border.width: 1; border.color: root.cBorder
+                                        TextInput {
+                                            id: pw
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: root.cText; font.pixelSize: 13
+                                            echoMode: TextInput.Password
+                                            focus: root.pwFor === modelData.ssid
+                                            onAccepted: okBtn.clicked()
+                                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: "Пароль"; color: root.cSub; font.pixelSize: 13 }
+                                        }
+                                    }
+                                    Btn {
+                                        id: okBtn
+                                        primary: true; text: "OK"
+                                        onClicked: { root.act("w:" + modelData.ssid, ["wifi-connect", modelData.ssid, pw.text]); root.pwFor = "" }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                ScrollPad { flick: popFlick1; color: root.cText; accent: root.cAccent }
             }
-            ScrollPad { flick: popFlick1; color: root.cText; accent: root.cAccent }
 
             // ── збережені з'єднання ──
             SectionTitle { text: "ЗБЕРЕЖЕНІ З'ЄДНАННЯ"; visible: profiles.length > 0 }
@@ -1062,33 +1067,38 @@ ShellRoot {
             }
 
             SectionTitle { text: "ЗНАЙДЕНІ ПОРУЧ"; visible: found.length > 0 }
-            Flickable {
-                id: popFlick2
-                width: parent.width - 14       // місце для смуги прокрутки
-                visible: found.length > 0
+            Item {        // список + смуга прокрутки разом (у Column прив'язки anchors не працюють)
+                width: parent.width
                 height: Math.min(found.length * 54, 54 * 4)
-                contentHeight: foundCol.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                Column {
-                    id: foundCol
-                    width: parent.width
-                    spacing: 2
-                    Repeater {
-                        model: found
-                        ItemRow {
-                            required property var modelData
-                            width: foundCol.width
-                            icon: devIcon(modelData.icon)
-                            title: modelData.name
-                            sub: devType(modelData.icon) + " · новий" + sig(modelData.rssi)
-                            onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac])
-                            trailing: Btn { text: root.busy === modelData.mac ? "Пару створюю…" : "З'єднати"; primary: true; onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac]) }
+                visible: found.length > 0
+                Flickable {
+                    id: popFlick2
+                    width: parent.width - 14       // місце для смуги прокрутки
+                    visible: found.length > 0
+                    height: parent.height
+                    contentHeight: foundCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    Column {
+                        id: foundCol
+                        width: parent.width
+                        spacing: 2
+                        Repeater {
+                            model: found
+                            ItemRow {
+                                required property var modelData
+                                width: foundCol.width
+                                icon: devIcon(modelData.icon)
+                                title: modelData.name
+                                sub: devType(modelData.icon) + " · новий" + sig(modelData.rssi)
+                                onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac])
+                                trailing: Btn { text: root.busy === modelData.mac ? "Пару створюю…" : "З'єднати"; primary: true; onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac]) }
+                            }
                         }
                     }
                 }
+                ScrollPad { flick: popFlick2; color: root.cText; accent: root.cAccent }
             }
-            ScrollPad { flick: popFlick2; color: root.cText; accent: root.cAccent }
 
             Row {
                 spacing: 8
