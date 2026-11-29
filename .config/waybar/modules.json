@@ -195,9 +195,9 @@
     "format": "{icon}",
     "tooltip": true,
     "format-icons": {
-      "activated": "",
+      "activated": "󰅶",
       "deactivated": ""
     },
-    "on-click-right": "hyprlock"
+    "on-click-right": "~/.config/wallpapers_QS/tools/lock"
   }
 }

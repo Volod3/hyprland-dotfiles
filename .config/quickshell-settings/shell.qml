@@ -215,7 +215,7 @@ ShellRoot {
         ]}
     ]
     readonly property var netSchema: [
-        { title: "З'єднання", icon: "\uf6ff", items: [
+        { title: "З'єднання", icon: "󰈀", items: [
             { type: "note", label: "Зараз", hintKey: "net.status" },
             { type: "list", optionsKey: "net.list", actKey: "net.action", label: "", empty: "немає мережевих з'єднань" }
         ]},

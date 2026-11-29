@@ -675,7 +675,7 @@ Item {
                                             Rectangle {
                                                 required property var modelData
                                                 readonly property bool on: String(page.val(row.it.key, "")) === modelData.id
-                                                width: (parent.width - 30) / 4; height: 88; radius: 14
+                                                width: Math.floor((parent.width - 30) / 4); height: 88; radius: 14
                                                 color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : (tm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.09) : Qt.rgba(0, 0, 0, 0.22))
                                                 border.width: on ? 2 : 1
                                                 border.color: on ? Theme.accent : Theme.strokeSoft
@@ -685,10 +685,11 @@ Item {
                                                 Image {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     y: 10
-                                                    width: 176 * 0.8; height: 44 * 0.8
+                                                    width: Math.min(parent.width - 20, 160); height: Math.round(width / 4)
                                                     source: "file://" + modelData.preview
                                                     fillMode: Image.PreserveAspectFit
                                                     smooth: true
+                                                    mipmap: true
                                                     cache: false
                                                 }
                                                 Text {

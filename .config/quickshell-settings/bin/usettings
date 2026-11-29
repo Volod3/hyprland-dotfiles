@@ -296,7 +296,7 @@ def net_vals(vals):
         if not e.get("connected") and not e.get("name"):
             continue
         sp = e.get("speed", "-1")
-        lst.append({"v": e.get("name", ""), "t": e.get("name") or e.get("dev"), "icon": "\uf6ff", "on": bool(e.get("connected")),
+        lst.append({"v": e.get("name", ""), "t": e.get("name") or e.get("dev"), "icon": "󰈀", "on": bool(e.get("connected")),
                     "sub": " · ".join(x for x in ("Ethernet " + e.get("dev", ""), (sp + " Мбіт/с") if sp not in ("-1", "", None) else "",
                                                    "IP " + e["ip"] if e.get("ip") else "не підключено") if x),
                     "buttons": [{"t": "Відключити" if e.get("connected") else "Підключити",
@@ -595,18 +595,25 @@ def cmd_cursors():
             if name in seen or name == "default" or not os.path.isdir(cdir):
                 continue
             seen.add(name)
-            prev = os.path.join(cache, name + ".png")
+            prev = os.path.join(cache, name + "-v3.png")
             if not os.path.exists(prev) or os.path.getmtime(prev) < os.path.getmtime(cdir):
-                strip = Image.new("RGBA", (4 * 44, 44), (0, 0, 0, 0))
+                # 2× роздільність (чітко); кожен курсор обрізано по видимих пікселях і поставлено рівно по центру клітинки
+                C, F = 88, 60
+                strip = Image.new("RGBA", (4 * C, C), (0, 0, 0, 0))
                 for i, cur in enumerate(("left_ptr", "hand2", "xterm", "watch")):
                     for alt in (cur, {"hand2": "pointer", "xterm": "text", "watch": "wait"}.get(cur, cur)):
                         f = os.path.join(cdir, alt)
                         if os.path.exists(f):
                             try:
-                                im = xcursor_image(f, 32)
+                                im = xcursor_image(f, 64) or xcursor_image(f, 48)
                                 if im:
-                                    im.thumbnail((36, 36))
-                                    strip.alpha_composite(im, (i * 44 + (44 - im.width) // 2, (44 - im.height) // 2))
+                                    bb = im.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+                                    if bb:
+                                        im = im.crop(bb)
+                                    fit = 50 if cur == "watch" else F        # кругле «очікування» на око більше — трохи менше
+                                    k = min(fit / im.width, fit / im.height)
+                                    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+                                    strip.alpha_composite(im, (i * C + (C - im.width) // 2, (C - im.height) // 2))
                             except Exception:  # noqa: BLE001
                                 pass
                             break
