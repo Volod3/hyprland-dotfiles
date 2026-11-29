@@ -9,7 +9,8 @@
     "input:accel_profile": "flat",
     "input:sensitivity": 0.45,
     "input:numlock_by_default": true,
-    "general:resize_on_border": true
+    "general:resize_on_border": true,
+    "input:repeat_delay": 600
   },
   "idle.suspend": 1800,
   "night.enabled": true,

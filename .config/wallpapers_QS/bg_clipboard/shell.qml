@@ -371,15 +371,12 @@ ShellRoot {
                             width: Math.min(parent.width * 0.55, Math.max(60, pic.implicitWidth > 0 ? 70 * pic.implicitWidth / pic.implicitHeight : 120))
                             height: 70; radius: 10
                             color: Qt.rgba(0, 0, 0, 0.25)
-                            clip: true
-                            Image {
+                            RoundImage {              // кути справді заокруглені (clip обрізав лише прямокутником)
                                 id: pic
                                 anchors.fill: parent
                                 source: row.isImg ? "file://" + (row.modelData.thumb || row.modelData.path) : ""
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                cache: true               // ім'я файлу = хеш вмісту, тож кеш безпечний
-                                sourceSize.height: 140
+                                radius: 10
+                                maxSide: 280
                             }
                         }
                         // підпис унизу

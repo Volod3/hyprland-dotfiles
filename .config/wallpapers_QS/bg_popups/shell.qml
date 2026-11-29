@@ -751,9 +751,9 @@ ShellRoot {
                     border.width: 1; border.color: root.cBorder
                     Rectangle {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
-                        width: 54; height: 54; radius: 12; clip: true
+                        width: 54; height: 54; radius: 12
                         color: root.cCardHover
-                        Image { id: pArt; anchors.fill: parent; source: root.artOf(p); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 128 }
+                        RoundImage { id: pArt; anchors.fill: parent; source: root.artOf(p); radius: 12; maxSide: 128 }   // кути справді заокруглені
                         Icon { anchors.centerIn: parent; visible: pArt.status !== Image.Ready; text: "󰝚"; color: root.cSub }
                     }
                     Column {
