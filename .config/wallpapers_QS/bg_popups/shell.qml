@@ -267,6 +267,21 @@ ShellRoot {
             Label { visible: b.text.length > 0; text: b.text; font.pixelSize: 12; font.bold: true; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
+        // підказка: що робить кнопка (з'являється, якщо потримати мишу ~0,4 с)
+        property string hint: ""
+        Timer { id: tipT; interval: 400; running: ma.containsMouse && b.hint.length > 0 }
+        Rectangle {
+            visible: ma.containsMouse && b.hint.length > 0 && !tipT.running
+            z: 100
+            anchors.bottom: parent.top; anchors.bottomMargin: 6
+            anchors.right: parent.right
+            width: Math.min(260, tipTxt.implicitWidth + 18); height: tipTxt.implicitHeight + 10
+            radius: 8
+            color: tc.a(tc.bg, 0.97)
+            border.width: 1; border.color: root.cBorder
+            Text { id: tipTxt; x: 9; y: 5; width: Math.min(242, implicitWidth); text: b.hint; wrapMode: Text.WordWrap
+                   color: root.cText; font.pixelSize: 11 }
+        }
     }
 
     component ItemRow: Rectangle {
@@ -274,31 +289,40 @@ ShellRoot {
         property string icon: ""
         property string title: ""
         property string sub: ""
+        property string sub2: ""          // другий рядок (заряд, сигнал…) — щоб нічого не обрізалось
+        property bool buttonsBelow: false // кнопки окремим рядком знизу (тоді текст на всю ширину)
         property bool highlight: false
         property alias trailing: trail.data
         signal clicked()
         width: parent ? parent.width : 300
-        height: 52; radius: 14
+        height: (sub2.length ? 64 : 52) + (buttonsBelow ? 38 : 0); radius: 14
         color: highlight ? tc.a(tc.accent, 0.20) : (ma2.containsMouse ? root.cCardHover : "transparent")
         border.width: highlight ? 1 : 0
         border.color: root.cBorder
         Behavior on color { ColorAnimation { duration: 150 } }
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ir.clicked() }
         Rectangle {
-            x: 8; anchors.verticalCenter: parent.verticalCenter
+            x: 8; y: ir.buttonsBelow ? 10 : (parent.height - height) / 2
             width: 36; height: 36; radius: 11
             color: ir.highlight ? root.cAccent : root.cCard
             Behavior on color { ColorAnimation { duration: 180 } }
             Icon { anchors.centerIn: parent; text: ir.icon; color: ir.highlight ? root.cOnAccent : root.cText; font.pixelSize: 17 }
         }
         Column {
-            x: 54; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 54 - trail.width - 12
+            x: 54
+            y: ir.buttonsBelow ? 9 : (parent.height - height) / 2
+            width: parent.width - 54 - (ir.buttonsBelow ? 12 : trail.width + 12)
             spacing: 1
             Label { width: parent.width; text: ir.title; font.bold: true }
             Label { width: parent.width; text: ir.sub; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
+            Label { width: parent.width; text: ir.sub2; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
         }
-        Row { id: trail; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6 }
+        Row {
+            id: trail
+            spacing: 6
+            x: ir.buttonsBelow ? 54 : parent.width - width - 8
+            y: ir.buttonsBelow ? parent.height - height - 9 : (parent.height - height) / 2
+        }
     }
 
     // повзунок гучності: іконка (клік — вимкнути звук), доріжка, відсоток
@@ -703,9 +727,9 @@ ShellRoot {
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
-                        Btn { width: 32; icon: "󰒮"; onClicked: p.previous() }
+                        Btn { width: 32; icon: "󰒮"; hint: "Попередній трек"; onClicked: p.previous() }
                         Btn { width: 38; primary: true; icon: p.isPlaying ? "󰏤" : "󰐊"; onClicked: p.togglePlaying() }
-                        Btn { width: 32; icon: "󰒭"; onClicked: p.next() }
+                        Btn { width: 32; icon: "󰒭"; hint: "Наступний трек"; onClicked: p.next() }
                     }
                 }
             }
@@ -958,17 +982,22 @@ ShellRoot {
                     highlight: modelData.connected
                     title: modelData.name
                     sub: devType(modelData.icon) + " · " + (modelData.connected ? "підключено" : "не підключено")
-                         + (modelData.auto ? " · автопідключення" : "")
-                         + (modelData.battery >= 0 ? " · 󰁹 " + modelData.battery + "%" : "") + sig(modelData.rssi)
+                    sub2: [modelData.battery >= 0 ? "󰁹 заряд " + modelData.battery + "%" : "", sig(modelData.rssi).replace(/^ · /, ""),
+                           modelData.auto ? "󰑓 підключається сам" : ""].filter(x => x.length).join("  ·  ")
+                    buttonsBelow: true
                     trailing: [
                         Btn {
                             text: root.busy === modelData.mac ? "…" : (modelData.connected ? "Відключити" : "Підключити")
                             primary: !modelData.connected
+                            hint: modelData.connected ? "Відключити зараз (пристрій лишається у списку)" : "Підключити зараз"
                             onClicked: root.act(modelData.mac, [modelData.connected ? "bt-disconnect" : "bt-connect", modelData.mac])
                         },
-                        Btn { icon: "󰑓"; active: modelData.auto === true; width: 30
-                              onClicked: root.act(modelData.mac, ["bt-auto", modelData.mac, modelData.auto ? "off" : "on"]) },   // автопідключення
-                        Btn { icon: "󰆴"; danger: true; width: 30; onClicked: root.act(modelData.mac, ["bt-remove", modelData.mac]) }
+                        Btn { icon: "󰑓"; text: "Авто"; active: modelData.auto === true
+                              hint: modelData.auto ? "Автопідключення увімкнено: пристрій підключається сам, щойно його ввімкнеш. Клік — вимкнути"
+                                                   : "Автопідключення: підключатися самим, щойно пристрій увімкнено й поруч"
+                              onClicked: root.act(modelData.mac, ["bt-auto", modelData.mac, modelData.auto ? "off" : "on"]) },
+                        Btn { icon: "󰆴"; danger: true; width: 30; hint: "Забути пристрій (щоб знову підключити — спарити заново)"
+                              onClicked: root.act(modelData.mac, ["bt-remove", modelData.mac]) }
                     ]
                 }
             }
@@ -1249,8 +1278,8 @@ ShellRoot {
                                     id: pbtns
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     spacing: 6
-                                    Btn { icon: "󰉋"; onClicked: root.devRun(["open", p.path], true) }
-                                    Btn { icon: "󰋊"; visible: p.mount.length > 0; onClicked: root.sh("filelight '" + p.mount + "'") }
+                                    Btn { icon: "󰉋"; hint: "Відкрити у файлах"; onClicked: root.devRun(["open", p.path], true) }
+                                    Btn { icon: "󰋊"; hint: "Що займає місце"; visible: p.mount.length > 0; onClicked: root.sh("filelight '" + p.mount + "'") }
                                 }
                             }
                         }
@@ -1630,9 +1659,9 @@ ShellRoot {
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-                    Btn { width: 32; icon: "󰅁"; onClicked: cal.shift(-1) }
+                    Btn { width: 32; icon: "󰅁"; hint: "Попередній місяць"; onClicked: cal.shift(-1) }
                     Btn { text: "Сьогодні"; onClicked: cal.goToday() }
-                    Btn { width: 32; icon: "󰅂"; onClicked: cal.shift(1) }
+                    Btn { width: 32; icon: "󰅂"; hint: "Наступний місяць"; onClicked: cal.shift(1) }
                 }
             }
 
