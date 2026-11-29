@@ -19,15 +19,12 @@
     "on-click": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys"
   },
 
-  "temperature": {
-    "format": "{icon} {temperatureC}°C",
-    "format-icons": ["󱃃", "󰔏", "󱃂"],
-    "interval": 2,
-    "critical-threshold": 85,
-    // Датчик процесора Intel (coretemp). Номер hwmonN змінюється між перезавантаженнями,
-    // тому вказується папка БЕЗ hwmonN — waybar знайде його сам.
-    "hwmon-path-abs": "/sys/devices/platform/coretemp.0/hwmon",
-    "input-filename": "temp1_input",
+  // температура процесора — tools/cputemp: сам знаходить датчик (Intel / AMD / ARM), медіана 3 вимірів без стрибків
+  "custom/cputemp": {
+    "exec": "~/.config/wallpapers_QS/tools/cputemp waybar",
+    "return-type": "json",
+    "interval": 3,
+    "tooltip": true,
     "on-click": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys"
   },
 
@@ -56,6 +53,6 @@
       "children-class": "hw-extra",
       "transition-left-to-right": false
     },
-    "modules": ["battery", "temperature", "cpu", "memory"]   // диск — у вікні «Система» (клік), щоб розгорнутий блок не штовхав робочі столи
+    "modules": ["battery", "custom/cputemp", "cpu", "memory"]   // диск — у вікні «Система» (клік), щоб розгорнутий блок не штовхав робочі столи
   }
 }

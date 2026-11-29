@@ -2,5 +2,7 @@
  "mode": "auto",
  "snow": 60,
  "south": false,
- "active": false
+ "active": false,
+ "windows": true,
+ "floor": true
 }

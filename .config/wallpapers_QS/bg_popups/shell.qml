@@ -958,6 +958,7 @@ ShellRoot {
                     highlight: modelData.connected
                     title: modelData.name
                     sub: devType(modelData.icon) + " · " + (modelData.connected ? "підключено" : "не підключено")
+                         + (modelData.auto ? " · автопідключення" : "")
                          + (modelData.battery >= 0 ? " · 󰁹 " + modelData.battery + "%" : "") + sig(modelData.rssi)
                     trailing: [
                         Btn {
@@ -965,6 +966,8 @@ ShellRoot {
                             primary: !modelData.connected
                             onClicked: root.act(modelData.mac, [modelData.connected ? "bt-disconnect" : "bt-connect", modelData.mac])
                         },
+                        Btn { icon: "󰑓"; active: modelData.auto === true; width: 30
+                              onClicked: root.act(modelData.mac, ["bt-auto", modelData.mac, modelData.auto ? "off" : "on"]) },   // автопідключення
                         Btn { icon: "󰆴"; danger: true; width: 30; onClicked: root.act(modelData.mac, ["bt-remove", modelData.mac]) }
                     ]
                 }

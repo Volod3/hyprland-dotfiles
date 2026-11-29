@@ -218,6 +218,40 @@ def dgpu_name():
     return "дискретна"
 
 
+def hw_info():
+    """Що є в цього ПК / ноутбука — щоб не показувати зайвого (на ПК — без батареї, кришки, тачпада…)."""
+    import glob
+    def rd(p):
+        try:
+            return open(p).read().strip()
+        except OSError:
+            return ""
+    bats = [d for d in glob.glob("/sys/class/power_supply/*") if rd(d + "/type") == "Battery" and rd(d + "/scope") != "Device"]
+    chassis = rd("/sys/class/dmi/id/chassis_type")
+    lid = bool(glob.glob("/proc/acpi/button/lid/*"))
+    kbd = glob.glob("/sys/class/leds/*kbd_backlight*")
+    _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
+    _, pci = run(["lspci", "-mm"])
+    gpus = [l for l in pci.splitlines() if "VGA" in l or "3D controller" in l or "Display controller" in l]
+    hw = {
+        "battery": bool(bats),
+        "chargelimit": any(os.path.exists(b + "/charge_control_end_threshold") for b in bats),
+        "lid": lid,
+        "laptop": bool(bats) or lid or chassis in ("8", "9", "10", "14", "30", "31", "32"),
+        "kbdlight": bool(kbd),
+        "kbdrgb": any(os.path.exists(k + "/kbd_rgb_mode") or os.path.exists(k + "/multi_intensity") for k in kbd),
+        "touchpad": len(tp.split()) > 1,
+        "dgpu": len(gpus) > 1,
+    }
+    try:
+        os.makedirs(os.path.join(HOME, ".cache"), exist_ok=True)
+        with open(os.path.join(HOME, ".cache/hwinfo.json"), "w") as f:
+            json.dump(hw, f)
+    except OSError:
+        pass
+    return hw
+
+
 def cmd_get():
     d = load()
     vals = {k: hypr_get(k) for k in HYPR_KEYS}
@@ -244,10 +278,13 @@ def cmd_get():
         vals["display.brightness"] = int(b.strip().split(",")[3].rstrip("%"))
     except (IndexError, ValueError):
         vals["display.brightness"] = 100
+    for k, v in hw_info().items():
+        vals["hw." + k] = v
     _, wi = run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), "status"])
     try:
         wj = json.loads(wi)
         vals["winter.mode"] = wj.get("mode", "auto"); vals["winter.snow"] = int(wj.get("snow", 60))
+        vals["winter.windows"] = wj.get("windows", True) is not False; vals["winter.floor"] = wj.get("floor", True) is not False
     except ValueError:
         vals["winter.mode"] = "auto"; vals["winter.snow"] = 60
     _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
@@ -342,6 +379,9 @@ def cmd_set(key, raw):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     elif key in ("winter.mode", "winter.snow"):
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), "mode" if key == "winter.mode" else "snow", str(raw)])
+    elif key in ("winter.windows", "winter.floor"):
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), key.split(".")[1],
+             "on" if str(raw).lower() in ("1", "true", "on") else "off"])
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
@@ -354,11 +394,14 @@ def cmd_set(key, raw):
 
 
 def on_ac():
-    for n in ("ACAD", "AC", "ADP1", "AC0"):
-        p = f"/sys/class/power_supply/{n}/online"
-        if os.path.exists(p):
-            return open(p).read().strip() == "1"
-    return False
+    psd = "/sys/class/power_supply"
+    for n in sorted(os.listdir(psd)) if os.path.isdir(psd) else []:
+        try:
+            if open(f"{psd}/{n}/type").read().strip() == "Mains":
+                return open(f"{psd}/{n}/online").read().strip() == "1"
+        except OSError:
+            pass
+    return True
 
 
 CURSOR_THEMES = {"Minimal": "Minimal", "Glass": "Glass (наш)", "breeze_cursors": "Breeze", "Breeze_Light": "Breeze світлий",

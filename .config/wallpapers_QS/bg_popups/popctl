@@ -201,6 +201,12 @@ def bt():
         devs = [bt_info(m) for m in macs]
         # безіменні знайдені пристрої (лише MAC) — шум, ховаємо
         devs = [d for d in devs if d["paired"] or d["name"].replace("-", ":") != d["mac"]]
+        try:
+            auto = {m.upper() for m in json.load(open(os.path.expanduser("~/.config/wallpapers_QS/bt-autoconnect.json"))).get("devices", [])}
+        except (OSError, ValueError):
+            auto = set()
+        for d in devs:
+            d["auto"] = d["mac"].upper() in auto
         res["devices"] = sorted(devs, key=lambda d: (not d["connected"], not d["paired"], d["name"].lower()))
     out(res)
 
@@ -325,8 +331,11 @@ def igpu_util(pdev):
 
 def sysinfo():
     res = {}
-    bat = next((f"/sys/class/power_supply/{b}" for b in sorted(os.listdir("/sys/class/power_supply"))
-                if b.startswith("BAT")), None)
+    # батарея / зарядка — за типом пристрою (назви бувають BAT0, BAT1, CMB0, ACAD, AC, ADP1…)
+    psd = "/sys/class/power_supply"
+    sup = sorted(os.listdir(psd)) if os.path.isdir(psd) else []
+    bat = next((f"{psd}/{b}" for b in sup if read(f"{psd}/{b}/type") == "Battery" and read(f"{psd}/{b}/scope") != "Device"), None)
+    mains = next((f"{psd}/{b}" for b in sup if read(f"{psd}/{b}/type") == "Mains"), None)
     if bat:
         pct = int(read(bat + "/capacity", "0") or 0)
         status = read(bat + "/status", "Unknown")
@@ -377,7 +386,7 @@ def sysinfo():
             eta = t + (f" до {limit}%" if status == "Charging" and limit < 100 else "")
         res["battery"] = {"pct": pct, "status": status, "watts": watts, "health": health, "eta": eta,
                           "limit": int(read(bat + "/charge_control_end_threshold") or 100),
-                          "ac": read("/sys/class/power_supply/ACAD/online", "0") == "1"}
+                          "ac": read((mains or "/nonexistent") + "/online", "0") == "1"}
     _, p, _ = run(["powerprofilesctl", "get"], timeout=3)
     res["profile"] = p.strip()
     res["cpu"] = cpu_percent()
@@ -395,7 +404,17 @@ def sysinfo():
     for want in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
         h = next((k for k, v in names.items() if v == want), None)
         if h:
-            temp = round(int(read(f"/sys/class/hwmon/{h}/temp1_input", "0") or 0) / 1000)
+            # AMD: Tctl/Tdie, Intel: Package id 0; медіана 3 вимірів — без миттєвих стрибків від самого виміру
+            f = f"/sys/class/hwmon/{h}/temp1_input"
+            for lab in sorted(os.listdir(f"/sys/class/hwmon/{h}")):
+                if lab.endswith("_label") and read(f"/sys/class/hwmon/{h}/{lab}") in ("Tdie", "Tctl", "Package id 0"):
+                    f = f"/sys/class/hwmon/{h}/{lab[:-6]}_input"
+                    break
+            vals = []
+            for _ in range(3):
+                vals.append(int(read(f, "0") or 0))
+                time.sleep(0.08)
+            temp = round(sorted(vals)[1] / 1000)
             break
     res["temp"] = temp
     # ── відеокарти: вбудована (Intel/AMD) і дискретна (NVIDIA) ──
@@ -524,7 +543,12 @@ def main():
     if c == "net-profile":              # net-profile up|down NAME
         r, o, e = run(["nmcli", "connection", a[1], a[2]], timeout=20)
         return act(r == 0, o + e)
+    if c == "bt-auto":                  # bt-auto MAC on|off — автопідключення (tools/btauto)
+        r, o, e = run([os.path.expanduser("~/.config/wallpapers_QS/tools/btauto"), "set", a[1], a[2]], timeout=10)
+        return act(r == 0, e)
     if c == "bt-discoverable":
+        # щоб телефон міг сам знайти й спаритися з ПК — і «видимий», і «можна спарювати»
+        run(["bluetoothctl", "pairable", a[1]], timeout=6)
         r, o, e = run(["bluetoothctl", "discoverable", a[1]], timeout=6)
         return act(r == 0, o + e)
     if c == "profile":

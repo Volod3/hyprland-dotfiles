@@ -156,18 +156,19 @@ def set_profile(p):
 
 
 def bat_dir():
-    for n in sorted(os.listdir("/sys/class/power_supply")):
-        if n.startswith("BAT"):
-            return "/sys/class/power_supply/" + n
+    psd = "/sys/class/power_supply"
+    for n in sorted(os.listdir(psd)) if os.path.isdir(psd) else []:
+        if read(f"{psd}/{n}/type") == "Battery" and read(f"{psd}/{n}/scope") != "Device":
+            return f"{psd}/{n}"
     return ""
 
 
 def on_ac():
-    for n in ("ACAD", "AC", "ADP1", "AC0"):
-        v = read(f"/sys/class/power_supply/{n}/online")
-        if v:
-            return v == "1"
-    return True
+    psd = "/sys/class/power_supply"
+    for n in sorted(os.listdir(psd)) if os.path.isdir(psd) else []:
+        if read(f"{psd}/{n}/type") == "Mains":
+            return read(f"{psd}/{n}/online") == "1"
+    return True                       # ПК без батареї — завжди «від мережі»
 
 
 def capacity():

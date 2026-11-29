@@ -44,6 +44,8 @@ Scope {
     }
     readonly property var w: { try { return JSON.parse(wf.text()) || ({}) } catch (e) { return ({}) } }
     readonly property bool winter: w.active === true
+    readonly property bool winterWindows: w.windows !== false      // снігові шапки на вікнах
+    readonly property bool winterFloor: w.floor !== false          // замет унизу екрана
     readonly property real snow: Math.max(0, Math.min(1, (w.snow !== undefined ? Number(w.snow) : 60) / 100))   // кількість снігу 0..1
 
     function a(c, alpha) { return Qt.rgba(c.r, c.g, c.b, alpha) }

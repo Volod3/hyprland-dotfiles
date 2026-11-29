@@ -232,7 +232,7 @@ window#waybar.empty #window {
 #cpu,
 #memory,
 #disk,
-#temperature,
+#custom-cputemp, #temperature,
 #battery {
   padding: 0 4px;
 }
@@ -384,7 +384,7 @@ label:focus {
   background: none;
 }
 
-#temperature.critical {
+#custom-cputemp, #temperature.critical {
   color: @red;
 }
 
@@ -396,7 +396,7 @@ label:focus {
 }
 *:hover > #custom-devices, *:hover > #custom-clipboard, *:hover > #custom-network, *:hover > #custom-bluetooth, *:hover > #pulseaudio,
 *:hover > #clock, *:hover > #language, *:hover > #battery, *:hover > #cpu,
-*:hover > #memory, *:hover > #disk, *:hover > #temperature, *:hover > #custom-cava {
+*:hover > #memory, *:hover > #disk, *:hover > #custom-cputemp, #temperature, *:hover > #custom-cava {
   color: @accent;
 }
 
@@ -408,3 +408,7 @@ label:focus {
 /* згорнуті вікна (tools/minimize) */
 #custom-minimized { padding: 0 9px; font-size: 14px; color: @accent; }
 #custom-minimized.empty { padding: 0; margin: 0; min-width: 0; }
+
+/* температура (tools/cputemp) */
+#custom-cputemp.warm { color: @softpink; }
+#custom-cputemp.critical { color: @red; }
