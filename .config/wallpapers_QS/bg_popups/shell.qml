@@ -870,7 +870,7 @@ ShellRoot {
             }
             Flickable {
                 id: popFlick1
-                width: parent.width
+                width: parent.width - 14       // місце для смуги прокрутки
                 visible: nets.length > 0
                 height: Math.min(nets.length * 54, 54 * 5)
                 contentHeight: netCol.implicitHeight
@@ -1064,7 +1064,7 @@ ShellRoot {
             SectionTitle { text: "ЗНАЙДЕНІ ПОРУЧ"; visible: found.length > 0 }
             Flickable {
                 id: popFlick2
-                width: parent.width
+                width: parent.width - 14       // місце для смуги прокрутки
                 visible: found.length > 0
                 height: Math.min(found.length * 54, 54 * 4)
                 contentHeight: foundCol.implicitHeight

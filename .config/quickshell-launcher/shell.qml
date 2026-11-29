@@ -514,7 +514,7 @@ PanelWindow {
             ListView {
                 id: list
                 anchors.fill: parent
-                anchors.rightMargin: 8
+                anchors.rightMargin: 16          // місце для смуги прокрутки
                 model: win.filtered
                 spacing: 4
                 clip: true

@@ -208,6 +208,7 @@ Item {
         id: list
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.rightMargin: 14          // місце для смуги прокрутки
         anchors.top: headerRow.bottom
         anchors.bottom: parent.bottom
         clip: true

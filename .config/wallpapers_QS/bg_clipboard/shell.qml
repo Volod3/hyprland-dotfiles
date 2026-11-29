@@ -315,7 +315,7 @@ ShellRoot {
                 // ── список ──
                 ListView {
                     id: list
-                    width: parent.width
+                    width: parent.width - 14         // місце для смуги прокрутки
                     height: card.height - y - 16 - 26
                     clip: true
                     spacing: 6

@@ -965,6 +965,7 @@ Scope {
                     id: flick
                     anchors.fill: parent
                     anchors.margins: root.pad
+                    anchors.rightMargin: root.pad + 8      // місце для смуги прокрутки
                     contentWidth: width
                     contentHeight: column.implicitHeight
                     clip: true

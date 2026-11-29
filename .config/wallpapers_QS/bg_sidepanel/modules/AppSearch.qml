@@ -140,7 +140,7 @@ Rectangle {
         id: list
         x: 8
         y: countLabel.y + countLabel.height + 8
-        width: parent.width - 22                     // праворуч лише смуга прокрутки (букви прибрано)
+        width: parent.width - 30                     // праворуч лише смуга прокрутки (букви прибрано)
         height: parent.height - y - 12
         clip: true
         model: box.filtered
