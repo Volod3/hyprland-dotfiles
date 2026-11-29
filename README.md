@@ -104,6 +104,7 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 | **Win+Shift+стрілки** | змінити розмір |
 | **Print** | знімок екрана |
 | **Shift+Print** / **Win+Shift+S** | знімок зони |
+| **Fn-клавіші** | тачпад вкл/викл (Fn+F10 на ASUS), «у літаку», екрани, калькулятор, сон, блокування — стандартні назви, працюють на більшості ноутбуків |
 
 ## Теми
 
@@ -120,6 +121,13 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 Якщо міняєш шари шпалер, перерахуй лінію, з-за якої росте візуалізатор:
 `python ~/.config/wallpapers_QS/tools/themes/ridge.py` (потрібні `python-numpy`, `python-pillow`).
 
+## Зимовий режим ❄️
+
+Win+I → **Теми → Зимовий режим**: *Авто* (з 1 грудня до кінця лютого), *Завжди* або *Вимкнено*, і скільки снігу.
+Сніг падає на робочому столі (позаду вікон) і на екрані блокування, унизу поволі наростає замет,
+на панелі, боковій панелі та віконцях лежать снігові шапки з бурульками.
+`~/.config/wallpapers_QS/tools/winter mode on|auto|off`
+
 ## Під своє залізо
 
 Конфіг писався під ноутбук ASUS TUF (Intel + NVIDIA GTX 1650, 1920×1080@144). Що варто перевірити:
@@ -130,6 +138,12 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 - **ліміт заряду батареї** (80 %) і підсвітка клавіатури працюють там, де ядро їх підтримує;
 - `tools/remote-desktop` (VNC через Tailscale) і `claude-phone.service` — особисті штуки, можна не вмикати;
 - улюблениці потрібен [Ollama](https://ollama.com) з будь-якою невеликою моделлю, інакше вона просто гуляє екраном.
+
+## Оновити репозиторій зі своїх конфігів
+
+```bash
+./sync.sh && git add -A && git commit -m "оновлення" && git push
+```
 
 ## Не працює?
 

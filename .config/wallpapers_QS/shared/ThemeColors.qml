@@ -34,5 +34,17 @@ Scope {
     readonly property color accentSoft: Qt.tint(accent, Qt.rgba(1, 1, 1, 0.35))      // світліший кінець градієнтів
     readonly property color accent2Soft: Qt.tint(accent2, Qt.rgba(accent.r, accent.g, accent.b, 0.35))
 
+    // ── зимовий режим (tools/winter, Win+I → Теми): сніг на робочому столі, снігові шапки на панелях ──
+    FileView {
+        id: wf
+        path: Quickshell.env("HOME") + "/.config/wallpapers_QS/themes/winter.json"
+        watchChanges: true
+        blockLoading: true
+        onFileChanged: reload()
+    }
+    readonly property var w: { try { return JSON.parse(wf.text()) || ({}) } catch (e) { return ({}) } }
+    readonly property bool winter: w.active === true
+    readonly property real snow: Math.max(0, Math.min(1, (w.snow !== undefined ? Number(w.snow) : 60) / 100))   // кількість снігу 0..1
+
     function a(c, alpha) { return Qt.rgba(c.r, c.g, c.b, alpha) }
 }

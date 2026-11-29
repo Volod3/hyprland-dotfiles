@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""winter — зимовий режим: сніг на робочому столі й екрані блокування, снігові шапки на панелях і вікнах.
+
+  winter status             JSON: режим, чи активний зараз, кількість снігу
+  winter mode auto|on|off   auto — з 1 грудня до кінця лютого (у південній півкулі: червень–серпень, якщо "south": true)
+  winter snow 0..100        скільки снігу
+  winter apply              перерахувати «чи зима зараз» і оновити все (викликають налаштування і шпалери раз на годину)
+
+Стан: ~/.config/wallpapers_QS/themes/winter.json (за ним стежать усі вікна Quickshell — ThemeColors.winter).
+Waybar: ~/.config/waybar/winter.css (снігові шапки на «бульбашках»), підключений у style.css.
+"""
+import datetime, json, os, subprocess, sys
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(HOME, ".config/wallpapers_QS/themes/winter.json")
+CSS = os.path.join(HOME, ".config/waybar/winter.css")
+
+BUBBLES = ["#workspaces", "#connect", "#custom-appmenu", "#media", "#hardware", "#clock", "#language",
+           "#tray", "#custom-notification", "#custom-minimized"]
+
+
+def load():
+    try:
+        d = json.load(open(STATE))
+    except (OSError, ValueError):
+        d = {}
+    d.setdefault("mode", "auto")
+    d.setdefault("snow", 60)
+    d.setdefault("south", False)
+    return d
+
+
+def is_winter_now(d):
+    if d["mode"] == "on":
+        return True
+    if d["mode"] == "off":
+        return False
+    m = datetime.date.today().month
+    return m in ((6, 7, 8) if d.get("south") else (12, 1, 2))
+
+
+def write(path, text):
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def css(active):
+    if not active:
+        return "/* Згенеровано tools/winter — зимовий режим вимкнено */\n"
+    sel = ",\n".join("window#waybar " + b for b in BUBBLES)
+    return """/* Згенеровано tools/winter — снігові шапки на «бульбашках» панелі. */
+%s {
+  background-image: url("snowcap.svg"),
+                    linear-gradient(to bottom, alpha(@softpink, 0) 50%%, alpha(@softpink, 0.13));
+  background-repeat: repeat-x, no-repeat;
+  background-size: 64px 9px, 100%% 100%%;
+  background-position: center top, center center;
+}
+window#waybar #clock, window#waybar #language { text-shadow: 0 0 6px alpha(#dff0ff, 0.55); }
+""" % sel
+
+
+SNOWCAP = """<svg xmlns="http://www.w3.org/2000/svg" width="64" height="9" viewBox="0 0 64 9">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+    <stop offset="1" stop-color="#cfe0f7" stop-opacity="0.85"/></linearGradient></defs>
+  <path fill="url(#g)" d="M0 0 H64 V3.2 Q60 4.6 56 3.4 Q52 2.6 49 4.2 Q47.5 7.8 46 4.4 Q42 3 38 3.8 Q33 5 29 3.6
+    Q25 2.4 21 3.9 Q19 4.6 18 6.8 Q17 8.6 16 6.4 Q15 4 11 3.6 Q6 3.2 3 4.1 Q1 4.6 0 3.6 Z"/>
+</svg>
+"""
+
+
+def apply():
+    d = load()
+    active = is_winter_now(d)
+    changed = d.get("active") != active
+    d["active"] = active
+    write(STATE, json.dumps(d, ensure_ascii=False, indent=1))
+    svg = os.path.join(HOME, ".config/waybar/snowcap.svg")
+    if not os.path.exists(svg):
+        write(svg, SNOWCAP)
+    new = css(active)
+    try:
+        old = open(CSS).read()
+    except OSError:
+        old = ""
+    if new != old:
+        write(CSS, new)
+        subprocess.run(["pkill", "-SIGUSR2", "-x", "waybar"], capture_output=True)
+    return changed
+
+
+def main():
+    a = sys.argv[1:] or ["status"]
+    d = load()
+    if a[0] == "mode" and len(a) > 1 and a[1] in ("auto", "on", "off"):
+        d["mode"] = a[1]; write(STATE, json.dumps(d, ensure_ascii=False, indent=1)); apply()
+    elif a[0] == "snow" and len(a) > 1:
+        d["snow"] = max(0, min(100, int(float(a[1])))); write(STATE, json.dumps(d, ensure_ascii=False, indent=1)); apply()
+    elif a[0] == "apply":
+        apply()
+    elif a[0] == "status":
+        d["active"] = is_winter_now(d)
+        print(json.dumps(d, ensure_ascii=False))
+    else:
+        print(__doc__)
+
+
+if __name__ == "__main__":
+    main()

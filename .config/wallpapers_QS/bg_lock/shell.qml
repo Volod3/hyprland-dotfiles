@@ -109,6 +109,9 @@ ShellRoot {
             }
         }
 
+        // зимовий режим — сніг і на екрані блокування
+        Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow * 0.8; drift: false }
+
         // поява: розмиття наростає, годинник опускається, картка виїжджає знизу; вихід — усе гасне й «відлітає»
         property real shownT: 0
         NumberAnimation on shownT { id: appear; running: false; from: 0; to: 1; duration: 700; easing.type: Easing.OutCubic }
@@ -123,6 +126,10 @@ ShellRoot {
         Keys.onPressed: (e) => {
             if (field.activeFocus || root.busy) return
             field.forceActiveFocus()
+            const kp = (e.modifiers & Qt.KeypadModifier) && !e.text.length
+                ? ({ [Qt.Key_Insert]: "0", [Qt.Key_End]: "1", [Qt.Key_Down]: "2", [Qt.Key_PageDown]: "3", [Qt.Key_Left]: "4", [Qt.Key_Clear]: "5",
+                     [Qt.Key_Right]: "6", [Qt.Key_Home]: "7", [Qt.Key_Up]: "8", [Qt.Key_PageUp]: "9", [Qt.Key_Delete]: "." })[e.key] : undefined
+            if (kp !== undefined) { field.insert(field.cursorPosition, kp); e.accepted = true; return }
             if (e.text.length && e.key !== Qt.Key_Escape && e.key !== Qt.Key_Return && e.key !== Qt.Key_Enter) {
                 field.insert(field.cursorPosition, e.text); e.accepted = true
             }
@@ -246,6 +253,14 @@ ShellRoot {
                         focus: true
                         onAccepted: root.submit(text)
                         Keys.onEscapePressed: { if (root.preview) Qt.quit(); else text = "" }
+                        // цифровий блок вводить цифри завжди, навіть якщо після сну NumLock «розсинхронізувався»
+                        Keys.onPressed: (e) => {
+                            if (!(e.modifiers & Qt.KeypadModifier) || e.text.length) return
+                            const m = ({ [Qt.Key_Insert]: "0", [Qt.Key_End]: "1", [Qt.Key_Down]: "2", [Qt.Key_PageDown]: "3",
+                                         [Qt.Key_Left]: "4", [Qt.Key_Clear]: "5", [Qt.Key_Right]: "6", [Qt.Key_Home]: "7",
+                                         [Qt.Key_Up]: "8", [Qt.Key_PageUp]: "9", [Qt.Key_Delete]: "." })[e.key]
+                            if (m !== undefined) { field.insert(field.cursorPosition, m); e.accepted = true }
+                        }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !field.text.length

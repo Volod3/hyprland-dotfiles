@@ -206,6 +206,18 @@ def hypr_get(key):
     return None
 
 
+def dgpu_name():
+    """Назва дискретної відеокарти (NVIDIA / AMD), щоб працювало на будь-якому ноуті."""
+    _, out = run(["lspci", "-mm"])
+    for line in out.splitlines():
+        if ("VGA" in line or "3D controller" in line) and ("NVIDIA" in line or "AMD" in line or "ATI" in line):
+            parts = [x.strip('"') for x in re.findall(r'"[^"]*"', line)]
+            name = parts[2] if len(parts) > 2 else "дискретна"
+            m = re.search(r"\[([^\]]+)\]", name)
+            return (("NVIDIA " if "NVIDIA" in line else "AMD ") + (m.group(1) if m else name)).strip()
+    return "дискретна"
+
+
 def cmd_get():
     d = load()
     vals = {k: hypr_get(k) for k in HYPR_KEYS}
@@ -223,7 +235,7 @@ def cmd_get():
                                 f"заряджається до {lim}%{why} · стан батареї {st.get('health')}% · циклів {st.get('cycles')}"
                                 + (f" · на зарядці {st['ac_share']}% часу" if st.get("ac_share") is not None else ""))
         vals["battery.full_once"] = st.get("full_once", False)
-        g = {"igpu": "вбудована Intel", "dgpu": "NVIDIA GTX 1650", "auto": "автоматично"}[st.get("gpu", "auto")]
+        g = {"igpu": "вбудована", "dgpu": dgpu_name(), "auto": "автоматично"}[st.get("gpu", "auto")]
         vals["gpu.info"] = ("зараз економія → " if st.get("eco") else "зараз: ") + g
     except (ValueError, KeyError):
         pass
@@ -232,6 +244,14 @@ def cmd_get():
         vals["display.brightness"] = int(b.strip().split(",")[3].rstrip("%"))
     except (IndexError, ValueError):
         vals["display.brightness"] = 100
+    _, wi = run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), "status"])
+    try:
+        wj = json.loads(wi)
+        vals["winter.mode"] = wj.get("mode", "auto"); vals["winter.snow"] = int(wj.get("snow", 60))
+    except ValueError:
+        vals["winter.mode"] = "auto"; vals["winter.snow"] = 60
+    _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
+    vals["touchpad.enabled"] = not tp.startswith("off")
     _, dnd = run(["swaync-client", "-D"])
     vals["notify.dnd"] = dnd.strip() == "true"
     _, mons = run(["hyprctl", "monitors", "-j"])
@@ -320,6 +340,11 @@ def cmd_set(key, raw):
         if key == "sound.volume" or (key == "sound.enabled" and cfg["enabled"]):
             subprocess.Popen([os.path.join(HOME, ".config/wallpapers_QS/tools/sfx"), "notify"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif key in ("winter.mode", "winter.snow"):
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/winter"), "mode" if key == "winter.mode" else "snow", str(raw)])
+    elif key == "touchpad.enabled":
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),
+             "on" if str(raw).lower() in ("1", "true", "on") else "off"])
     elif key == "notify.dnd":
         run(["swaync-client", "-dn" if str(raw).lower() in ("1", "true", "on") else "-df"])
     else:

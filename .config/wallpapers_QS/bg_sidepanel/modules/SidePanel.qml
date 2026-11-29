@@ -7,6 +7,7 @@ import QtQuick
 
 Scope {
     id: root
+    ThemeColors { id: tcw }      // лише для зимового режиму (снігова шапка)
 
     FileView {
         id: cfgFile
@@ -717,6 +718,9 @@ Scope {
         function toggle(): void { root.open = !root.open }
         function show(): void { root.open = true }
         function hide(): void { root.open = false }
+        // «qs ipc call sidepanel show» перехоплює сам qs (команда ipc show) — тому ще open / close
+        function open(): void { root.open = true }
+        function close(): void { root.open = false }
     }
 
     Timer {
@@ -926,6 +930,7 @@ Scope {
 
             Rectangle {
                 id: body
+                SnowCap { target: body; radius: 28; depth: 10; active: tcw.winter; seed: 11 }   // зимовий режим
                 x: root.isRight ? 0 : 10
                 width: root.panelW
                 height: parent.height

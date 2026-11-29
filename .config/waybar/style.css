@@ -1,4 +1,5 @@
 @import "theme-colors.css";
+@import "winter.css";   /* зимовий режим (tools/winter) */
 @define-color rosewater #f5e0dc;
 @define-color flamingo #f2cdcd;
 @define-color pink #f5c2e7;

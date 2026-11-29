@@ -1,0 +1,8 @@
+#!/bin/sh
+# airplane — режим «у літаку» (Fn-клавіша з літаком / XF86WLAN / XF86RFKill): вимикає / вмикає всі радіо (Bluetooth, Wi-Fi…)
+OSD="qs -p $HOME/.config/wallpapers_QS/bg_osd/shell.qml ipc call osd event"
+if rfkill list 2>/dev/null | grep -q 'Soft blocked: no'; then
+  rfkill block all && $OSD airplane "Режим «у літаку» увімкнено" "Bluetooth і бездротові модулі вимкнено"
+else
+  rfkill unblock bluetooth && $OSD info "Режим «у літаку» вимкнено" "Bluetooth знову працює"
+fi

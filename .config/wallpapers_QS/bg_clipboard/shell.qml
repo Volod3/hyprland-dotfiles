@@ -160,6 +160,7 @@ ShellRoot {
 
         Rectangle {
             id: card
+        SnowCap { target: card; radius: 24; active: tc.winter }   // зимовий режим
             width: parent.width
             height: parent.height
             radius: 24
