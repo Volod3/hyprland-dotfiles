@@ -233,6 +233,7 @@ Rectangle {
             }
         }
     }
+    ScrollPad { flick: list; color: box.theme.text; accent: box.theme.accent }
 
     Item {
         id: rail

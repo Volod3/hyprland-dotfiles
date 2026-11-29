@@ -33,6 +33,7 @@ Item {
     // «list»: пункти беруться зі значень бекенда (optionsKey) — пристрої звуку, Bluetooth, мережі…
     function listOf(it) { const l = it.optionsKey ? page.val(it.optionsKey, []) : (it.options || []); return Array.isArray(l) ? l : [] }
     function act(k, v) { setVal(k, v); reloadSoon.restart() }
+    function reloadLater() { reloadSoon.restart() }
 
     function setVal(k, v) {
         const nv = Object.assign({}, vals)
@@ -200,6 +201,7 @@ Item {
                                           : it.type === "displays" ? 50 + dispCol.implicitHeight
                                           : it.type === "themes" ? 62 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
+                                          : it.type === "mousebinds" ? (mbLoader.item ? mbLoader.item.implicitHeight + 24 : 60)
                                           : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
                                           : (it.hint || it.hintKey ? 54 : 44)
                                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
@@ -223,7 +225,7 @@ Item {
                                                  : row.it.type === "time" ? timeRow.width
                                                  : row.it.type === "text" ? (row.it.width || 240)
                                                  : row.it.type === "button" ? buttonCtl.width
-                                                 : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" ? 0
+                                                 : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
                                                  : 300))
                                         spacing: 2
                                         Text { text: row.it.label; color: Theme.text; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
@@ -485,6 +487,15 @@ Item {
                                         onClicked: { Quickshell.execDetached(["sh", "-c", row.it.cmd]); reloadSoon.restart() }
                                     }
 
+                                    // ── кнопки миші → дії (MouseBinds.qml) ──
+                                    Loader {
+                                        id: mbLoader
+                                        active: row.it.type === "mousebinds"
+                                        x: 0; y: 12
+                                        width: parent.width
+                                        sourceComponent: MouseBinds { page: page }
+                                    }
+
                                     // ── підсвітка клавіатури (спільний компонент KbdLight.qml, той самий, що в боковій панелі) ──
                                     Loader {
                                         id: kbLoader
@@ -735,4 +746,5 @@ Item {
             }
         }
     }
+    ScrollPad { flick: flick; color: Theme.text; accent: Theme.accent }   // смуга прокрутки — тягни, щоб швидко гортати
 }

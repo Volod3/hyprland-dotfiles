@@ -156,7 +156,7 @@ ShellRoot {
             { type: "slider", key: "input:sensitivity", label: "Чутливість", from: -1, to: 1, step: 0.05, decimals: 2 },
             { type: "choice", key: "input:accel_profile", label: "Прискорення", options: [ { v: "", t: "Адаптивне" }, { v: "flat", t: "Без прискорення" } ] },
             { type: "toggle", key: "input:natural_scroll", label: "Природна прокрутка (миша)" },
-            { type: "slider", key: "input:scroll_factor", label: "Швидкість прокрутки", from: 0.2, to: 3, step: 0.1, decimals: 1, suffix: "×" },
+            { type: "slider", key: "input:scroll_factor", label: "Чутливість колесика (швидкість прокрутки)", from: 0.2, to: 3, step: 0.1, decimals: 1, suffix: "×" },
             { type: "toggle", key: "input:left_handed", label: "Для лівші (поміняти кнопки)" },
             { type: "choice", key: "input:follow_mouse", label: "Фокус вікна", options: [
                 { v: 1, t: "За мишею" }, { v: 2, t: "Клік" }, { v: 0, t: "Не міняти" } ] }
@@ -167,13 +167,16 @@ ShellRoot {
             { type: "toggle", key: "input:touchpad:natural_scroll", label: "Природна прокрутка" },
             { type: "toggle", key: "input:touchpad:disable_while_typing", label: "Вимикати, коли друкуєш" },
             { type: "toggle", key: "input:touchpad:drag_lock", label: "Фіксація перетягування" },
-            { type: "slider", key: "input:touchpad:scroll_factor", label: "Швидкість прокрутки", from: 0.2, to: 3, step: 0.1, decimals: 1, suffix: "×" }
+            { type: "slider", key: "input:touchpad:scroll_factor", label: "Швидкість прокрутки тачпада", from: 0.2, to: 3, step: 0.1, decimals: 1, suffix: "×" }
         ]},
         { title: "Курсор", icon: "\uf245", items: [
             { type: "cursors", key: "cursor.theme", label: "Тема курсора", hint: "діє одразу; деякі вже відкриті програми підхоплять після перезапуску" },
             { type: "slider", key: "cursor.size", label: "Розмір", from: 16, to: 64, step: 4, suffix: " px" },
             { type: "toggle", key: "cursor:hide_on_key_press", label: "Ховати курсор, коли друкуєш" },
             { type: "slider", key: "cursor:inactive_timeout", label: "Ховати нерухомий курсор через", from: 0, to: 30, step: 1, suffix: " с", zeroText: "ніколи" }
+        ]},
+        { title: "Кнопки миші", icon: "󰍽", items: [
+            { type: "mousebinds", key: "mouse.binds", label: "" }
         ]}
     ]
     readonly property var windowsSchema: [

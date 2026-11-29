@@ -1445,6 +1445,7 @@ Scope {
                         }
                     }
                 }
+                ScrollPad { flick: flick; color: root.theme.text; accent: root.theme.accent }
             }
             // зимовий режим: снігова шапка поверх картки (у картки clip — тому окремо від неї)
             SnowCap { target: body; radius: 28; depth: 10; active: tcw.winter; seed: 11 }
