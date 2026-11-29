@@ -161,15 +161,28 @@ Item {
     Timer { interval: 4000; repeat: true; running: page.live && page.visible; onTriggered: page.reload() }
     Timer { id: noteTimer; interval: 1800; onTriggered: page.note = "" }
 
-    Text {
-        anchors.right: parent.right
+    // «Збережено ✓» — плашка-сповіщення з фоном унизу по центру (раніше текст налазив на налаштування)
+    Rectangle {
+        id: toast
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        text: page.note
-        color: Theme.ok
-        font.pixelSize: 11
+        anchors.bottomMargin: page.note.length ? 14 : -4
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        width: toastText.implicitWidth + 28; height: 30; radius: 15
+        color: Theme.bg0
+        border.width: 1
+        border.color: page.note.indexOf("Помилка") === 0 ? "#ff9db0" : Theme.accent
         opacity: page.note.length ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        z: 5
+        visible: opacity > 0
+        z: 50
+        Text {
+            id: toastText
+            anchors.centerIn: parent
+            text: page.note
+            color: page.note.indexOf("Помилка") === 0 ? "#ff9db0" : Theme.text
+            font.pixelSize: 12; font.bold: true
+        }
     }
 
     Flickable {
@@ -658,7 +671,11 @@ Item {
                                                         width: parent.width; height: 36
                                                         Column {
                                                             anchors.verticalCenter: parent.verticalCenter
-                                                            Text { text: (m.builtin ? "󰌢  Вбудований екран" : "󰍹  " + m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: 14; font.bold: true }
+                                                            Row {        // значок окремо (шрифт значків) — інакше він налазив на назву
+                                                                spacing: 8
+                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.mono; color: Theme.accent; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                                                                Text { text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: 14; font.bold: true }
+                                                            }
                                                             Text { text: m.desc + "  ·  " + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: 11 }
                                                         }
                                                         Toggle {
