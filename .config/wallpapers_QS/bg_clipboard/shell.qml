@@ -148,8 +148,8 @@ ShellRoot {
         id: win
         visible: root.shown || card.opacity > 0.01
         color: "transparent"
-        anchors { top: true; right: true }         // праворуч, під значком буфера в waybar
-        margins { top: 46; right: 14 }
+        anchors { top: true; left: true }          // позицію задає ручка (DragHandle); типово — праворуч під значком буфера
+        margins { top: 46; left: (screen ? screen.width : 1920) - 480 - 14 }
         implicitWidth: 480
         implicitHeight: 620
         mask: Region { item: card }
@@ -177,6 +177,10 @@ ShellRoot {
             Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             layer.enabled: true
             layer.smooth: true
+
+            // ручка: перетягнути вікно куди зручно (подвійний клік — на місце)
+            DragHandle { win: win; key: "clipboard"; defX: (win.screen ? win.screen.width : 1920) - 480 - 14; defY: 46
+                         color: root.cText; accent: tc.accent }
 
             Rectangle {   // ледь рожевий низ
                 anchors.fill: parent; radius: parent.radius

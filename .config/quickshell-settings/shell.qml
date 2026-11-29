@@ -181,6 +181,11 @@ ShellRoot {
             { type: "toggle", key: "binds:workspace_back_and_forth", label: "Повторне натискання столу — назад" },
             { type: "toggle", key: "misc:animate_manual_resizes", label: "Анімувати зміну розміру" }
         ]},
+        { title: "Панелі Quickshell", icon: "\uf0b2", items: [
+            { type: "note", label: "Перетягування", hint: "буфер обміну й ці налаштування можна тягати за смужку вгорі вікна; подвійний клік по ній — на місце" },
+            { type: "button", label: "Повернути вікна на місце", hint: "буфер обміну — праворуч під панеллю, налаштування — по центру", text: "Скинути",
+              cmd: "rm -f ~/.cache/qs-winpos-*.json; qs -p ~/.config/wallpapers_QS/bg_clipboard/shell.qml ipc call clipboard close; ~/.config/theme-switch/bin/hypr-settings restart" }
+        ]},
         { title: "Неактивні вікна", icon: "\uf06e", items: [
             { type: "toggle", key: "decoration:dim_inactive", label: "Затемнювати неактивні вікна" },
             { type: "slider", key: "decoration:dim_strength", label: "Сила затемнення", from: 0, to: 1, step: 0.05, decimals: 2 }
@@ -229,6 +234,8 @@ ShellRoot {
         implicitWidth: 940
         implicitHeight: 720
         color: "transparent"
+        anchors { top: true; left: true }      // позицію задає ручка вгорі (типово — по центру екрана)
+        margins { top: ((screen ? screen.height : 1080) - 720) / 2; left: ((screen ? screen.width : 1920) - 940) / 2 }
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "hypr-settings"
@@ -245,6 +252,10 @@ ShellRoot {
             id: frame
             anchors.fill: parent
             anchors.margins: 20
+
+            // ручка: перетягнути вікно налаштувань (подвійний клік — знову по центру)
+            DragHandle { win: win; key: "settings"; defX: ((win.screen ? win.screen.width : 1920) - 940) / 2
+                         defY: ((win.screen ? win.screen.height : 1080) - 720) / 2; color: Theme.text; accent: Theme.accent; z: 100 }
 
             // (раніше тут було 6 тонких рамок-«тіней» — вони виглядали як смужки довкола вікна)
             Rectangle {

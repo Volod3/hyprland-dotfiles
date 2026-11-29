@@ -1,0 +1,1 @@
+../wallpapers_QS/shared/DragHandle.qml
