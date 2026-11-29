@@ -218,6 +218,13 @@ _seen = {"since": 0.0, "gone": 0.0}
 ON_DELAY, OFF_DELAY = 4.0, 8.0
 
 
+def auto_enabled():
+    try:
+        return json.load(open(os.path.join(HOME, ".config/hypr/user-settings.json"))).get("game.auto", True) is not False
+    except (OSError, ValueError):
+        return True
+
+
 def evaluate():
     """Повертає True, якщо треба перевірити ще раз пізніше (йде відлік затримки)."""
     g = games()
@@ -228,6 +235,8 @@ def evaluate():
     if g:
         _seen["gone"] = 0.0
         if st.get("active"):
+            return False
+        if not auto_enabled():               # Win+I → Ефекти та ігри: «Вмикати сам» вимкнено
             return False
         if not _seen["since"]:
             _seen["since"] = now

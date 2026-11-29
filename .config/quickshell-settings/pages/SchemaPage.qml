@@ -232,7 +232,7 @@ Item {
                                     property bool open: false        // розгорнутий список (розкладки)
                                     height: it.type === "slider" ? 62
                                           : it.type === "layouts" ? 58 + (open ? 250 : 0)
-                                          : it.type === "cursors" ? 48 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
+                                          : it.type === "cursors" ? 62 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
                                           : it.type === "displays" ? 50 + dispCol.implicitHeight
                                           : it.type === "themes" ? 62 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
@@ -743,7 +743,7 @@ Item {
                                     // ── галерея тем курсора ──
                                     Flow {
                                         visible: row.it.type === "cursors"
-                                        x: 0; y: 42
+                                        x: 0; y: 54
                                         width: parent.width
                                         spacing: 10
                                         Repeater {
