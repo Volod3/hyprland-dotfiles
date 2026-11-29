@@ -36,6 +36,26 @@ Item {
     function act(k, v) { setVal(k, v); reloadSoon.restart() }
     function reloadLater() { reloadSoon.restart() }
 
+    // ключі цієї сторінки, які можна скинути (без вибору пристроїв, гучності, дій зі списків)
+    readonly property var noReset: ["audio.out", "audio.in", "audio.vol_out", "audio.vol_in", "net.wifi", "net.action",
+                                    "bt.power", "bt.action", "display.brightness", "kbd"]
+    readonly property var resetKeys: {
+        const out = []
+        for (const sec of (schema || []))
+            for (const it of (sec.items || [])) {
+                if (it.type === "displays") { out.push("monitors"); continue }
+                if (it.type === "themes") { out.push("theme"); continue }
+                if (!it.key || it.type === "button" || it.type === "note" || it.type === "list" || it.type === "kbdlight") continue
+                if (noReset.indexOf(it.key) >= 0 || out.indexOf(it.key) >= 0) continue
+                out.push(it.key)
+            }
+        return out
+    }
+    Process {
+        id: resetP
+        onExited: { page.note = "Скинуто до заводських"; noteTimer.restart(); page.reload() }
+    }
+
     function setVal(k, v) {
         const nv = Object.assign({}, vals)
         nv[k] = v
@@ -767,6 +787,34 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // ── скинути цей розділ до заводських (двоклік: «Скинути» → «Точно?») ──
+            Item {
+                visible: page.resetKeys.length > 0
+                width: col.width; height: 64
+                Rectangle { width: parent.width; height: 1; y: 8; color: Theme.strokeSoft }
+                Btn {
+                    id: resetBtn
+                    property bool armed: false
+                    anchors.right: parent.right; y: 22
+                    text: armed ? "Точно скинути? Натисни ще раз" : "Скинути розділ до заводських"
+                    icon: "\uf0e2"
+                    danger: armed
+                    onClicked: {
+                        if (!armed) { armed = true; disarm.restart(); return }
+                        armed = false
+                        resetP.command = [page.ctl, "reset"].concat(page.resetKeys)
+                        resetP.running = true
+                    }
+                    Timer { id: disarm; interval: 4000; onTriggered: resetBtn.armed = false }
+                }
+                Text {
+                    anchors.left: parent.left; anchors.verticalCenter: resetBtn.verticalCenter
+                    width: parent.width - resetBtn.width - 16; elide: Text.ElideRight
+                    text: "усі налаштування цієї сторінки — як після встановлення"
+                    color: Theme.textMute; font.pixelSize: 11
                 }
             }
         }

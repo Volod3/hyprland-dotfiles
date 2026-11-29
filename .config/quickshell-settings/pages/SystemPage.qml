@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import "../components"
 
 // Розділ «Про систему»: залізо та версії (hyprctl version, uname, /proc).
@@ -160,6 +162,54 @@ Item {
                         GradientStop { position: 1.0; color: Theme.accent }
                     }
                 }
+            }
+        }
+    }
+
+    // ── скинути ВСЕ до заводських ──
+    Rectangle {
+        id: factory
+        property int stage: 0            // 0 — кнопка; 1 — «точно?»; 2 — скидаю; 3 — готово
+        property string backup: ""
+        anchors.left: parent.left; anchors.right: parent.right
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 22
+        height: 74; radius: Theme.radius
+        color: stage === 1 ? Qt.rgba(1, 0.45, 0.55, 0.10) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05)
+        border.width: 1; border.color: stage === 1 ? Qt.rgba(1, 0.55, 0.65, 0.55) : Theme.strokeSoft
+        Behavior on color { ColorAnimation { duration: 160 } }
+        Column {
+            anchors.left: parent.left; anchors.leftMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - fBtn.width - 48
+            spacing: 3
+            Text { text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: 13; font.bold: true }
+            Text {
+                width: parent.width; wrapMode: Text.WordWrap; color: Theme.textMute; font.pixelSize: 11
+                text: factory.stage === 3 ? "Готово. Резервна копія попередніх налаштувань: " + factory.backup
+                    : factory.stage === 1 ? "Усі сторінки, «Оформлення», зимовий режим, звуки, кнопки миші, тема — як після встановлення. Резервна копія зробиться сама."
+                    : "живлення, екран, клавіатура, миша, вікна, звук, теми, оформлення… Спарені пристрої й файли не чіпаються"
+            }
+        }
+        Btn {
+            id: fBtn
+            anchors.right: parent.right; anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            text: factory.stage === 1 ? "Так, скинути все" : factory.stage === 2 ? "Скидаю…" : "Скинути все"
+            icon: "\uf0e2"
+            danger: factory.stage === 1
+            enabled: factory.stage !== 2
+            onClicked: {
+                if (factory.stage !== 1) { factory.stage = 1; fDisarm.restart(); return }
+                factory.stage = 2
+                fProc.running = true
+            }
+        }
+        Timer { id: fDisarm; interval: 6000; onTriggered: if (factory.stage === 1) factory.stage = 0 }
+        Process {
+            id: fProc
+            command: [Quickshell.shellDir + "/bin/usettings", "reset-all"]
+            stdout: StdioCollector {
+                onStreamFinished: { try { factory.backup = JSON.parse(text).backup || "" } catch (e) {} ; factory.stage = 3 }
             }
         }
     }
