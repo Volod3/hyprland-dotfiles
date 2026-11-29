@@ -21,8 +21,15 @@ Item {
     readonly property real view: flick ? flick.height : 1
     readonly property bool needed: flick && total > view + 4
     visible: needed
-    opacity: ma.containsMouse || ma.pressed || (flick && flick.moving) ? 1 : 0.55
-    Behavior on opacity { NumberAnimation { duration: 180 } }
+    // ховається, коли не гортаєш: з'являється під час прокрутки / наведення і гасне через ~1 с
+    property bool recent: false
+    Timer { id: hideT; interval: 1100; onTriggered: sp.recent = false }
+    Connections {
+        target: sp.flick
+        function onContentYChanged() { sp.recent = true; hideT.restart() }
+    }
+    opacity: ma.containsMouse || ma.pressed || recent ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
     readonly property bool wide: ma.containsMouse || ma.pressed
     readonly property real thumbH: Math.max(32, height * view / total)
