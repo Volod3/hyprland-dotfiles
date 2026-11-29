@@ -14,7 +14,7 @@ Item {
     anchors.right: flick ? flick.right : undefined
     anchors.top: flick ? flick.top : undefined
     anchors.bottom: flick ? flick.bottom : undefined
-    anchors.rightMargin: 1
+    anchors.rightMargin: -7          // правіше, біля самого краю (поза списком)
     width: 14
     z: 60
     readonly property real total: flick ? Math.max(1, flick.contentHeight) : 1

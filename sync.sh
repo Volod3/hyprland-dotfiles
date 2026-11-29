@@ -11,7 +11,7 @@ for d in "${DIRS[@]}"; do
     rm -rf "$REPO/.config/$d"
     cp -a "$HOME/.config/$d" "$REPO/.config/"
 done
-cp -a "$HOME/.config/mimeapps.list" "$REPO/.config/" 2>/dev/null || true
+cp -a "$HOME/.config/mimeapps.list" "$HOME/.config/chrome-flags.conf" "$REPO/.config/" 2>/dev/null || true
 for f in claude-phone.service; do
     [ -f "$HOME/.config/systemd/user/$f" ] && cp -a "$HOME/.config/systemd/user/$f" "$REPO/.config/systemd/user/"
 done

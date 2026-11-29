@@ -1063,7 +1063,8 @@ Scope {
                                 width: column.width
                                 readonly property bool secEnabled: modelData.enabled !== false
                                 // розділ може сам сховатись (висота 0): немає підсвітки / нічого не копіюється
-                                visible: secEnabled && innerLoader.active && (!innerLoader.item || innerLoader.item.height > 0)
+                                visible: secEnabled && innerLoader.active && (!innerLoader.item
+                                         || (innerLoader.item.wantVisible !== undefined ? innerLoader.item.wantVisible : innerLoader.item.height > 0))
                                 height: visible ? innerLoader.height : 0
 
                                 Loader {
@@ -1258,8 +1259,11 @@ Scope {
                                     return root.visiblePlayers
                                 }
 
-                                visible: !hideWhenIdle || list.length > 0
-                                height: visible ? stack.height : 0
+                                // «хоче бути видимим» окремо від visible: інакше замкнене коло (розділ видно лише з висотою > 0,
+                                // а висоту він має лише видимим) — і плеєр не з'являвся взагалі
+                                readonly property bool wantVisible: !hideWhenIdle || list.length > 0
+                                visible: wantVisible
+                                height: wantVisible ? stack.height : 0
 
                                 Column {
                                     id: stack
@@ -1276,11 +1280,29 @@ Scope {
                                         border.width: 1
                                         border.color: root.theme.border
                                         Text {
-                                            anchors.centerIn: parent
+                                            anchors.left: parent.left; anchors.leftMargin: 22
+                                            anchors.verticalCenter: parent.verticalCenter
                                             text: playerSec.secCfg.emptyText || "♪  Нічого не грає"
                                             font.family: root.theme.textFont
                                             font.pixelSize: 14
                                             color: root.theme.subtext
+                                        }
+                                        Rectangle {      // відкрити програму для музики (типову для аудіо)
+                                            anchors.right: parent.right; anchors.rightMargin: 12
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: mText.implicitWidth + 26; height: 36; radius: 18
+                                            color: mMa.containsMouse ? root.theme.accent : Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.16)
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                            Text { id: mText; anchors.centerIn: parent; text: "󰝚  Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: 13
+                                                   color: mMa.containsMouse ? root.theme.onAccent || "#0e1420" : root.theme.text }
+                                            MouseArea {
+                                                id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    Quickshell.execDetached(["sh", "-c", "a=$(xdg-mime query default audio/mpeg); a=${a%.desktop}; " +
+                                                        "if [ -n \"$a\" ]; then gtk-launch \"$a\" || " + "elisa; else elisa || celluloid; fi"])
+                                                    root.open = false
+                                                }
+                                            }
                                         }
                                     }
 
