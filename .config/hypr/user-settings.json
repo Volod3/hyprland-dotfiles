@@ -12,13 +12,13 @@
     "general:resize_on_border": true,
     "input:repeat_delay": 600
   },
-  "idle.suspend": 1800,
+  "idle.suspend": 3600,
   "night.enabled": true,
   "night.from": "22:00",
   "night.to": "07:00",
   "night.schedule": true,
   "idle.lock": 0,
-  "idle.dpms": 900,
+  "idle.dpms": 1200,
   "idle.dim": 600,
   "night.temp": 5200,
   "power.low_battery": 50,
@@ -31,5 +31,6 @@
   "audio.autoswitch_out": true,
   "eco.brightness": 10,
   "mouse.binds": "[]",
-  "battery.limit": "80"
+  "battery.limit": "80",
+  "idle.ac_suspend": true
 }
