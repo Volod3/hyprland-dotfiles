@@ -33,5 +33,6 @@
   "mouse.binds": "[]",
   "battery.limit": "80",
   "idle.ac_suspend": true,
-  "perf.snow_behind": "never"
+  "perf.snow_behind": "never",
+  "eco.dgpu_off": false
 }
