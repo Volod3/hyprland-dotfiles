@@ -2,7 +2,7 @@
 # dgpu-power — повністю вимкнути / ввімкнути дискретну NVIDIA (GTX 1650), коли вона не потрібна.
 # BIOS цього ASUS не підтримує RTD3, тож карта сама не засинає (~3–4 Вт). Відключення від шини PCI
 # дає порту PEG0 перейти в D3 і зняти живлення. Повернення — пересканування шини.
-#   dgpu-power off | on | status
+#   dgpu-power off | on | status | external on|off
 # Викликає tools/powerd (Економія) через sudo без пароля (/etc/sudoers.d/dgpu-power).
 set -u
 PORT=/sys/bus/pci/devices/0000:00:01.0
@@ -27,13 +27,19 @@ off)
     xorg_guard
     [ -z "$(devs)" ] && { echo "off"; exit 0; }
     # хтось тримає карту (Hyprland, гра, програма з NVIDIA) — не чіпати, інакше вона впаде
-    busy=""
+    # один прохід по всіх відкритих файлах (раніше — окремо для кожного вузла й процесу, ~10 с)
+    expr=""
     for n in /dev/nvidia* /dev/dri/by-path/pci-0000:01:00.0-*; do
         [ -e "$n" ] || continue
-        for p in /proc/[0-9]*; do
-            ls -l "$p/fd" 2>/dev/null | grep -q -- "-> $(readlink -f $n)\$" && busy="$busy $(cat $p/comm 2>/dev/null)"
-        done
+        expr="$expr -o -lname $(readlink -f "$n")"
     done
+    busy=""
+    if [ -n "$expr" ]; then
+        for f in $(find /proc/[0-9]*/fd -maxdepth 1 \( ${expr# -o } \) 2>/dev/null); do
+            p=${f#/proc/}; p=${p%%/*}
+            busy="$busy $(cat /proc/$p/comm 2>/dev/null)"
+        done
+    fi
     if [ -n "$busy" ]; then echo "busy:$(echo $busy | tr ' ' '\n' | sort -u | tr '\n' ' ')"; exit 2; fi
     for d in $(devs | sort -r); do echo 1 > "$d/remove"; done
     echo auto > "$PORT/power/control" 2>/dev/null
@@ -42,12 +48,31 @@ off)
 on)
     [ -n "$(devs)" ] && { echo "on"; exit 0; }
     xorg_guard
+    # розбудити порт PEG0 і пересканувати САМЕ його (загальний rescan не бачить порт, поки той у D3)
     echo on > "$PORT/power/control" 2>/dev/null
-    echo 1 > /sys/bus/pci/rescan
-    sleep 1
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        [ "$(cat $PORT/power/runtime_status)" = active ] && break
+        sleep 0.2
+    done
+    for try in 1 2 3; do
+        echo 1 > "$PORT/rescan"
+        sleep 1
+        [ -n "$(devs)" ] && break
+        echo 1 > /sys/bus/pci/rescan
+        sleep 1
+        [ -n "$(devs)" ] && break
+    done
     [ -n "$(devs)" ] && echo "on" || { echo "fail"; exit 1; }
     ;;
 status)
     [ -n "$(devs)" ] && echo "on" || echo "off"
+    ;;
+external)
+    # зовнішній монітор через HDMI/USB-C (вони на NVIDIA): тоді Hyprland може відкрити її (99-dgpu-noseat.rules)
+    case "${2:-}" in
+        on)  [ -e /etc/dgpu-external ] || touch /etc/dgpu-external ;;
+        off) rm -f /etc/dgpu-external ;;
+    esac
+    [ -e /etc/dgpu-external ] && echo "external" || echo "internal"
     ;;
 esac

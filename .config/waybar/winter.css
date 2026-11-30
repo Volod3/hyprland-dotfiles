@@ -1,1 +1,18 @@
-/* Згенеровано tools/winter — зимовий режим вимкнено */
+/* Згенеровано tools/winter — снігові шапки на «бульбашках» панелі. */
+window#waybar #workspaces,
+window#waybar #connect,
+window#waybar #custom-appmenu,
+window#waybar #media,
+window#waybar #hardware,
+window#waybar #clock,
+window#waybar #language,
+window#waybar #tray,
+window#waybar #custom-notification,
+window#waybar #custom-minimized {
+  background-image: url("snowcap.svg"),
+                    linear-gradient(to bottom, alpha(@softpink, 0) 50%, alpha(@softpink, 0.13));
+  background-repeat: repeat-x, no-repeat;
+  background-size: 64px 9px, 100% 100%;
+  background-position: center top, center center;
+}
+window#waybar #clock, window#waybar #language { text-shadow: 0 0 6px alpha(#dff0ff, 0.55); }
