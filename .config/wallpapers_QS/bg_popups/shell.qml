@@ -171,7 +171,7 @@ ShellRoot {
         id: cavaP
         running: root.mode === "audio"
         command: ["sh", "-c",
-            'f="${XDG_RUNTIME_DIR:-/tmp}/popups-cava.conf"; printf "[general]\\nbars = 36\\nframerate = 40\\n[input]\\nmethod = pipewire\\nsource = auto\\n[smoothing]\\nnoise_reduction = 70\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n" > "$f"; exec cava -p "$f"']
+            'f="${XDG_RUNTIME_DIR:-/tmp}/popups-cava.conf"; printf "[general]\\nbars = 36\\nframerate = 40\\n[input]\\nmethod = pulse\\nsource = auto\\n[smoothing]\\nnoise_reduction = 70\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n" > "$f"; exec cava -p "$f"']
         stdout: SplitParser { onRead: (data) => root.cavaVals = data.split(";").filter(x => x.length).map(Number) }
     }
 

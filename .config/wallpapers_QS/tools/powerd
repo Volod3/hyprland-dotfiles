@@ -40,6 +40,8 @@ PARALLAX = os.path.join(QS, "bg_parallax_MDRG/shell.qml")
 PET = os.path.join(QS, "bg_pet/shell.qml")
 NO_TURBO = "/sys/devices/system/cpu/intel_pstate/no_turbo"
 KBD = "asus::kbd_backlight"
+HYPR_LUA = os.path.join(HOME, ".config/hypr/hyprland.lua")
+CHROME_FLAGS = os.path.join(HOME, ".config/chrome-flags.conf")
 
 DEFAULTS = {
     "gpu.apps": "auto",                 # auto | igpu | dgpu
@@ -50,6 +52,13 @@ DEFAULTS = {
     "power.critical_action": "suspend",  # на 3%: suspend (сон, щоб не втратити роботу) | none              # 60 | 80 | 90 | 100 (за замовчуванням 80 — запас на випадок відключень світла)
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
+    # плавність / батарея (Win+I → Живлення → «Батарея без втрати краси»)
+    "perf.border_anim": "ac",           # always | ac | off — рамка, що крутиться, = 144 кадри/с без зупинки
+    "perf.battery_hz60": False,         # 60 Гц від батареї навіть у «Балансі»
+    "perf.ambilight_battery": False,    # зупиняти Ambilight і в «Балансі» від батареї (типово — лише в «Економії»)
+    "eco.ambilight": True,              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
+    "chrome.mode": "wayland",           # wayland | x11
+    "chrome.hwvideo": True,             # апаратне відео (VA-API на Intel) + без AV1, якого Intel UHD не вміє
 }
 
 # змінні середовища для програм: як prime-run (dgpu) / лише Intel (igpu) / як без нічого (auto).
@@ -251,6 +260,68 @@ def gpu_apply():
         sh(["systemctl", "--user", "unset-environment"] + empty)
 
 
+# ── плавність без зайвого жеру: рамка, 60 Гц від батареї, Ambilight, Chrome ──
+def border_cmd(on):
+    if not on:
+        return 'hl.animation({ leaf = "borderangle", enabled = false })'
+    m = re.search(r'^\s*hl\.animation\(\{\s*leaf\s*=\s*"borderangle".*\}\)', read(HYPR_LUA), re.M)
+    return m.group(0).strip() if m else 'hl.animation({ leaf = "borderangle", enabled = true, speed = 50, bezier = "linear", style = "loop" })'
+
+
+def perf_apply():
+    """Рамка, що крутиться, змушує Hyprland малювати кадр за кадром без кінця (~10% процесора + відеочіп)."""
+    mode = cfg("perf.border_anim")
+    want = not jload(ECO).get("active") and not game_active() and (mode == "always" or (mode == "ac" and on_ac()))
+    sh(["hyprctl", "eval", border_cmd(want)])
+
+
+def hz_apply(bs):
+    if jload(ECO).get("active") or game_active():
+        return
+    mon = monitor()
+    if not mon:
+        return
+    want = bool(cfg("perf.battery_hz60")) and not on_ac()
+    if want and mon["refreshRate"] > 61:
+        bs["hz_prev"] = "%dx%d@%.3f" % (mon["width"], mon["height"], mon["refreshRate"])
+        set_mode(mon["name"], "%dx%d@60" % (mon["width"], mon["height"]), mon["scale"])
+    elif not want and bs.get("hz_prev"):
+        set_mode(mon["name"], bs.pop("hz_prev"), mon["scale"])
+
+
+def ambilight_apply():
+    if sh(["systemctl", "--user", "is-enabled", "ambilight.service"]).strip() != "enabled":
+        return
+    if jload(ECO).get("active") and cfg("eco.ambilight"):
+        want = False
+    else:
+        want = on_ac() or not cfg("perf.ambilight_battery")
+    active = sh(["systemctl", "--user", "is-active", "ambilight.service"]).strip() == "active"
+    if want and not active:
+        sh(["systemctl", "--user", "start", "--no-block", "ambilight.service"])
+    elif not want and active:
+        sh(["systemctl", "--user", "stop", "--no-block", "ambilight.service"])
+        log("Ambilight зупинено")
+
+
+def chrome_apply():
+    intel = os.path.realpath("/dev/dri/by-path/pci-0000:00:02.0-render")
+    lines = ["# Згенеровано tools/powerd (Win+I → Живлення → Chrome). Перезаписується.",
+             "# wayland — рідний режим: менше жере, без «скляних» рамок навколо меню від XWayland.",
+             "--ozone-platform=" + ("x11" if cfg("chrome.mode") == "x11" else "wayland")]
+    if os.path.exists(intel):
+        lines.append("--render-node-override=" + intel)     # Chrome малює на Intel — NVIDIA може спати
+    if cfg("chrome.hwvideo"):
+        lines.append("--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL")
+        lines.append("--disable-features=Dav1dVideoDecoder")  # AV1 тільки програмно → YouTube дасть VP9, що декодує Intel
+    txt = "\n".join(lines) + "\n"
+    if read(CHROME_FLAGS) != txt.strip():
+        write(CHROME_FLAGS, txt)
+        log("chrome-flags.conf оновлено")
+        if sh(["pgrep", "-x", "chrome"]).strip():
+            notify("normal", "google-chrome", "Chrome: нові налаштування", "діють після перезапуску Chrome")
+
+
 # ── економія ──
 def eco_on():
     st = jload(ECO)
@@ -297,6 +368,8 @@ def eco_on():
             sh(["ollama", "stop", line.split()[0]], timeout=10)
     sh([os.path.join(QS, "tools/gamemode"), "dropcache"])
     gpu_apply()
+    perf_apply()
+    ambilight_apply()
     osd_event("eco", "Економія", "60 Гц · без ефектів · без турбобусту")
     log("ECO ON")
 
@@ -338,6 +411,8 @@ def eco_off():
         spawn(["qs", "-p", PET])
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])          # хвилька повернеться за кілька секунд
     gpu_apply()
+    perf_apply()
+    ambilight_apply()
     log("ECO OFF")
 
 
@@ -395,6 +470,10 @@ def tick(bs, dt):
         if want != "keep" and not game_active():
             set_profile(want)
         bs["low_done"] = False
+    if was != ac:
+        perf_apply()
+        ambilight_apply()
+    hz_apply(bs)
     bs["ac"] = ac
     battery_alerts(bs, ac)
     low = int(cfg("power.low_battery") or 0)
@@ -452,8 +531,13 @@ def apply_all():
         batt_apply(bs)
         jsave(BATT, bs)
         gpu_apply()
+        chrome_apply()
         if jload(ECO).get("active"):
             eco_reapply_hypr()
+        hz_apply(bs)
+        jsave(BATT, bs)
+        perf_apply()
+        ambilight_apply()
     sync_profile()
 
 
@@ -495,6 +579,12 @@ def hypr_monitor():
                     time.sleep(0.5)
                     with Locked():
                         eco_reapply_hypr()
+                        perf_apply()
+                        bs = jload(BATT)
+                        if bs.pop("hz_prev", None):
+                            jsave(BATT, bs)       # Hyprland повернув свою частоту — порахувати наново
+                        hz_apply(bs)
+                        jsave(BATT, bs)
         except OSError as e:
             log(f"hypr_monitor: {e}")
         time.sleep(3)

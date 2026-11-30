@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""whatsthere — що лежить під курсором (Win+Ctrl+X).
+
+Для «невидимої ділянки, що не пропускає кліки»: наведи мишу на неї й натисни Win+Ctrl+X.
+Покаже, які шари / вікна накривають цю точку (згори донизу), і запропонує прибрати підозрілу:
+  • шар Quickshell (пет, вікна, панель) — перезапуск цієї оболонки;
+  • спливне вікно / меню Chrome без заголовка — закрити;
+  • «завислий» Chrome — перезапустити Chrome (вкладки відновляться).
+Усе пишеться в ~/.cache/whatsthere.log — по ньому видно, що саме це було.
+
+  whatsthere          показати + запропонувати виправити
+  whatsthere --json   лише вивести знайдене
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+LOG = os.path.join(HOME, ".cache/whatsthere.log")
+LEVEL = {"3": "overlay", "2": "top", "1": "bottom", "0": "background"}
+# простори, які мають бути на весь екран і кліки пропускають (не підозрілі)
+PASSIVE = {"parallax-wallpaper", "winter-snow", "osd", "welcome", "hyprpicker", "selection"}
+
+
+def sh(cmd, timeout=5):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def hj(what):
+    try:
+        return json.loads(sh(["hyprctl", "-j", what]))
+    except ValueError:
+        return {} if what == "layers" else []
+
+
+def proc(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return f.read().replace(b"\0", b" ").decode(errors="replace").strip()
+    except OSError:
+        return "?"
+
+
+def inside(px, py, x, y, w, h):
+    return x <= px < x + w and y <= py < y + h
+
+
+def scan():
+    try:
+        cx, cy = [float(v) for v in sh(["hyprctl", "cursorpos"]).split(",")]
+    except ValueError:
+        cx = cy = 0
+    hits = []
+    for mon, d in hj("layers").items():
+        for lvl in ("3", "2"):
+            for L in d.get("levels", {}).get(lvl, []):
+                if inside(cx, cy, L["x"], L["y"], L["w"], L["h"]):
+                    hits.append({"kind": "layer", "level": LEVEL[lvl], "namespace": L["namespace"], "pid": L["pid"],
+                                 "geom": [L["x"], L["y"], L["w"], L["h"]], "cmd": proc(L["pid"])})
+    cl = hj("clients")
+    try:
+        ws = json.loads(sh(["hyprctl", "-j", "activeworkspace"]))["id"]
+    except (ValueError, KeyError):
+        ws = None
+    wins = [c for c in cl if c.get("mapped") and not c.get("hidden")
+            and (c["workspace"]["id"] == ws or c.get("pinned") or c["workspace"]["id"] < 0)
+            and inside(cx, cy, c["at"][0], c["at"][1], c["size"][0], c["size"][1])]
+    # згори: закріплені / плаваючі / на весь екран, потім решта; новіші (менший focusHistoryID) вище
+    wins.sort(key=lambda c: (not c.get("pinned"), not c.get("floating"), c.get("focusHistoryID", 99)))
+    for c in wins:
+        hits.append({"kind": "window", "class": c["class"], "title": c["title"][:60], "address": c["address"],
+                     "xwayland": c["xwayland"], "floating": c["floating"], "fullscreen": c["fullscreen"],
+                     "geom": c["at"] + c["size"], "pid": c["pid"], "cmd": proc(c["pid"])[:120]})
+    return {"cursor": [cx, cy], "hits": hits}
+
+
+def suspect(res):
+    for h in res["hits"]:
+        if h["kind"] == "layer" and h["namespace"] not in PASSIVE:
+            return h
+        if h["kind"] == "window":
+            chrome = "chrome" in h["class"].lower() or "chromium" in h["class"].lower()
+            if chrome and (h["floating"] or not h["title"]):
+                return h
+            if h["xwayland"] and not h["title"] and not h["class"]:
+                return h
+            return None          # перше звичайне вікно — далі шукати нема сенсу
+    return None
+
+
+def describe(h):
+    if h["kind"] == "layer":
+        return "шар «%s» (%s), pid %s" % (h["namespace"], h["level"], h["pid"])
+    return "вікно %s «%s»%s%s" % (h["class"] or "без класу", h["title"] or "без заголовка",
+                                  " · XWayland" if h["xwayland"] else "", " · плаваюче" if h["floating"] else "")
+
+
+def fix(h):
+    if h["kind"] == "layer":
+        cmd = h["cmd"]
+        if cmd.startswith("qs ") and " -p " in cmd and " ipc " not in cmd:
+            os.kill(int(h["pid"]), 15)
+            time.sleep(0.8)
+            subprocess.Popen(["setsid", "-f"] + cmd.split(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return "перезапущено " + os.path.basename(os.path.dirname(cmd.split(" -p ")[1].split()[0]))
+        os.kill(int(h["pid"]), 15)
+        return "закрито " + h["namespace"]
+    sh(["hyprctl", "eval", 'hl.dispatch(hl.dsp.window.close({ window = "address:%s" }))' % h["address"]])
+    return "закрито " + describe(h)
+
+
+def restart_chrome():
+    sh(["pkill", "-TERM", "-x", "chrome"])
+    for _ in range(30):
+        if not sh(["pgrep", "-x", "chrome"]).strip():
+            break
+        time.sleep(0.2)
+    subprocess.Popen(["setsid", "-f", "google-chrome-stable", "--restore-last-session"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main():
+    res = scan()
+    with open(LOG, "a") as f:
+        f.write(time.strftime("%F %T ") + json.dumps(res, ensure_ascii=False) + "\n")
+    if "--json" in sys.argv:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return
+    s = suspect(res)
+    lines = [describe(h) for h in res["hits"][:4]] or ["нічого, крім шпалер"]
+    body = "\n".join("• " + l for l in lines)
+    acts = []
+    if s:
+        acts += ["-A", "fix=Прибрати: " + (s.get("namespace") or s.get("class") or "вікно")]
+    if any(h["kind"] == "window" and "chrome" in h["class"].lower() for h in res["hits"]):
+        acts += ["-A", "chrome=Перезапустити Chrome"]
+    title = "Під курсором (%d, %d)" % tuple(int(v) for v in res["cursor"])
+    if not acts:
+        sh(["notify-send", "-a", "Що тут?", "-i", "edit-find", title, body])
+        return
+    out = sh(["notify-send", "-a", "Що тут?", "-i", "edit-find", "-t", "20000"] + acts + [title, body], timeout=25).strip()
+    if out == "fix" and s:
+        msg = fix(s)
+    elif out == "chrome":
+        restart_chrome()
+        msg = "Chrome перезапущено, вкладки відновлено"
+    else:
+        return
+    with open(LOG, "a") as f:
+        f.write(time.strftime("%F %T ") + "FIX: " + msg + "\n")
+    sh(["notify-send", "-a", "Що тут?", "-i", "dialog-ok", "Готово", msg])
+
+
+if __name__ == "__main__":
+    main()

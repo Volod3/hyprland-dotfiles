@@ -13,6 +13,8 @@ Item {
     // глобальна позиція курсора (її дає shell.qml — один hyprctl на всі екрани)
     property real cx: 0
     property real cy: 0
+    // шпалери закриті вікнами / повноекранна програма — анімації на паузу (shell.qml → Coverage)
+    property bool paused: false
 
     anchors.fill: parent
     clip: true
@@ -106,6 +108,7 @@ Item {
                 to: lay.speed > 0 ? lay.width : 0
                 duration: Math.max(1, Math.abs(lay.width / (lay.speed || 1)) * 1000)
                 loops: Animation.Infinite
+                paused: running && root.paused
             }
             onSpeedChanged: { scroll = 0; if (scrollAnim.running) scrollAnim.restart(); }
             onWidthChanged: if (scrollAnim.running) scrollAnim.restart()

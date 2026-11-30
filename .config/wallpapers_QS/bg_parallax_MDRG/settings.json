@@ -209,7 +209,7 @@
     "cava": {
       "framerate": 60,
       "noiseReduction": 77,
-      "input": "pipewire",
+      "input": "pulse",
       "source": "auto"
     }
   },

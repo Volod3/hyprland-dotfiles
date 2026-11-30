@@ -113,7 +113,9 @@ Item {
                     source: lay.gif
                     fillMode: Image.PreserveAspectFit
                     smooth: spriteView.smoothScaling
-                    cache: true
+                    // не тримати всі кадри розпакованими: анімація спокою — 579 кадрів 256×384 ≈ 230 МБ ОЗП.
+                    // Без кешу в пам'яті лише поточний кадр (розпакувати кадр webp — частки мілісекунди).
+                    cache: false
                     playing: lay.current && spriteView.active && lay.spec.playing !== false
                 }
 

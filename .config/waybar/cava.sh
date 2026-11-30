@@ -14,13 +14,14 @@ command -v cava >/dev/null 2>&1 || { echo "cava не встановлена"; ex
 if grep -qs '"active": true' "$HOME/.cache/gamemode.json" "$HOME/.cache/eco.json"; then echo ""; sleep 20; exit 0; fi
 
 # Свій конфіг (у пам'яті, а не в ~/.config/cava/config, щоб не заважати звичайній cava в терміналі)
+# вхід pulse, а не pipewire: з RTKit потік pipewire-клієнта стає realtime, і ядро вбиває cava (SIGKILL) за кілька секунд
 conf="${XDG_RUNTIME_DIR:-/tmp}/waybar-cava.conf"
 cat > "$conf" <<EOF
 [general]
 bars = $bars_count
 framerate = $framerate
 [input]
-method = pipewire
+method = pulse
 source = auto
 [smoothing]
 noise_reduction = 77
