@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Services.UPower
 import QtQuick
 import "wallpaper"
 
@@ -115,6 +116,16 @@ ShellRoot {
         try { return JSON.parse(userSettings.text() || "{}")["perf.wall_pause"] !== false } catch (e) { return true }
     }
     Coverage { id: cover; pauseCovered: shell.wallPause }
+    // сніг за вікнами (видно в проміжках): never — падає завжди; battery — замирає від батареї; always — замирає завжди.
+    // На весь екран (F11) сніг зупиняється завжди — його тоді не видно.
+    readonly property string snowBehind: {
+        try { return JSON.parse(userSettings.text() || "{}")["perf.snow_behind"] || "never" } catch (e) { return "never" }
+    }
+    function snowPaused(name) {
+        if (cover.isFullscreen(name)) return true
+        const pauseHere = snowBehind === "always" || (snowBehind === "battery" && UPower.onBattery)
+        return pauseHere && cover.isHidden(name)
+    }
     // курсор опитуємо лише тоді, коли шпалери хоч десь видно (раніше — 30 разів/с завжди)
     readonly property bool cursorPaused: cover.allHidden
     onCursorPausedChanged: cursorPoll.running = !cursorPaused
@@ -163,7 +174,7 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             mask: Region {}
-            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor; paused: cover.isHidden(modelData.name) }
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor; paused: shell.snowPaused(modelData.name) }
             WindowSnow { anchors.fill: parent; active: tcw.winter && tcw.winterWindows; screenObj: modelData }
         }
     }

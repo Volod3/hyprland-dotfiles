@@ -55,7 +55,7 @@ DEFAULTS = {
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
     # батарея без втрати краси (tools/powerd; perf.wall_pause читають шпалери напряму)
-    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "eco.ambilight": True, "eco.dgpu_off": True, "gpu.external": False, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True,
+    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "eco.ambilight": True, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True, "perf.snow_behind": "never",
     "chrome.mode": "wayland", "chrome.hwvideo": True,
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,

@@ -12,7 +12,29 @@ Item {
     id: ws
     property bool active: false
     property var screenObj: null
-    property var wins: []
+    // ListModel оновлюється на місці (за адресою вікна): раніше весь список шапок будувався заново
+    // при кожному відкритті вікна — шапки на мить зникали й малювались наново («підмигування»)
+    ListModel { id: capModel }
+
+    function sync(list) {
+        const want = {}
+        for (const w of list) want[w.a] = w
+        for (let i = capModel.count - 1; i >= 0; i--) {
+            const it = capModel.get(i)
+            const w = want[it.addr]
+            if (!w) { capModel.remove(i); continue }
+            if (it.wx !== w.x) capModel.setProperty(i, "wx", w.x)
+            if (it.wy !== w.y) capModel.setProperty(i, "wy", w.y)
+            if (it.ww !== w.w) capModel.setProperty(i, "ww", w.w)
+            delete want[it.addr]
+        }
+        for (const a in want) {
+            const w = want[a]
+            let h = 0
+            for (let k = 0; k < a.length; k++) h = (h * 31 + a.charCodeAt(k)) % 100003
+            capModel.append({ addr: a, wx: w.x, wy: w.y, ww: w.w, seed: h % 997 + 5 })
+        }
+    }
 
     function refresh() { if (ws.active && !q.running) q.running = true }
 
@@ -27,9 +49,9 @@ Item {
                     const name = ws.screenObj ? ws.screenObj.name : ""
                     const m = mons.find(x => x.name === name) || mons[0]
                     const wsId = m.activeWorkspace.id
-                    ws.wins = cl.filter(c => c.mapped && !c.hidden && c.workspace.id === wsId && !c.fullscreen && c.size[0] > 120)
-                                .map(c => ({ x: c.at[0] - m.x, y: c.at[1] - m.y, w: c.size[0], a: c.address }))
-                } catch (e) { ws.wins = [] }
+                    ws.sync(cl.filter(c => c.mapped && !c.hidden && c.workspace.id === wsId && !c.fullscreen && c.size[0] > 120)
+                              .map(c => ({ x: c.at[0] - m.x, y: c.at[1] - m.y, w: c.size[0], a: c.address })))
+                } catch (e) { }
             }
         }
     }
@@ -45,18 +67,19 @@ Item {
     Timer { interval: 10000; repeat: true; running: ws.active; triggeredOnStart: true; onTriggered: ws.refresh() }
 
     Repeater {
-        model: ws.active ? ws.wins : []
+        model: ws.active ? capModel : null
         SnowCap {
-            required property var modelData
-            required property int index
+            required property real wx
+            required property real wy
+            required property real ww
+            required seed                  // форма шапки — від адреси вікна, не «перестрибує»
             target: null
             active: true
             depth: 11
             radius: 14
-            seed: index * 7 + 5
-            x: modelData.x
-            y: modelData.y - depth * 1.45
-            width: modelData.w
+            x: wx
+            y: wy - depth * 1.45
+            width: ww
         }
     }
 }

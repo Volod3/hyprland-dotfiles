@@ -32,5 +32,6 @@
   "eco.brightness": 10,
   "mouse.binds": "[]",
   "battery.limit": "80",
-  "idle.ac_suspend": true
+  "idle.ac_suspend": true,
+  "perf.snow_behind": "never"
 }

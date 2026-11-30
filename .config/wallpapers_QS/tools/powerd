@@ -554,6 +554,9 @@ def tick(bs, dt):
         ambilight_apply()
     hz_apply(bs)
     est = jload(ECO)
+    if not est.get("active") and not game_active() and qs_running(PARALLAX) and sh(["pgrep", "-x", "hyprpaper"]).strip():
+        sh(["pkill", "-x", "hyprpaper"])     # лишився статичний фон з економії / гри, а анімовані шпалери вже працюють
+        log("прибрано зайвий hyprpaper")
     if not est.get("active"):
         b = brightness()
         cap = int(cfg("eco.brightness") or 0)
