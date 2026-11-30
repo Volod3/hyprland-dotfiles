@@ -21,6 +21,10 @@ Item {
         return true
     }
     function isHidden(name) { return hidden[name] === true }
+    // лише «на весь екран» (F11 / Win+F): шпалер не видно зовсім — тоді й сніг можна зупинити
+    // (під звичайними вікнами сніг видно в проміжках — він має падати)
+    property var fullscreen: ({})
+    function isFullscreen(name) { return fullscreen[name] === true }
 
     function refresh() { if (!q.running) q.running = true }
 
@@ -29,7 +33,7 @@ Item {
         command: ["sh", "-c", "hyprctl -j monitors; printf '\\036'; hyprctl -j clients"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const out = {}
+                const out = {}, fsOut = {}
                 try {
                     const parts = text.split("\u001e")
                     const mons = JSON.parse(parts[0]), cl = JSON.parse(parts[1])
@@ -49,10 +53,12 @@ Item {
                         }
                         const cover = area / Math.max(1, m.width * m.height)
                         out[m.name] = fs || (cov.pauseCovered && cover >= cov.threshold)
+                        fsOut[m.name] = fs
                     }
                 } catch (e) { }
                 // нове значення — лише якщо щось змінилось (щоб не смикати прив'язки)
                 if (JSON.stringify(out) !== JSON.stringify(cov.hidden)) cov.hidden = out
+                if (JSON.stringify(fsOut) !== JSON.stringify(cov.fullscreen)) cov.fullscreen = fsOut
             }
         }
     }
