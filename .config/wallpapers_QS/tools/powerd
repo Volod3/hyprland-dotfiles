@@ -386,10 +386,12 @@ def eco_on():
         if write(NO_TURBO, 1):
             st["turbo"] = True
     if cfg("eco.kbd_light"):
-        cur = sh(["brightnessctl", "-d", KBD, "get"]).strip()
-        if cur.isdigit() and int(cur) > 0:
-            st["kbd"] = int(cur)
+        cur = kbd_level()
+        if cur > 0:
+            st["kbd"] = cur
             sh(["brightnessctl", "-d", KBD, "-q", "set", "0"])
+        elif int(jload(BATT).get("kbd_normal") or 0) > 0:
+            st["kbd"] = int(jload(BATT)["kbd_normal"])   # уже 0 після перезавантаження — повертатимемо звичайну
     cap = int(cfg("eco.brightness") or 0)
     if cap > 0:
         b = brightness()
@@ -430,6 +432,18 @@ def eco_reapply_hypr():
         set_mode(mon["name"], "%dx%d@60" % (mon["width"], mon["height"]), mon["scale"])
 
 
+def kbd_level():
+    cur = sh(["brightnessctl", "-d", KBD, "get"]).strip()
+    return int(cur) if cur.isdigit() else -1
+
+
+def restore_kbd(saved=None):
+    """Повернути підсвітку клавіатури після економії: збережену при вході або звичайну (запам'ятовану поза економією)."""
+    want = int(saved or jload(BATT).get("kbd_normal") or 0)
+    if want > 0 and kbd_level() == 0:
+        sh(["brightnessctl", "-d", KBD, "-q", "set", str(want)])
+
+
 def restore_brightness(saved=None):
     """Повернути звичайну яскравість після економії (збережену при вході або запам'ятовану раніше)."""
     want = int(saved or jload(BATT).get("bright_normal") or 0)
@@ -463,8 +477,7 @@ def eco_off():
         set_mode(mon["name"], st["mode"], mon["scale"])
     if st.get("turbo"):
         write(NO_TURBO, 0)
-    if st.get("kbd"):
-        sh(["brightnessctl", "-d", KBD, "-q", "set", str(st["kbd"])])
+    restore_kbd(st.get("kbd"))
     restore_brightness(st.get("bright"))
     if st.get("parallax") and not qs_running(PARALLAX):
         sh(["pkill", "-x", "hyprpaper"])
@@ -546,6 +559,9 @@ def tick(bs, dt):
         cap = int(cfg("eco.brightness") or 0)
         if b > 0 and (not cap or b > cap):
             bs["bright_normal"] = b          # звичайна яскравість — її повертає вихід з економії
+        k = kbd_level()
+        if k >= 0:
+            bs["kbd_normal"] = k             # звичайна підсвітка (і 0, якщо вимкнув сам)
     if est.get("active") and not est.get("dgpu") and cfg("eco.dgpu_off"):
         if dgpu_eco_apply(est) or est.get("dgpu_busy"):
             jsave(ECO, est)                 # раніше хтось тримав NVIDIA — пробуємо знову, коли відпустить
@@ -724,8 +740,7 @@ def boot_late(stale):
         # вимкнули ноутбук в економії, а ввімкнули в іншому режимі — повернути яскравість і підсвітку
         with Locked():
             restore_brightness(stale.get("bright"))
-            if stale.get("kbd"):
-                sh(["brightnessctl", "-d", KBD, "-q", "set", str(stale["kbd"])])
+            restore_kbd(stale.get("kbd"))
     if stale.get("active"):
         time.sleep(2)
         with Locked():
