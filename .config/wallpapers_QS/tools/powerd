@@ -338,7 +338,7 @@ DGPU = "/usr/local/bin/dgpu-power"
 def dgpu(action):
     if not os.path.exists(DGPU):
         return "missing"
-    out = sh(["sudo", "-n", DGPU, action], timeout=15).strip()
+    out = sh(["sudo", "-n", DGPU] + action.split(), timeout=15).strip()
     return out or "error"
 
 
@@ -396,6 +396,12 @@ def eco_on():
         if b > cap:
             st["bright"] = b
             sh(["brightnessctl", "-q", "set", "%d%%" % cap])
+        else:
+            # яскравість уже низька (напр. після перезавантаження система відновила «економні» 10%) —
+            # повертати будемо звичайну, запам'ятовану поза економією
+            normal = int(jload(BATT).get("bright_normal") or 0)
+            if normal > cap:
+                st["bright"] = normal
     jsave(ECO, st)
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])          # waybar перезапустить cava.sh — той побачить eco й засне
     for line in sh(["ollama", "ps"]).splitlines()[1:]:
@@ -424,6 +430,22 @@ def eco_reapply_hypr():
         set_mode(mon["name"], "%dx%d@60" % (mon["width"], mon["height"]), mon["scale"])
 
 
+def restore_brightness(saved=None):
+    """Повернути звичайну яскравість після економії (збережену при вході або запам'ятовану раніше)."""
+    want = int(saved or jload(BATT).get("bright_normal") or 0)
+    cap = int(cfg("eco.brightness") or 0)
+    if want > 0 and (not cap or brightness() <= cap):
+        sh(["brightnessctl", "-q", "set", "%d%%" % want])
+
+
+def dgpu_external_apply():
+    """Прапорець для udev: чи можна Hyprland відкривати NVIDIA (зовнішній монітор через HDMI / USB-C)."""
+    if os.path.exists(DGPU):
+        want = "external" if cfg("gpu.external") else "internal"
+        if not os.path.exists("/etc/dgpu-external") == (want == "external"):
+            dgpu("external on" if want == "external" else "external off")
+
+
 def eco_off():
     st = jload(ECO)
     if not st.get("active"):
@@ -443,8 +465,7 @@ def eco_off():
         write(NO_TURBO, 0)
     if st.get("kbd"):
         sh(["brightnessctl", "-d", KBD, "-q", "set", str(st["kbd"])])
-    if st.get("bright"):
-        sh(["brightnessctl", "-q", "set", "%d%%" % st["bright"]])
+    restore_brightness(st.get("bright"))
     if st.get("parallax") and not qs_running(PARALLAX):
         sh(["pkill", "-x", "hyprpaper"])
         spawn(["qs", "-p", PARALLAX])
@@ -520,6 +541,11 @@ def tick(bs, dt):
         ambilight_apply()
     hz_apply(bs)
     est = jload(ECO)
+    if not est.get("active"):
+        b = brightness()
+        cap = int(cfg("eco.brightness") or 0)
+        if b > 0 and (not cap or b > cap):
+            bs["bright_normal"] = b          # звичайна яскравість — її повертає вихід з економії
     if est.get("active") and not est.get("dgpu") and cfg("eco.dgpu_off"):
         if dgpu_eco_apply(est) or est.get("dgpu_busy"):
             jsave(ECO, est)                 # раніше хтось тримав NVIDIA — пробуємо знову, коли відпустить
@@ -580,6 +606,7 @@ def apply_all():
         batt_apply(bs)
         jsave(BATT, bs)
         gpu_apply()
+        dgpu_external_apply()
         chrome_apply()
         if jload(ECO).get("active"):
             eco_reapply_hypr()
@@ -693,6 +720,12 @@ def boot_reset():
 
 
 def boot_late(stale):
+    if stale.get("active") and not jload(ECO).get("active"):
+        # вимкнули ноутбук в економії, а ввімкнули в іншому режимі — повернути яскравість і підсвітку
+        with Locked():
+            restore_brightness(stale.get("bright"))
+            if stale.get("kbd"):
+                sh(["brightnessctl", "-d", KBD, "-q", "set", str(stale["kbd"])])
     if stale.get("active"):
         time.sleep(2)
         with Locked():

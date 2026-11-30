@@ -1,0 +1,5 @@
+# NVIDIA (дисплейний вузол card*) — не частина робочого місця seat0, якщо зовнішній монітор не потрібен:
+# тоді Hyprland не підхоплює її після ввімкнення і «Економія» може знову її вимкнути (dgpu-power).
+# Ігри не зачіпає: вони працюють через renderD* (окремий вузол). Файл /etc/dgpu-external = монітор через HDMI/USB-C.
+# Після 71-seat.rules (там ставиться тег seat).
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", KERNELS=="0000:01:00.0", TEST!="/etc/dgpu-external", TAG-="seat", TAG-="master-of-seat", TAG-="uaccess"

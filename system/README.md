@@ -5,6 +5,7 @@
 | Файл | Куди | Навіщо |
 |---|---|---|
 | dgpu-power | /usr/local/bin/ (+ `/etc/sudoers.d/dgpu-power`: `USER ALL=(root) NOPASSWD: /usr/local/bin/dgpu-power`) | повністю вимикає NVIDIA в «Економії» (tools/powerd) |
+| 99-dgpu-noseat.rules | /etc/udev/rules.d/ | Hyprland не підхоплює NVIDIA після ввімкнення (якщо нема /etc/dgpu-external), щоб «Економія» могла вимкнути її знову |
 | 61-gpu-links.rules | /etc/udev/rules.d/ | /dev/dri/igpu і /dev/dri/dgpu для AQ_DRM_DEVICES |
 | 20-igpu-only.conf | /etc/X11/xorg.conf.d/ | Xorg екрана входу не тримає NVIDIA |
 | zram-generator.conf | /etc/systemd/ | стиснена пам'ять (пакунок zram-generator) |
