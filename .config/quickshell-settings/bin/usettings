@@ -55,7 +55,7 @@ DEFAULTS = {
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
     # батарея без втрати краси (tools/powerd; perf.wall_pause читають шпалери напряму)
-    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "eco.ambilight": True, "perf.wall_pause": True,
+    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "eco.ambilight": True, "eco.dgpu_off": True, "gpu.external": False, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True,
     "chrome.mode": "wayland", "chrome.hwvideo": True,
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
@@ -323,6 +323,10 @@ def hw_info():
     hw["igpu"] = "Intel" if "intel" in low and ("vga" in low or "display" in low) else ("AMD" if "amd" in low or "ati " in low else "вбудована")
     dg = [l for l in gpus if "NVIDIA" in l] or [l for l in gpus if ("AMD" in l or "ATI" in l)]
     hw["dgpu_vendor"] = ("NVIDIA" if dg and "NVIDIA" in dg[0] else "AMD") if hw["dgpu"] else ""
+    # NVIDIA відключена від шини в «Економії» (dgpu-power) — її не видно в lspci, але вона є
+    if not hw["dgpu"] and os.path.exists("/usr/local/bin/dgpu-power"):
+        if run(["sudo", "-n", "/usr/local/bin/dgpu-power", "status"])[1].strip() == "off":
+            hw["dgpu"], hw["dgpu_vendor"] = True, "NVIDIA"
     hw["backlight"] = bool(glob.glob("/sys/class/backlight/*"))
     hw["turbo"] = os.path.exists("/sys/devices/system/cpu/intel_pstate/no_turbo") or os.path.exists("/sys/devices/system/cpu/cpufreq/boost")
     try:
