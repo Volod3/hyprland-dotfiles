@@ -56,7 +56,9 @@ DEFAULTS = {
     "perf.border_anim": "ac",           # always | ac | off — рамка, що крутиться, = 144 кадри/с без зупинки
     "perf.battery_hz60": False,         # 60 Гц від батареї навіть у «Балансі»
     "perf.ambilight_battery": False,    # зупиняти Ambilight і в «Балансі» від батареї (типово — лише в «Економії»)
-    "eco.ambilight": True,              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
+    "eco.ambilight": True,
+    "eco.dgpu_off": True,               # «Економія» повністю вимикає NVIDIA (BIOS не дає їй засинати самій: ~3–4 Вт)
+    "gpu.external": False,              # зовнішній монітор (HDMI / USB-C під'єднані до NVIDIA) — тоді Hyprland тримає і її              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
     "chrome.mode": "wayland",           # wayland | x11
     "chrome.hwvideo": True,             # апаратне відео (VA-API на Intel) + без AV1, якого Intel UHD не вміє
 }
@@ -248,6 +250,11 @@ def gpu_apply():
     shl = ["# Згенеровано tools/powerd. Режим: " + mode]
     for k, v in env.items():
         lua.append('hl.env("%s", "%s")' % (k, v))
+    # Hyprland — лише на Intel (тоді NVIDIA можна вимикати). Діє з наступного входу в сеанс.
+    # HDMI / USB-C під'єднані до NVIDIA: для зовнішнього монітора Hyprland має відкрити і її.
+    if os.path.exists("/dev/dri/igpu"):
+        aq = "/dev/dri/igpu:/dev/dri/dgpu" if cfg("gpu.external") else "/dev/dri/igpu"
+        lua.append('hl.env("AQ_DRM_DEVICES", "%s")' % aq)
         shl.append("export %s='%s'" % (k, v) if v else "unset %s" % k)
     if read(GPU_LUA) != "\n".join(lua):
         write(GPU_LUA, "\n".join(lua) + "\n")
@@ -322,6 +329,32 @@ def chrome_apply():
             notify("normal", "google-chrome", "Chrome: нові налаштування", "діють після перезапуску Chrome")
 
 
+# ── NVIDIA повністю вимкнена в «Економії» (/usr/local/bin/dgpu-power через sudo без пароля) ──
+DGPU = "/usr/local/bin/dgpu-power"
+
+
+def dgpu(action):
+    if not os.path.exists(DGPU):
+        return "missing"
+    out = sh(["sudo", "-n", DGPU, action], timeout=15).strip()
+    return out or "error"
+
+
+def dgpu_eco_apply(st):
+    """Вимкнути NVIDIA, якщо економія і ніхто нею не користується. Повертає True, якщо вимкнено."""
+    if not cfg("eco.dgpu_off") or cfg("gpu.external") or game_active():
+        return False
+    r = dgpu("off")
+    if r == "off":
+        if not st.get("dgpu"):
+            log("NVIDIA вимкнено")
+        st["dgpu"] = True
+        return True
+    if r.startswith("busy:") and st.get("dgpu_busy") != r:
+        st["dgpu_busy"] = r
+        log("NVIDIA не вимкнено — тримають:" + r[5:])
+    return False
+
 # ── економія ──
 def eco_on():
     st = jload(ECO)
@@ -368,6 +401,8 @@ def eco_on():
             sh(["ollama", "stop", line.split()[0]], timeout=10)
     sh([os.path.join(QS, "tools/gamemode"), "dropcache"])
     gpu_apply()
+    dgpu_eco_apply(st)
+    jsave(ECO, st)
     perf_apply()
     ambilight_apply()
     osd_event("eco", "Економія", "60 Гц · без ефектів · без турбобусту")
@@ -391,6 +426,9 @@ def eco_off():
     if not st.get("active"):
         return
     jsave(ECO, {"active": False})
+    if st.get("dgpu") or dgpu("status") == "off":
+        r = dgpu("on")
+        log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
     if st.get("blur") is not None:
         hypr_set("decoration:blur:enabled", st["blur"])
     if st.get("shadow") is not None:
@@ -416,17 +454,21 @@ def eco_off():
     log("ECO OFF")
 
 
-def sync_profile(p=None):
+def sync_profile_unlocked(p=None):
     if game_active():
         return
     p = p or profile()
     if not p:
         return
+    if p == "power-saver":
+        eco_on()
+    else:
+        eco_off()
+
+
+def sync_profile(p=None):
     with Locked():
-        if p == "power-saver":
-            eco_on()
-        else:
-            eco_off()
+        sync_profile_unlocked(p)
 
 
 # ── захист батареї ──
@@ -474,6 +516,10 @@ def tick(bs, dt):
         perf_apply()
         ambilight_apply()
     hz_apply(bs)
+    est = jload(ECO)
+    if est.get("active") and not est.get("dgpu") and cfg("eco.dgpu_off"):
+        if dgpu_eco_apply(est) or est.get("dgpu_busy"):
+            jsave(ECO, est)                 # раніше хтось тримав NVIDIA — пробуємо знову, коли відпустить
     bs["ac"] = ac
     battery_alerts(bs, ac)
     low = int(cfg("power.low_battery") or 0)
@@ -590,9 +636,61 @@ def hypr_monitor():
         time.sleep(3)
 
 
+def eco_enforce():
+    """Економія вже активна, але щось запустилось пізніше (автозапуск шпалер / пета після входу) — прибрати."""
+    st = jload(ECO)
+    if not st.get("active") or game_active():
+        return
+    if cfg("eco.static_wallpaper") and qs_running(PARALLAX):
+        st["parallax"] = True
+        qs_kill(PARALLAX)
+        if not sh(["pgrep", "-x", "hyprpaper"]).strip():
+            spawn(["hyprpaper"])
+    if cfg("eco.hide_pet") and qs_running(PET):
+        st["pet"] = True
+        qs_kill(PET)
+    dgpu_eco_apply(st)
+    jsave(ECO, st)
+    eco_reapply_hypr()
+    perf_apply()
+    ambilight_apply()
+
+
+def boot_reset():
+    """Після перезавантаження: стан «економія» з минулого сеансу застарів (Hyprland, шпалери, пет запущені наново)."""
+    stale = jload(ECO)
+    bs = jload(BATT)
+    bs["ac"] = on_ac()                  # не вважати старт «відключенням зарядки» (раніше вмикало «Баланс» замість «Економії»)
+    jsave(BATT, bs)
+    if stale.get("active"):
+        jsave(ECO, {"active": False})
+    return stale
+
+
+def boot_late(stale):
+    if stale.get("active"):
+        time.sleep(2)
+        with Locked():
+            st = jload(ECO)
+            if st.get("active"):
+                # що було ДО економії (яскравість, підсвітка, частота) — зі старого стану, а не поточні «економні»
+                for k in ("bright", "kbd", "mode", "turbo"):
+                    if st.get(k) in (None, False, "") and stale.get(k):
+                        st[k] = stale[k]
+                if stale.get("mode") and "@60" in str(st.get("mode")) and "@60" not in stale["mode"]:
+                    st["mode"] = stale["mode"]       # частота до економії (144), а не вже знижена 60
+                jsave(ECO, st)
+    for delay in (6, 15, 30):           # автозапуск шпалер / пета після входу — прибрати, якщо економія
+        time.sleep(delay)
+        with Locked():
+            eco_enforce()
+
+
 def watch():
     log("старт")
+    stale = boot_reset()
     apply_all()
+    threading.Thread(target=boot_late, args=(stale,), daemon=True).start()
     threading.Thread(target=profile_monitor, daemon=True).start()
     threading.Thread(target=hypr_monitor, daemon=True).start()
     last = time.monotonic()

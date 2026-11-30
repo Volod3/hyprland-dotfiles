@@ -1,3 +1,7 @@
+-- відеокарта (генерує tools/powerd): змінні для програм і AQ_DRM_DEVICES — на самому початку,
+-- щоб Hyprland відкрив лише потрібні відеокарти ще до запуску графіки
+pcall(dofile, os.getenv("HOME") .. "/.config/hypr/gpu-env.lua")
+
 ------------------
 ---- MONITORS ----
 ------------------
@@ -605,7 +609,6 @@ end
 ---- НАЛАШТУВАННЯ З ЗАСТОСУНКУ (Win+I) ----
 -------------------------------------------------
 -- user-settings.lua пише застосунок налаштувань; помилка в ньому не ламає весь конфіг
-pcall(dofile, os.getenv("HOME") .. "/.config/hypr/gpu-env.lua")   -- відеокарта для програм (генерує tools/powerd)
 local okUS, errUS = pcall(dofile, os.getenv("HOME") .. "/.config/hypr/user-settings.lua")
 if not okUS then print("user-settings.lua: " .. tostring(errUS)) end
 

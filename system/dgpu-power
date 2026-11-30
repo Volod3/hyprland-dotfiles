@@ -1,0 +1,37 @@
+#!/bin/bash
+# dgpu-power — повністю вимкнути / ввімкнути дискретну NVIDIA (GTX 1650), коли вона не потрібна.
+# BIOS цього ASUS не підтримує RTD3, тож карта сама не засинає (~3–4 Вт). Відключення від шини PCI
+# дає порту PEG0 перейти в D3 і зняти живлення. Повернення — пересканування шини.
+#   dgpu-power off | on | status
+# Викликає tools/powerd (Економія) через sudo без пароля (/etc/sudoers.d/dgpu-power).
+set -u
+PORT=/sys/bus/pci/devices/0000:00:01.0
+devs() { for d in /sys/bus/pci/devices/0000:01:00.*; do [ -e "$d" ] && [ "$(cat $d/vendor)" = 0x10de ] && echo "$d"; done; }
+
+case "${1:-status}" in
+off)
+    [ -z "$(devs)" ] && { echo "off"; exit 0; }
+    # хтось тримає карту (Hyprland, гра, програма з NVIDIA) — не чіпати, інакше вона впаде
+    busy=""
+    for n in /dev/nvidia* /dev/dri/by-path/pci-0000:01:00.0-*; do
+        [ -e "$n" ] || continue
+        for p in /proc/[0-9]*; do
+            ls -l "$p/fd" 2>/dev/null | grep -q -- "-> $(readlink -f $n)\$" && busy="$busy $(cat $p/comm 2>/dev/null)"
+        done
+    done
+    if [ -n "$busy" ]; then echo "busy:$(echo $busy | tr ' ' '\n' | sort -u | tr '\n' ' ')"; exit 2; fi
+    for d in $(devs | sort -r); do echo 1 > "$d/remove"; done
+    echo auto > "$PORT/power/control" 2>/dev/null
+    echo "off"
+    ;;
+on)
+    [ -n "$(devs)" ] && { echo "on"; exit 0; }
+    echo on > "$PORT/power/control" 2>/dev/null
+    echo 1 > /sys/bus/pci/rescan
+    sleep 1
+    [ -n "$(devs)" ] && echo "on" || { echo "fail"; exit 1; }
+    ;;
+status)
+    [ -n "$(devs)" ] && echo "on" || echo "off"
+    ;;
+esac
