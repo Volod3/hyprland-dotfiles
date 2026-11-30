@@ -11,12 +11,13 @@ Item {
     property real amount: 0.6          // 0..1
     property real wind: 18             // px/с вбік
     property bool drift: true          // замет унизу
+    property bool paused: false        // шпалери закриті вікнами / повноекранна програма — сніг замирає
     enabled: false
     opacity: active ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 1500 } }
 
-    ParticleSystem { id: ps; running: root.visible }
+    ParticleSystem { id: ps; running: root.visible; paused: root.paused }
 
     component Flakes: ImageParticle {
         system: ps

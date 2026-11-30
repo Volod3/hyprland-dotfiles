@@ -62,7 +62,7 @@
     "cava": {
       "framerate": 60,
       "noiseReduction": 77,
-      "input": "pipewire",
+      "input": "pulse",        // не pipewire: з RTKit cava отримує realtime і ядро її вбиває
       "source": "auto"
     }
   },

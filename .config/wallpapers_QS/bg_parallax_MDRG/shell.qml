@@ -104,6 +104,21 @@ ShellRoot {
     property real cursorY: 0
     readonly property int cursorPollMs: Math.max(5, Number(section("parallax").pollMs) || 33)
 
+    // ===== ЧИ ВИДНО ШПАЛЕРИ (Coverage.qml): під вікнами / у повноекранному — пауза анімацій =====
+    FileView {
+        id: userSettings
+        path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"
+        watchChanges: true
+        onFileChanged: reload()
+    }
+    readonly property bool wallPause: {
+        try { return JSON.parse(userSettings.text() || "{}")["perf.wall_pause"] !== false } catch (e) { return true }
+    }
+    Coverage { id: cover; pauseCovered: shell.wallPause }
+    // курсор опитуємо лише тоді, коли шпалери хоч десь видно (раніше — 30 разів/с завжди)
+    readonly property bool cursorPaused: cover.allHidden
+    onCursorPausedChanged: cursorPoll.running = !cursorPaused
+
     Process {
         id: cursorPoll
         running: true
@@ -120,12 +135,12 @@ ShellRoot {
                 }
             }
         }
-        onRunningChanged: if (!running) cursorRestart.restart()
+        onRunningChanged: if (!running && !shell.cursorPaused) cursorRestart.restart()
     }
     Timer {
         id: cursorRestart
         interval: 2000
-        onTriggered: cursorPoll.running = true
+        onTriggered: if (!shell.cursorPaused) cursorPoll.running = true
     }
 
     // ===== ЗИМОВИЙ РЕЖИМ: стан + щогодинна перевірка «чи вже зима» (авто: грудень–лютий) =====
@@ -148,7 +163,7 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             mask: Region {}
-            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor }
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor; paused: cover.isHidden(modelData.name) }
             WindowSnow { anchors.fill: parent; active: tcw.winter && tcw.winterWindows; screenObj: modelData }
         }
     }
@@ -171,6 +186,7 @@ ShellRoot {
             // ===== МОДУЛІ ШПАЛЕР =====
             Parallax {
                 id: par
+                paused: cover.isHidden(panel.modelData.name)
                 cfg: shell.section("parallax")
                 win: panel
                 cx: shell.cursorX

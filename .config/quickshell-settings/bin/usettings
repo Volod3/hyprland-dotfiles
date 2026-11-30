@@ -54,6 +54,9 @@ DEFAULTS = {
     "devices.automount": True, "devices.onconnect": "menu",
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
+    # батарея без втрати краси (tools/powerd; perf.wall_pause читають шпалери напряму)
+    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "eco.ambilight": True, "perf.wall_pause": True,
+    "chrome.mode": "wayland", "chrome.hwvideo": True,
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
@@ -62,7 +65,7 @@ DEFAULTS = {
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
-POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.")
+POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.", "perf.", "chrome.")
 
 
 def run(cmd, timeout=8):

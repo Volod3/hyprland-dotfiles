@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 
@@ -340,6 +341,10 @@ PanelWindow {
         const h = []
         for (let j = 0; j < maxHearts; j++) h.push({ alive: false })
         hearts = h
+        // був схований до перезапуску. Відкладено: якщо сховати ще під час створення вікна, сигнал visibleChanged
+        // не надходить і таймер фізики (60 разів/с) лишається запущеним — схований пет їв ~5% процесора
+        if (String(hiddenFlag.text() || "").trim() === "1") Qt.callLater(() => { win.visible = false; win.hiddenReady = true })
+        else hiddenReady = true
     }
 
     onVisibleChanged: {
@@ -347,6 +352,16 @@ PanelWindow {
             lastTick = Date.now()
             settled = false
         }
+        // запам'ятати «сховано», щоб пет не вискакував після гри / перезапуску / перезавантаження
+        if (hiddenReady)
+            Quickshell.execDetached(["sh", "-c", win.visible ? 'rm -f "$1"' : 'echo 1 > "$1"', "sh", hiddenFlag.path])
+    }
+    property bool hiddenReady: false
+    FileView {
+        id: hiddenFlag
+        path: Quickshell.env("HOME") + "/.cache/pet-hidden"
+        blockLoading: true
+        printErrors: false
     }
 
     // ───────────────────────── інтервали таймерів ─────────────────────────
@@ -394,6 +409,7 @@ PanelWindow {
     }
 
     function restartShell() {
+        hiddenReady = false          // перезапуск — не «сховати»
         Quickshell.execDetached([
             "sh", "-c",
             "sleep 0.15; exec qs -p \"$1\"", "sh",
@@ -451,6 +467,7 @@ PanelWindow {
     function finishShatter() {
         clearParticles()
         if (fullRestartAfterShatter) {
+            hiddenReady = false          // одразу перезапуск — після нього пет має з'явитись
             visible = false
             restartShell()
         } else {

@@ -72,7 +72,26 @@ ShellRoot {
             { type: "toggle", key: "eco.hide_pet", label: "Ховати пета", hint: "і вивантажувати модель Ollama з пам'яті" },
             { needs: "hw.turbo", type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
             { needs: "hw.kbdlight", type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
+            { type: "toggle", key: "eco.ambilight", label: "Вимикати Ambilight", hint: "hyperiond і захоплення екрана 30 разів/с; після «Економії» підсвітка повертається" },
             { needs: "hw.backlight", type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
+        ]},
+        { title: "Батарея без втрати краси", icon: "\uf1e6", items: [
+            { type: "choice", key: "perf.border_anim", label: "Рамка вікон, що переливається",
+              hint: "поки крутиться, екран перемальовується 144 рази/с без зупинки (~10% процесора). Зупинена — ті самі кольори, просто нерухомо",
+              options: [ { v: "always", t: "Завжди" }, { v: "ac", t: "Лише на зарядці" }, { v: "off", t: "Нерухома" } ] },
+            { type: "toggle", key: "perf.wall_pause", label: "Пауза шпалер під вікнами",
+              hint: "паралакс, хвилька й самоплив замирають, поки шпалери закриті вікнами — непомітно, але не жере" },
+            { needs: "hw.highhz", type: "toggle", key: "perf.battery_hz60", label: "60 Гц від батареї", hint: "і в «Балансі»; на зарядці — знову максимум" },
+            { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Зупиняти Ambilight і в «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },
+            { type: "note", label: "Відеокарта NVIDIA", hint: "щоб вона засинала, коли не потрібна (найбільша економія), один раз виконай у терміналі: sudo ~/.config/wallpapers_QS/tools/nvidia-sleep-setup і перезавантаж" }
+        ]},
+        { title: "Google Chrome", icon: "\uf268", items: [
+            { type: "choice", key: "chrome.mode", label: "Режим вікон",
+              hint: "Wayland — рідний: менше жере, без «скляних» рамок навколо меню. X11 — запасний варіант. Діє після перезапуску Chrome",
+              options: [ { v: "wayland", t: "Wayland" }, { v: "x11", t: "X11 (XWayland)" } ] },
+            { type: "toggle", key: "chrome.hwvideo", label: "Апаратне відео", hint: "YouTube декодує відеочіп Intel, а не процесор (AV1 вимикається — Intel UHD його не вміє)" },
+            { type: "button", label: "Щось невидиме не пропускає кліки?", hint: "наведи мишу на ту ділянку й натисни Win+Ctrl+X — покаже, що там, і прибере",
+              text: "Перевірити зараз", cmd: "~/.config/wallpapers_QS/tools/whatsthere" }
         ]},
         { needs: "hw.dgpu", title: "Відеокарта", icon: "\uf26c", items: [
             { type: "note", label: "Робочий стіл (Hyprland, панелі, шпалери)", hintKey: "hint.gpu_desktop" },

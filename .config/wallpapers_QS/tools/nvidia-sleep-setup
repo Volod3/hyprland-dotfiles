@@ -1,0 +1,41 @@
+#!/bin/bash
+# Дозволяє дискретній GTX 1650 повністю засинати (RTD3), коли нею ніхто не рахує.
+# До цього: «Runtime D3 status: Disabled by default» і power/control=on — карта не спала НІКОЛИ
+# і постійно тягнула кілька ват (головна причина швидкого розряду батареї).
+#
+# Запуск:  sudo ~/.config/wallpapers_QS/tools/nvidia-sleep-setup        (потім перезавантаження)
+# Відкат:  sudo ~/.config/wallpapers_QS/tools/nvidia-sleep-setup undo   (потім перезавантаження)
+set -e
+[ "$(id -u)" = 0 ] || { echo "потрібен sudo"; exit 1; }
+
+MOD=/etc/modprobe.d/nvidia-runtime-pm.conf
+UDEV=/etc/udev/rules.d/80-nvidia-runtime-pm.rules
+
+if [ "$1" = "undo" ]; then
+    rm -f "$MOD" "$UDEV"
+else
+    cat > "$MOD" <<'EOF'
+# GTX 1650 (Turing): «авто» (3) на цьому поколінні = вимкнено. 2 = засинати, коли простоює,
+# навіть якщо програми тримають відкритим /dev/nvidia*.
+options nvidia NVreg_DynamicPowerManagement=0x02
+EOF
+    cat > "$UDEV" <<'EOF'
+# Автоматичне засинання відеокарти NVIDIA та її HDMI-звуку
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x040300", TEST=="power/control", ATTR{power/control}="auto"
+ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000", TEST=="power/control", ATTR{power/control}="on"
+ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030200", TEST=="power/control", ATTR{power/control}="on"
+EOF
+    # одразу, без перезавантаження (повністю — після перезавантаження)
+    for d in /sys/bus/pci/devices/0000:01:00.*; do
+        [ "$(cat $d/vendor)" = 0x10de ] && echo auto > $d/power/control
+    done
+fi
+
+# nvidia.ko не входить в initramfs (вантажиться з диска й читає /etc/modprobe.d сам) — UKI перезбирати не треба.
+# Якщо колись додаси nvidia в MODULES mkinitcpio.conf — тоді виконай mkinitcpio -P.
+echo
+echo "Готово. Перезавантаж ноутбук. Перевірка після входу:"
+echo "  cat /proc/driver/nvidia/gpus/*/power | head -1      → Runtime D3 status: Enabled (fine-grained)"
+echo "  cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status   → suspended"

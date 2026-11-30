@@ -152,6 +152,9 @@ hl.config({
             vibrancy  = 0.18,
             noise     = 0.012,
             popups    = true,
+            -- спливні меню розмиваються лише там, де вони справді непрозорі (не їхня тінь):
+            -- інакше навколо меню Chrome / Electron видно «скляну» рамку
+            popups_ignorealpha = 0.5,
         },
 
         --blur = {
@@ -372,6 +375,7 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallp
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_clipboard/shell.qml ipc call clipboard toggle"))   -- буфер обміну, як Meta+V у KDE
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))   -- плаваюче вікно (раніше було на Win+V)
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + CTRL + X", hl.dsp.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/whatsthere"))   -- що за невидима штука під курсором не пропускає кліки — показати й прибрати
 hl.bind(mainMod .. " + ALT + P", hl.dsp.window.pseudo())   -- «псевдоплитка» (вікно свого розміру по центру); було Win+P — легко натиснути випадково
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "0"}))
@@ -540,6 +544,29 @@ hl.window_rule({
     name  = "game-launcher-windows",
     match = { title = "(?i).*(launcher|setup|install|updater|config|settings|налаштування|crash).*" },
     fullscreen = false,
+})
+
+-- ===== Google Chrome / Chromium / Electron =====
+-- Свої меню, підказки й «бульбашки» Chrome малює з власною прозорою тінню. Блюр / тінь / анімація Hyprland
+-- поверх них давали «скляну» рамку навколо меню, а анімація появи — напівпрозорі вікна, крізь які «клацається».
+hl.window_rule({
+    name  = "chrome-no-blur",
+    match = { class = "^([Gg]oogle-chrome.*|[Cc]hromium.*)$" },
+    no_blur = true,
+})
+hl.window_rule({
+    name  = "chrome-popups-clean",
+    match = { class = "^([Gg]oogle-chrome.*|[Cc]hromium.*)$", float = true },
+    no_shadow   = true,
+    no_anim     = true,
+})
+hl.window_rule({
+    name  = "chrome-untitled-clean",       -- меню / підказки під XWayland (заголовка немає)
+    match = { class = "^([Gg]oogle-chrome.*|[Cc]hromium.*)$", title = "^$" },
+    no_shadow   = true,
+    no_anim     = true,
+    border_size = 0,
+    rounding    = 0,
 })
 
 -- Hyprland-run windowrule

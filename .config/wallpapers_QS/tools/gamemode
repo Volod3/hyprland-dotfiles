@@ -118,9 +118,21 @@ def drop_ollama_cache():
     return freed
 
 
-def on(manual=False):
+def register_games(pids):
+    """Feral GameMode: nice -10 для гри, найвищий пріоритет диска, governor performance, без split-lock гальм."""
+    for pid in pids or []:
+        sh(["busctl", "--user", "call", "com.feralinteractive.GameMode", "/com/feralinteractive/GameMode",
+            "com.feralinteractive.GameMode", "RegisterGame", "i", str(pid)])
+
+
+def ambilight_active():
+    return sh(["systemctl", "--user", "is-active", "ambilight.service"]).strip() == "active"
+
+
+def on(manual=False, pids=None):
     st = load()
     if st.get("active"):
+        register_games(pids)
         if manual:
             st["manual"] = True
             save(st)
@@ -130,8 +142,10 @@ def on(manual=False):
           "pet": bool(pgrep(PET)), "parallax": bool(pgrep(PARALLAX)),
           "profile": sh(["powerprofilesctl", "get"]).strip(),
           "dnd": sh(["swaync-client", "-D"]).strip() == "true",
-          "idle": bool(sh(["pgrep", "-x", "hypridle"]).strip())}
+          "idle": bool(sh(["pgrep", "-x", "hypridle"]).strip()),
+          }
     save(st)
+    register_games(pids)
     for o in HYPR_OPTS:
         hypr_set(o, o == "misc:vfr")        # vfr лишаємо увімкненим (менше зайвих кадрів робочого столу)
     sh(["powerprofilesctl", "set", "performance"])
@@ -183,6 +197,9 @@ def off():
         spawn(["qs", "-p", PET])
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])     # щоб хвилька відновилась одразу, а не через 20 с
     save({"active": False})
+    # animations:enabled повернув і крутіння рамки — powerd знову застосує політику (від батареї — нерухома),
+    # 60 Гц від батареї та Ambilight від батареї
+    spawn([os.path.join(QS, "tools/powerd"), "apply"])
     sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_osd/shell.qml"), "ipc", "call", "osd", "event", "game",
         "Ігровий режим вимкнено", "пет, шпалери й ефекти повернулись"])
     log("OFF")
@@ -211,7 +228,7 @@ def games():
         clients = json.loads(sh(["hyprctl", "clients", "-j"]))
     except ValueError:
         return None
-    return [c.get("class") for c in clients if is_game(c)]
+    return [c for c in clients if is_game(c)]
 
 
 _seen = {"since": 0.0, "gone": 0.0}
@@ -241,8 +258,8 @@ def evaluate():
         if not _seen["since"]:
             _seen["since"] = now
         if now - _seen["since"] >= ON_DELAY:
-            log("гра: %s" % g[:3])
-            on()
+            log("гра: %s" % [c.get("class") for c in g[:3]])
+            on(pids=[c.get("pid") for c in g if c.get("pid")])
             _seen["since"] = 0.0
             return False
         return True
@@ -304,7 +321,7 @@ def main():
     elif a == "dropcache":
         print(drop_ollama_cache() // (1024 * 1024), "МБ")
     elif a == "check":
-        print(games())
+        print([c.get("class") for c in (games() or [])])
     else:
         print("on" if load().get("active") else "off")
 

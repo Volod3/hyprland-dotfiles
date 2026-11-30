@@ -851,7 +851,11 @@ Scope {
         id: appsWin
 
         screen: root.pickScreen()
-        visible: root.launcherEnabled && win.visible
+        // Раніше показ залежав лише від win.visible — і вікно пошуку інколи лишалось на екрані після закриття
+        // панелі: невидиме (opacity 0), але на шарі Overlay (вище навіть за F11) і ловило всі кліки в зоні 420×640.
+        visible: root.launcherEnabled && win.visible && (root.open || appSearch.opacity > 0.01)
+        // кліки приймає лише відкрита панель; закрита / та, що зникає, — пропускає їх крізь себе
+        mask: Region { item: root.open ? appSearch : null }
         color: "transparent"
         anchors { top: true; left: !root.isRight; right: root.isRight }
         margins {

@@ -4,5 +4,5 @@
  "south": false,
  "active": false,
  "windows": true,
- "floor": true
+ "floor": false
 }

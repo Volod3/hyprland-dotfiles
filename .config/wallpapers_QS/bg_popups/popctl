@@ -494,7 +494,9 @@ def sysinfo():
     _, o, _ = run(["env", "LC_ALL=C", "top", "-b", "-n", "2", "-d", "0.4", "-o", "%CPU", "-w", "200"], timeout=4)
     blocks = o.split("\n\n")
     last = o[o.rfind("PID"):] if "PID" in o else ""
-    procs = []
+    # групуємо за програмою (усі процеси Chrome / VS Code / Telegram разом) і сортуємо за «жерінням»:
+    # процесор + пам'ять (200 МБ ≈ 1% процесора), щоб і в простої нагорі були справжні пожирачі, а не дріб'язок
+    groups = {}
     for line in last.splitlines()[1:]:
         f = line.split()
         if len(f) < 12 or f[11] in ("top", "popctl", "python3"):
@@ -502,12 +504,31 @@ def sysinfo():
         try:
             res_kb = f[5]
             mem = float(res_kb[:-1]) * (1024 if res_kb.endswith("g") else 1) if res_kb[-1] in "mg" else int(res_kb) / 1024
-            procs.append({"pid": int(f[0]), "name": " ".join(f[11:])[:24],
-                          "cpu": float(f[8].replace(",", ".")), "mem": round(mem)})
+            cpu = float(f[8].replace(",", "."))
+            pid = int(f[0])
         except (ValueError, IndexError):
             continue
-        if len(procs) >= 6:
-            break
+        name = " ".join(f[11:])[:24]
+        if name == "qs":                           # оболонки Quickshell — окремо: «qs · bg_pet»
+            m = re.search(r"wallpapers_QS/([^/]+)/|quickshell-([^/]+)/|config/([^/]+)/shell\.qml", read(f"/proc/{f[0]}/cmdline", "").replace("\0", " "))
+            if m:
+                name = "qs · " + next(x for x in m.groups() if x).replace("bg_", "")
+        pss = read(f"/proc/{f[0]}/smaps_rollup", "")   # реальна частка пам'яті (спільні бібліотеки не рахуються двічі)
+        mp = re.search(r"^Pss:\s+(\d+)", pss, re.M)
+        if mp:
+            mem = int(mp.group(1)) / 1024
+        g = groups.setdefault(name, {"pid": pid, "pids": [], "name": name, "cpu": 0.0, "mem": 0.0, "top": -1.0})
+        g["pids"].append(pid)
+        g["cpu"] += cpu
+        g["mem"] += mem
+        if mem > g["top"]:                         # головний процес програми — найбільший за пам'яттю
+            g["top"], g["pid"] = mem, pid
+    procs = sorted(groups.values(), key=lambda g: g["cpu"] + g["mem"] / 200, reverse=True)[:7]
+    for g in procs:
+        g["mem"] = round(g["mem"])
+        g["cpu"] = round(g["cpu"], 1)
+        g["count"] = len(g["pids"])
+        del g["top"]
     res["procs"] = procs
     out(res)
 

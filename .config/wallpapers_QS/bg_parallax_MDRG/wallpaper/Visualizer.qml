@@ -55,7 +55,7 @@ Item {
     // ===== CAVA =====
     readonly property int framerate: opt("cava", "framerate", 60)
     readonly property int noiseReduction: opt("cava", "noiseReduction", 77)
-    readonly property string inputMethod: opt("cava", "input", "pipewire")
+    readonly property string inputMethod: opt("cava", "input", "pulse")   // pipewire-вхід: з RTKit потік cava стає realtime і ядро її вбиває
     readonly property string inputSource: opt("cava", "source", "auto")
 
     function mix(a, b, t) {
@@ -102,9 +102,16 @@ Item {
 
     // Конфіг пишеться атомарно (тимчасовий файл + mv) у $XDG_RUNTIME_DIR: на кількох екранах
     // кілька cava більше не перезаписують один /tmp-файл одночасно.
+    // шпалери не видно — cava не слухає звук і смуги не перемальовуються
+    readonly property bool paused: parallax.paused === true
+    onPausedChanged: {
+        if (paused) { restartTimer.stop(); cava.running = false; }
+        else cava.running = true;
+    }
+
     Process {
         id: cava
-        running: true
+        running: !root.parallax.paused
         command: ["sh", "-c",
             'dir="${XDG_RUNTIME_DIR:-/tmp}"; f="$dir/cava_qs.conf"; ' +
             't=$(mktemp "$f.XXXXXX") || exit 1; printf "%s" "$1" > "$t" && mv -f "$t" "$f" || exit 1; ' +
@@ -122,7 +129,7 @@ Item {
         }
 
         // cava впала (PipeWire ще не готовий після входу тощо) — пробуємо знову; раніше лишалась мертвою
-        onRunningChanged: if (!running) {
+        onRunningChanged: if (!running && !root.paused) {
             restartTimer.interval = root.restartNow ? 300 : 3000;
             root.restartNow = false;
             restartTimer.restart();
@@ -131,7 +138,7 @@ Item {
     property bool restartNow: false
     Timer {
         id: restartTimer
-        onTriggered: cava.running = true
+        onTriggered: if (!root.paused) cava.running = true
     }
     // змінились налаштування (кількість смуг тощо) — перезапустити cava з новим конфігом
     onCavaConfChanged: if (cava.running) { restartNow = true; cava.running = false; }
