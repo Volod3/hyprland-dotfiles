@@ -254,7 +254,9 @@ def gpu_apply():
     # HDMI / USB-C під'єднані до NVIDIA: для зовнішнього монітора Hyprland має відкрити і її.
     if os.path.exists("/dev/dri/igpu"):
         aq = "/dev/dri/igpu:/dev/dri/dgpu" if cfg("gpu.external") else "/dev/dri/igpu"
-        lua.append('hl.env("AQ_DRM_DEVICES", "%s")' % aq)
+        # лише якщо посилання udev справді є під час старту Hyprland — інакше лишаємо як за замовчуванням
+        # (неправильний AQ_DRM_DEVICES = Hyprland не запуститься)
+        lua.append('do local f = io.open("/dev/dri/igpu", "r"); if f then f:close(); hl.env("AQ_DRM_DEVICES", "%s") end end' % aq)
         shl.append("export %s='%s'" % (k, v) if v else "unset %s" % k)
     if read(GPU_LUA) != "\n".join(lua):
         write(GPU_LUA, "\n".join(lua) + "\n")
@@ -405,7 +407,8 @@ def eco_on():
     jsave(ECO, st)
     perf_apply()
     ambilight_apply()
-    osd_event("eco", "Економія", "60 Гц · без ефектів · без турбобусту")
+    if not BOOTING:                     # при старті служби (вхід у сеанс, перезапуск) — без спливаючого повідомлення
+        osd_event("eco", "Економія", "60 Гц · без ефектів · без турбобусту")
     log("ECO ON")
 
 
@@ -594,6 +597,7 @@ def profile_monitor():
             p = subprocess.Popen(["gdbus", "monitor", "--system", "--dest", "org.freedesktop.UPower.PowerProfiles",
                                   "--object-path", "/org/freedesktop/UPower/PowerProfiles"],
                                  stdout=subprocess.PIPE, text=True)
+            CHILDREN.append(p)
             for line in p.stdout:
                 if "ActiveProfile" in line:
                     m = re.search(r"'ActiveProfile': <'([\w-]+)'>", line)
@@ -607,13 +611,31 @@ def profile_monitor():
         time.sleep(3)
 
 
+CHILDREN = []
+
+
+def session_gone():
+    """Сеанс Hyprland, для якого нас запустили, завершився — вийти (раніше старий powerd жив далі й засипав лог)."""
+    log("сеанс Hyprland завершився — виходжу")
+    for c in CHILDREN:
+        try:
+            c.kill()
+        except OSError:
+            pass
+    os._exit(0)
+
+
 def hypr_monitor():
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
     rt = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    fails = 0
     while True:
+        if sig and not os.path.exists(f"{rt}/hypr/{sig}"):
+            session_gone()
         try:
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             s.connect(f"{rt}/hypr/{sig}/.socket2.sock")
+            fails = 0
             buf = b""
             while True:
                 data = s.recv(4096)
@@ -632,6 +654,9 @@ def hypr_monitor():
                         hz_apply(bs)
                         jsave(BATT, bs)
         except OSError as e:
+            fails += 1
+            if fails >= 5:                       # Hyprland упав / вийшли з сеансу (тека лишається, сокет мертвий)
+                session_gone()
             log(f"hypr_monitor: {e}")
         time.sleep(3)
 
@@ -686,10 +711,22 @@ def boot_late(stale):
             eco_enforce()
 
 
+BOOTING = False
+
+
 def watch():
+    global BOOTING
+    # лише одна копія: друга (повторний автозапуск, ручний перезапуск) одразу виходить
+    guard = open(os.path.join(HOME, ".cache/.powerd.watch.lock"), "w")
+    try:
+        fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
+    BOOTING = True
     log("старт")
     stale = boot_reset()
     apply_all()
+    BOOTING = False
     threading.Thread(target=boot_late, args=(stale,), daemon=True).start()
     threading.Thread(target=profile_monitor, daemon=True).start()
     threading.Thread(target=hypr_monitor, daemon=True).start()

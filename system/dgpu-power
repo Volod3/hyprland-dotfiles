@@ -8,8 +8,23 @@ set -u
 PORT=/sys/bus/pci/devices/0000:00:01.0
 devs() { for d in /sys/bus/pci/devices/0000:01:00.*; do [ -e "$d" ] && [ "$(cat $d/vendor)" = 0x10de ] && echo "$d"; done; }
 
+# Xorg (екран входу SDDM) падає, коли відеокарта зникає/з'являється на шині, а з ним SDDM завершує сеанс.
+# Поки працює будь-який Xorg — нічого не чіпаємо.
+# Безпечний лише Xorg, запущений уже з /etc/X11/xorg.conf.d/20-igpu-only.conf (AutoAddGPU off: не відкриває
+# NVIDIA і ігнорує появу/зникнення відеокарт).
+XCONF=/etc/X11/xorg.conf.d/20-igpu-only.conf
+xorg_guard() {
+    for pid in $(pgrep -x Xorg); do
+        start=$(( $(date +%s) - $(ps -o etimes= -p "$pid") ))
+        if [ ! -f "$XCONF" ] || [ "$start" -le "$(stat -c %Y "$XCONF")" ]; then
+            echo "busy:Xorg (перезавантаж ноутбук один раз)"; exit 3
+        fi
+    done
+}
+
 case "${1:-status}" in
 off)
+    xorg_guard
     [ -z "$(devs)" ] && { echo "off"; exit 0; }
     # хтось тримає карту (Hyprland, гра, програма з NVIDIA) — не чіпати, інакше вона впаде
     busy=""
@@ -26,6 +41,7 @@ off)
     ;;
 on)
     [ -n "$(devs)" ] && { echo "on"; exit 0; }
+    xorg_guard
     echo on > "$PORT/power/control" 2>/dev/null
     echo 1 > /sys/bus/pci/rescan
     sleep 1
