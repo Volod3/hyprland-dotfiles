@@ -41,7 +41,8 @@ Item {
         }
     }
     Timer { id: deb; interval: 120; onTriggered: ws.refresh() }
-    Timer { interval: 2000; repeat: true; running: ws.active; triggeredOnStart: true; onTriggered: ws.refresh() }
+    // події Hyprland оновлюють шапки одразу; цей таймер — лише страховка (раніше кожні 2 с = два hyprctl)
+    Timer { interval: 10000; repeat: true; running: ws.active; triggeredOnStart: true; onTriggered: ws.refresh() }
 
     Repeater {
         model: ws.active ? ws.wins : []

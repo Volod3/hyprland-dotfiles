@@ -66,5 +66,5 @@ Item {
     }
     // невелика затримка: під час анімації відкриття/закриття вікна шпалери ще видно
     Timer { id: deb; interval: 250; onTriggered: cov.refresh() }
-    Timer { interval: 5000; repeat: true; running: true; triggeredOnStart: true; onTriggered: cov.refresh() }
+    Timer { interval: 10000; repeat: true; running: true; triggeredOnStart: true; onTriggered: cov.refresh() }
 }

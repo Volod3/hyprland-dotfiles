@@ -65,7 +65,8 @@ Item {
     Item {
         id: driftH
         property real h: 0
-        NumberAnimation on h { running: root.visible && root.drift; from: 0; to: 46; duration: 240000; easing.type: Easing.OutQuad }
+        // під вікнами — на паузу (раніше 4 хв після кожного запуску шпалер екран перемальовувався 144 рази/с)
+        NumberAnimation on h { running: root.visible && root.drift; paused: running && root.paused; from: 0; to: 46; duration: 240000; easing.type: Easing.OutQuad }
     }
     // намальовано ОДИН раз (повна висота); «наростання» — просто виїзд знизу (GPU, без перемальовування)
     Item {
