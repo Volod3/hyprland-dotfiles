@@ -626,6 +626,13 @@ def apply_all():
         jsave(BATT, bs)
         gpu_apply()
         dgpu_external_apply()
+        # вимкнули «Повністю вимикати NVIDIA» (або потрібен зовнішній монітор), а карта зараз вимкнена — повернути
+        if (not cfg("eco.dgpu_off") or cfg("gpu.external")) and dgpu("status") == "off":
+            r = dgpu("on")
+            log("NVIDIA увімкнено (налаштування)" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
+            est = jload(ECO)
+            if est.pop("dgpu", None):
+                jsave(ECO, est)
         chrome_apply()
         if jload(ECO).get("active"):
             eco_reapply_hypr()
