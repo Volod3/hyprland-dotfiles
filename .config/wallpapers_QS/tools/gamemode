@@ -143,9 +143,13 @@ def on(manual=False, pids=None):
           "profile": sh(["powerprofilesctl", "get"]).strip(),
           "dnd": sh(["swaync-client", "-D"]).strip() == "true",
           "idle": bool(sh(["pgrep", "-x", "hypridle"]).strip()),
+          "hermes": sh(["systemctl", "--user", "is-active", "hermes-gateway.service"]).strip() == "active",
           }
     save(st)
     register_games(pids)
+    # бот hermes у грі не потрібен (~270 МБ і фонові запити) — повернеться після гри
+    if st["hermes"]:
+        sh(["systemctl", "--user", "stop", "--no-block", "hermes-gateway.service"])
     for o in HYPR_OPTS:
         hypr_set(o, o == "misc:vfr")        # vfr лишаємо увімкненим (менше зайвих кадрів робочого столу)
     sh(["powerprofilesctl", "set", "performance"])
@@ -197,6 +201,8 @@ def off():
         spawn(["qs", "-p", PET])
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])     # щоб хвилька відновилась одразу, а не через 20 с
     save({"active": False})
+    if st.get("hermes"):
+        sh(["systemctl", "--user", "start", "--no-block", "hermes-gateway.service"])
     # animations:enabled повернув і крутіння рамки — powerd знову застосує політику (від батареї — нерухома),
     # 60 Гц від батареї та Ambilight від батареї
     spawn([os.path.join(QS, "tools/powerd"), "apply"])
