@@ -26,7 +26,7 @@
   "power.on_ac": "performance",
   "cursor.theme": "Minimal",
   "cursor.size": 24,
-  "lid.ac": "screen",
+  "lid.ac": "lock",
   "sound.volume": 70,
   "audio.autoswitch_out": true,
   "eco.brightness": 10,
@@ -35,7 +35,7 @@
   "idle.ac_suspend": true,
   "perf.snow_behind": "battery",
   "eco.dgpu_off": true,
-  "lid.battery": "screen",
+  "lid.battery": "lock",
   "remote.autologin": false,
   "remote.autologin_lock": true,
   "time.clock": "hm"
