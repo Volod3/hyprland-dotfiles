@@ -521,10 +521,12 @@ ShellRoot {
                         anchors.rightMargin: 10
                         anchors.top: logo.bottom
                         anchors.topMargin: 24
-                        spacing: 4
-                        // висота пункту підлаштовується, щоб останній не налазив на плашку теми внизу
+                        // висота пункту й проміжки підлаштовуються, щоб останній не налазив на плашку теми внизу
+                        // (пунктів стало 17 — мінімум 28 px уже не вміщався)
                         readonly property int count: navRep.count
-                        readonly property real itemH: Math.max(28, Math.min(40, (sideFoot.y - nav.y - 12 - spacing * (count - 1)) / Math.max(1, count)))
+                        readonly property real room: sideFoot.y - nav.y - 12
+                        spacing: room / Math.max(1, count) < 30 ? 2 : 4
+                        readonly property real itemH: Math.max(22, Math.min(40, (room - spacing * (count - 1)) / Math.max(1, count)))
 
                         Repeater {
                             id: navRep
