@@ -1502,14 +1502,26 @@ ShellRoot {
             }
 
             SectionTitle { text: "ПРОЦЕСИ" }
-            Column {
+            Item {        // список + смуга прокрутки разом: видно 8 рядків, решта гортається
+                readonly property int rows: (root.sys.procs || []).length
+                width: parent.width
+                height: Math.min(rows, 8) * 30
+              Flickable {
+                id: procFlick
+                width: parent.width - 14           // місце для смуги прокрутки — вона не налазить на рядки
+                height: parent.height
+                contentHeight: procCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+              Column {
+                id: procCol
                 width: parent.width
                 spacing: 2
                 Repeater {
                     model: root.sys.procs || []
                     Rectangle {
                         required property var modelData
-                        width: parent.width; height: 28; radius: 8
+                        width: procCol.width; height: 28; radius: 8
                         color: pma.containsMouse ? root.cCardHover : "transparent"
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true }
                         Label { x: 8; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: 12 }
@@ -1523,6 +1535,9 @@ ShellRoot {
                         }
                     }
                 }
+              }
+              }
+                ScrollPad { flick: procFlick; color: root.cText; accent: root.cAccent }
             }
 
             Row {
