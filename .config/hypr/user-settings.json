@@ -36,7 +36,7 @@
   "perf.snow_behind": "battery",
   "eco.dgpu_off": true,
   "lid.battery": "screen",
-  "remote.autologin": true,
+  "remote.autologin": false,
   "remote.autologin_lock": true,
   "time.clock": "hm"
 }
