@@ -365,7 +365,9 @@ def dgpu_want_off():
     """Чи має NVIDIA зараз бути вимкнена (повністю, з шини PCI)."""
     if cfg("gpu.external") or game_active():
         return False
-    if jload(ECO).get("active"):
+    # профіль теж: на старті powerd стан «економії» скинуто, а профіль уже power-saver —
+    # інакше NVIDIA вмикалась і через секунду вимикалась знову
+    if jload(ECO).get("active") or profile() == "power-saver":
         return bool(cfg("eco.dgpu_off"))
     return bool(cfg("perf.dgpu_battery")) and not on_ac()
 
@@ -661,7 +663,9 @@ def battery_alerts(bs, ac):
     bs["full_notified"] = False
     last = bs.get("alert", 100)                 # найнижчий рівень, про який уже повідомили
     for lvl, urg, icon, title, body in (
-            (3, "critical", "battery-empty", "Заряд %d%% — переводжу в сон", "щоб не втратити роботу. Підключи зарядку"),
+            (3, "critical", "battery-empty", "Заряд %d%% — переводжу в сон", "щоб не втратити роботу. Підключи зарядку")
+             if cfg("power.critical_action") != "poweroff" else
+            (3, "critical", "battery-empty", "Заряд %d%% — вимикаю ноутбук", "через 30 с. Підключи зарядку, щоб скасувати"),
             (5, "critical", "battery-caution", "Заряд %d%% — ноутбук скоро вимкнеться", "підключи зарядку зараз"),
             (10, "critical", "battery-caution", "Критично низький заряд: %d%%", "підключи зарядку"),
             (20, "normal", "battery-low", "Низький заряд: %d%%", "варто підключити зарядку")):
@@ -669,12 +673,40 @@ def battery_alerts(bs, ac):
             bs["alert"] = lvl
             notify(urg, icon, title % cap, body)
             osd_event("error" if lvl <= 10 else "battery", title % cap, body)
-            if lvl == 3 and cfg("power.critical_action") == "suspend" and not game_active():
-                log("критичний заряд %d%% — сон" % cap)
-                time.sleep(8)                     # дати побачити повідомлення
-                if not on_ac():
-                    sh(["systemctl", "suspend"])
+            if lvl == 3 and cfg("power.critical_action") in ("suspend", "poweroff") and not game_active():
+                critical_action(cap)
             break
+
+
+def critical_action(cap):
+    """3%: сон або вимкнення. На цьому ASUS сигнал «батарея критична» будить ноутбук зі сну за секунди —
+    і він розряджався далі, нижче мінімальної напруги (індикатор на 0%, ноутбук «тримається»).
+    Тож якщо сон не втримався — штатно вимикаємо, поки батарея не вимкнула все сама."""
+    def poweroff_soon(why):
+        log("критичний заряд %d%% — %s, вимикаю через 30 с" % (capacity(), why))
+        notify("critical", "battery-empty", "Вимикаю ноутбук через 30 с", "батарея на нулі. Підключи зарядку, щоб скасувати")
+        osd_event("error", "Вимкнення через 30 с", "підключи зарядку, щоб скасувати")
+        for _ in range(30):
+            time.sleep(1)
+            if on_ac():
+                log("зарядку підключено — вимкнення скасовано")
+                notify("normal", "battery-caution", "Вимкнення скасовано", "зарядка підключена")
+                return
+        sh(["systemctl", "poweroff"])
+
+    if cfg("power.critical_action") == "poweroff":
+        poweroff_soon("так у налаштуваннях")
+        return
+    log("критичний заряд %d%% — сон" % cap)
+    time.sleep(8)                     # дати побачити повідомлення
+    if on_ac():
+        return
+    slept0 = time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+    sh(["systemctl", "suspend"], timeout=600)     # повертається після пробудження
+    time.sleep(5)
+    slept = (time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()) - slept0
+    if not on_ac() and slept < 60:
+        poweroff_soon("сон не тримається (прокинувся за %d с)" % slept)
 
 
 def apply_all():
