@@ -222,7 +222,7 @@ Repeater {
                 smooth: w.opt("smooth", true)
                 playing: w.opt("playing", true)
                 asynchronous: true
-                cache: true
+                cache: false        // GIF: інакше всі кадри розпаковані в ОЗП (сотні МБ)
             }
 
             // відео: в окремому файлі, щоб відсутній QtMultimedia не ламав решту конфігу
