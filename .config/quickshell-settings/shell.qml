@@ -14,7 +14,7 @@ ShellRoot {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth", "Дата й час"]
+                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ"]
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
         "живі зміни через hyprctl eval + перевірка getoption",
@@ -31,7 +31,8 @@ ShellRoot {
         "куди йде звук, мікрофон, автоперемикання на навушники",
         "дротове з'єднання, Wi-Fi, збережені мережі",
         "пристрої, автопідключення, видимість для телефона",
-        "синхронізація з інтернетом, часовий пояс, годинник на панелі"
+        "синхронізація з інтернетом, часовий пояс, годинник на панелі",
+        "Tailscale, автовхід, керування з телефона"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -272,15 +273,6 @@ ShellRoot {
             { needs: "hw.wifi", type: "toggle", key: "net.wifi", label: "Wi-Fi", hint: "бездротові мережі — у вікні мережі на панелі" },
             { type: "note", label: "Адаптер", hintKey: "net.wifi_note" }
         ]},
-        { title: "Віддалений доступ", icon: "\uf108", items: [
-            { type: "note", label: "Як це працює", hint: "усе — лише через Tailscale: з інтернету чи чужої Wi-Fi ПК не видно, тільки з твоїх пристроїв" },
-            { type: "toggle", key: "remote.tailscale", label: "Tailscale під час запуску", hint: "без нього після перезавантаження доступу здалеку не буде. Вимкнення діє з наступного запуску — поточне з'єднання не рветься" },
-            { type: "toggle", key: "remote.autologin", label: "Автовхід після увімкнення", hint: "ПК сам входить у сеанс — тоді керування екраном (VNC) працює і після перезавантаження, без фізичного входу" },
-            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем через VNC" },
-            { type: "toggle", key: "remote.vnc", label: "Керування екраном (VNC)", hint: "на телефоні: AVNC / RealVNC Viewer → voltimeter-pc:5900" },
-            { type: "toggle", key: "remote.ssh", label: "SSH через Tailscale", hint: "термінал з телефона (Termius) → voltimeter@voltimeter-pc. Працює, навіть якщо графіка не запустилась" },
-            { type: "toggle", key: "remote.claude_phone", label: "Claude з телефона", hint: "застосунок Claude → Code → «ПК вдома». Стартує разом із системою, ще до входу" }
-        ]},
         { title: "Ще", icon: "\uf1de", items: [
             { type: "button", label: "Вікно мережі", hint: "підключитися до Wi-Fi, швидкість, IP, копіювати адресу", text: "Відкрити",
               cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open net" },
@@ -302,6 +294,23 @@ ShellRoot {
             { type: "button", label: "Додати пристрій", hint: "пошук поруч і спарювання — у вікні Bluetooth на панелі", text: "Відкрити",
               cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open bt" },
             { type: "button", label: "Надіслати файл на телефон", text: "Відкрити", cmd: "blueman-sendto || bluedevil-sendfile" }
+        ]}
+    ]
+    readonly property var remoteSchema: [
+        { title: "Tailscale", icon: "\uf0ac", items: [
+            { type: "note", label: "Зараз", hintKey: "remote.ts_status" },
+            { type: "toggle", key: "remote.ts_now", label: "Tailscale зараз", hint: "вимкни, коли не потрібен: без з'єднання він не навантажує мережу й батарею. Увага: якщо зараз керуєш з телефона — зв'язок обірветься. Те саме — плитка в бічній панелі" },
+            { type: "toggle", key: "remote.tailscale", label: "Запускати разом із системою", hint: "без нього після перезавантаження доступу здалеку не буде" }
+        ]},
+        { title: "Після увімкнення ПК", icon: "\uf011", items: [
+            { type: "toggle", key: "remote.autologin", label: "Автоматичний вхід", hint: "без екрана входу SDDM: ПК сам входить у сеанс — і керування з телефона (VNC) працює одразу після перезавантаження" },
+            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" }
+        ]},
+        { title: "Керування з телефона", icon: "\uf10b", items: [
+            { type: "note", label: "Як це працює", hint: "усе — лише через Tailscale: з інтернету чи чужої Wi-Fi ПК не видно, тільки з твоїх пристроїв" },
+            { type: "toggle", key: "remote.vnc", label: "Керування екраном (VNC)", hint: "на телефоні: AVNC / RealVNC Viewer → voltimeter-pc:5900" },
+            { type: "toggle", key: "remote.ssh", label: "SSH через Tailscale", hint: "термінал з телефона (Termius) → voltimeter@voltimeter-pc. Працює, навіть якщо графіка не запустилась" },
+            { type: "toggle", key: "remote.claude_phone", label: "Claude з телефона", hint: "застосунок Claude → Code → «ПК вдома». Стартує разом із системою, ще до входу" }
         ]}
     ]
     readonly property var timeSchema: [
@@ -535,6 +544,7 @@ ShellRoot {
                                 { "p": 2, "icon": "\uf11b", "label": "Ефекти та ігри" },
                                 { "p": 9, "icon": "\uf0f3", "label": "Сповіщення" },
                                 { "p": 0, "icon": "\uf084", "label": "Комбінації клавіш" },
+                                { "p": 16, "icon": "\uf108", "label": "Віддалений доступ" },
                                 { "p": 15, "icon": "\uf017", "label": "Дата й час" },
                                 { "p": 3, "icon": "\uf2db", "label": "Про систему" }
                             ]
@@ -764,6 +774,7 @@ ShellRoot {
                         SchemaPage { anchors.fill: parent; visible: root.page === 13; schema: root.netSchema; live: true }
                         SchemaPage { anchors.fill: parent; visible: root.page === 14; schema: root.btSchema; live: true }
                         SchemaPage { anchors.fill: parent; visible: root.page === 15; schema: root.timeSchema; live: true }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 16; schema: root.remoteSchema; live: true }
                         SystemPage {
                             anchors.fill: parent
                             visible: root.page === 3

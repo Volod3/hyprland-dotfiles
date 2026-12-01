@@ -160,7 +160,7 @@
       "icon": "󰖂",
       "align": "center",
       // клік — увімкнути / вимкнути з'єднання (вимкнений не навантажує мережу й батарею);
-      // права кнопка — Win+I → Мережа → «Віддалений доступ» (автозапуск, автовхід, VNC, SSH)
+      // права кнопка — Win+I → «Віддалений доступ» (автозапуск, автовхід, VNC, SSH)
       "stateCmd": { "sh": [
         "if [ \"$(tailscale status --json 2>/dev/null | jq -r .BackendState)\" = Running ]; then echo on; tailscale ip -4 2>/dev/null | head -1; else echo off; echo 'Вимкнено'; fi"
       ]},
@@ -168,7 +168,7 @@
         "if [ \"$(tailscale status --json 2>/dev/null | jq -r .BackendState)\" = Running ]; then tailscale down; else tailscale up; fi"
       ]},
       "rightCmd": { "sh": [
-        "~/.config/theme-switch/bin/hypr-settings start; sleep 1.5; qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 13"
+        "~/.config/theme-switch/bin/hypr-settings start; sleep 1.5; qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 16"
       ]}
     },
     "settings": {
