@@ -2,6 +2,8 @@
 # remote-desktop — керування цим ПК з телефона: VNC-сервер wayvnc ЛИШЕ на адресі Tailscale
 # (з інтернету чи домашньої Wi-Fi його не видно — тільки з твоїх пристроїв у Tailscale).
 # Автозапуск з hyprland.lua. На телефоні: Tailscale + AVNC (Android) / RealVNC Viewer → voltimeter-pc:5900
+# Win+I → Віддалений доступ → «Керування екраном (VNC)» вимкнено — не запускаємось
+grep -q '"remote.vnc": *false' "$HOME/.config/hypr/user-settings.json" 2>/dev/null && exit 0
 while :; do
     ip=$(tailscale ip -4 2>/dev/null | head -n1)
     if [ -n "$ip" ]; then

@@ -35,5 +35,7 @@
   "idle.ac_suspend": true,
   "perf.snow_behind": "never",
   "eco.dgpu_off": false,
-  "lid.battery": "screen"
+  "lid.battery": "screen",
+  "remote.autologin": true,
+  "remote.autologin_lock": true
 }

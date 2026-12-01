@@ -57,6 +57,9 @@ DEFAULTS = {
     # батарея без втрати краси (tools/powerd; perf.wall_pause читають шпалери напряму)
     "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "perf.dgpu_battery": False, "eco.ambilight": True, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True, "perf.snow_behind": "never",
     "chrome.mode": "wayland", "chrome.hwvideo": True,
+    # віддалений доступ (tools/remote-access; системне — /usr/local/bin/remote-access-root)
+    "remote.autologin": False, "remote.autologin_lock": True, "remote.tailscale": True, "remote.vnc": True,
+    "remote.ssh": True, "remote.claude_phone": True,
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
@@ -65,6 +68,7 @@ DEFAULTS = {
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
+REMOTE = os.path.join(HOME, ".config/wallpapers_QS/tools/remote-access")
 POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.", "perf.", "chrome.")
 
 
@@ -477,6 +481,11 @@ def cmd_get():
         vals["winter.mode"] = "auto"; vals["winter.snow"] = 60
     _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
     vals["touchpad.enabled"] = not tp.startswith("off")
+    _, ra = run([REMOTE, "status"])
+    try:      # автовхід / Tailscale / SSH / Claude — справжній стан системи, а не лише записане в налаштуваннях
+        vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
+    except ValueError:
+        pass
     _, dnd = run(["swaync-client", "-D"])
     vals["notify.dnd"] = dnd.strip() == "true"
     _, mons = run(["hyprctl", "monitors", "-j"])
@@ -549,6 +558,10 @@ def cmd_set(key, raw):
         save(d)
         write_lua(d)
         apply_cursor(d)
+    elif key.startswith("remote."):
+        d[key] = coerce(key, raw)
+        save(d)
+        run([REMOTE, "apply"], timeout=30)
     elif key.startswith(POWERD_KEYS):
         d[key] = coerce(key, raw)
         save(d)

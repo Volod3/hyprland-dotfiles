@@ -42,6 +42,13 @@ ShellRoot {
         root.leaving = true
         leaveTimer.start()
     }
+    // розблокувати віддалено (SSH / Claude з телефона, якщо через VNC пароль не ввести):
+    //   qs -p ~/.config/wallpapers_QS/bg_lock/shell.qml ipc call lock unlock
+    // безпеки не зменшує: хто може виконати цю команду, той і так має доступ до сеансу
+    IpcHandler {
+        target: "lock"
+        function unlock(): void { root.unlockNow() }
+    }
     Timer {
         id: leaveTimer
         interval: 420

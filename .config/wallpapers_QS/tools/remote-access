@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""remote-access — керування ПК здалеку (Win+I → «Віддалений доступ»).
+
+  remote-access status         стан у JSON (справжній, із системи)
+  remote-access apply          привести систему до налаштувань remote.* з user-settings.json
+  remote-access session-start  викликає hyprland.lua на старті: після автовходу — одразу заблокувати екран
+
+Системне (автовхід SDDM, автозапуск Tailscale, SSH) — через sudo без пароля: /usr/local/bin/remote-access-root.
+"""
+import json
+import os
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+SETTINGS = os.path.join(HOME, ".config/hypr/user-settings.json")
+ROOT = "/usr/local/bin/remote-access-root"
+TOOLS = os.path.join(HOME, ".config/wallpapers_QS/tools")
+LOG = os.path.join(HOME, ".cache/remote-access.log")
+DEFAULTS = {
+    "remote.autologin": False,          # SDDM сам входить після увімкнення ПК (щоб VNC працював після перезавантаження)
+    "remote.autologin_lock": True,      # …і одразу блокує екран (розблокувати — паролем через VNC)
+    "remote.tailscale": True,           # Tailscale стартує разом із системою
+    "remote.vnc": True,                 # керування екраном (wayvnc лише на адресі Tailscale)
+    "remote.ssh": True,                 # SSH через Tailscale
+    "remote.claude_phone": True,        # Claude Code з телефона (застосунок Claude → Code → «ПК вдома»)
+}
+
+
+def log(msg):
+    import time
+    try:
+        with open(LOG, "a") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except OSError:
+        pass
+
+
+def sh(cmd, timeout=20):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, ""
+
+
+def cfg(key):
+    try:
+        with open(SETTINGS) as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    return d.get(key, DEFAULTS[key])
+
+
+def root(*args):
+    if not os.path.exists(ROOT):
+        return "missing"
+    _, out = sh(["sudo", "-n", ROOT] + list(args))
+    return out or "error"
+
+
+def vnc_running():
+    return sh(["pgrep", "-f", "tools/remote-desktop"])[0] == 0
+
+
+def status():
+    try:
+        st = json.loads(root("status"))
+    except ValueError:
+        st = {}
+    _, cp = sh(["systemctl", "--user", "is-enabled", "claude-phone.service"])
+    return {
+        "remote.autologin": bool(st.get("autologin")),
+        "remote.autologin_lock": bool(cfg("remote.autologin_lock")),
+        "remote.tailscale": bool(st.get("tailscale", True)),
+        "remote.ssh": bool(st.get("ssh")),
+        "remote.vnc": bool(cfg("remote.vnc")),
+        "remote.claude_phone": cp == "enabled",
+        "vnc_running": vnc_running(),
+        "helper": os.path.exists(ROOT),
+    }
+
+
+def apply():
+    cur = status()
+    if not cur["helper"]:
+        log("немає " + ROOT)
+    for key, cmd in (("remote.autologin", "autologin"), ("remote.tailscale", "tailscale"), ("remote.ssh", "ssh")):
+        want = bool(cfg(key))
+        if cur["helper"] and cur[key] != want:
+            r = root(cmd, "on" if want else "off")
+            log("%s → %s (%s)" % (cmd, "on" if want else "off", r))
+    want = bool(cfg("remote.claude_phone"))
+    if cur["remote.claude_phone"] != want:
+        sh(["systemctl", "--user", "enable" if want else "disable", "--now", "claude-phone.service"])
+        log("claude-phone → " + ("on" if want else "off"))
+    want = bool(cfg("remote.vnc"))
+    if want and not vnc_running():
+        subprocess.Popen(["setsid", "-f", os.path.join(TOOLS, "remote-desktop")],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log("VNC → on")
+    elif not want and vnc_running():
+        sh(["pkill", "-f", "tools/remote-desktop"])
+        sh(["pkill", "-x", "wayvnc"])
+        log("VNC → off")
+
+
+def uptime():
+    try:
+        with open("/proc/uptime") as f:
+            return float(f.read().split()[0])
+    except (OSError, ValueError):
+        return 1e9
+
+
+def session_start():
+    """Автовхід = будь-хто з ноутбуком у руках у твоєму сеансі. Тож одразу після нього — блокування.
+    Ручний вхід (після виходу з сеансу) не блокуємо: тоді ПК працює вже довше за 5 хв."""
+    if not cfg("remote.autologin_lock"):
+        return
+    if not os.path.exists("/etc/sddm.conf.d/30-autologin.conf") or uptime() > 300:
+        return
+    log("автовхід — блокую екран")
+    subprocess.Popen(["setsid", "-f", os.path.join(TOOLS, "lock")],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if a == "apply":
+        apply()
+        print(json.dumps(status(), ensure_ascii=False))
+    elif a == "session-start":
+        session_start()
+    else:
+        print(json.dumps(status(), ensure_ascii=False))
