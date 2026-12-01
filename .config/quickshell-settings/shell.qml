@@ -49,6 +49,10 @@ ShellRoot {
             { type: "toggle", key: "misc:mouse_move_enables_dpms", label: "Будити вимкнений екран рухом миші", hint: "лише вимкнений екран; зі СНУ миша не будить (клавіатура, кришка, кнопка живлення)" },
             { type: "toggle", key: "misc:key_press_enables_dpms", label: "Будити екран клавішею" }
         ]},
+        { title: "Після увімкнення ПК", icon: "\uf011", items: [
+            { type: "toggle", key: "remote.autologin", label: "Автоматичний вхід", hint: "без екрана входу SDDM: ПК сам входить у сеанс. Пароль гаманця (KWallet, Chrome) — той, що вводиш на екрані блокування" },
+            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" }
+        ]},
         { needs: "hw.lid", title: "Коли закриваєш кришку", icon: "\uf109", items: [
             { type: "choice", key: "lid.battery", label: "Від батареї", options: [
                 { v: "suspend", t: "Сон" }, { v: "lock", t: "Блокування" }, { v: "screen", t: "Вимкнути екран" }, { v: "nothing", t: "Нічого" } ] },
@@ -299,12 +303,8 @@ ShellRoot {
     readonly property var remoteSchema: [
         { title: "Tailscale", icon: "\uf0ac", items: [
             { type: "note", label: "Зараз", hintKey: "remote.ts_status" },
-            { type: "toggle", key: "remote.ts_now", label: "Tailscale зараз", hint: "вимкни, коли не потрібен: без з'єднання він не навантажує мережу й батарею. Увага: якщо зараз керуєш з телефона — зв'язок обірветься. Те саме — плитка в бічній панелі" },
+            { type: "toggle", key: "remote.ts_now", label: "Tailscale зараз", hint: "вимкни, коли не потрібен: без з'єднання він не навантажує мережу й батарею. Увага: якщо зараз керуєш з телефона — зв'язок обірветься" },
             { type: "toggle", key: "remote.tailscale", label: "Запускати разом із системою", hint: "без нього після перезавантаження доступу здалеку не буде" }
-        ]},
-        { title: "Після увімкнення ПК", icon: "\uf011", items: [
-            { type: "toggle", key: "remote.autologin", label: "Автоматичний вхід", hint: "без екрана входу SDDM: ПК сам входить у сеанс — і керування з телефона (VNC) працює одразу після перезавантаження" },
-            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" }
         ]},
         { title: "Керування з телефона", icon: "\uf10b", items: [
             { type: "note", label: "Як це працює", hint: "усе — лише через Tailscale: з інтернету чи чужої Wi-Fi ПК не видно, тільки з твоїх пристроїв" },

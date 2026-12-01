@@ -42,6 +42,17 @@ ShellRoot {
         root.leaving = true
         leaveTimer.start()
     }
+    // Відкрити KWallet тим самим паролем: після автовходу (SDDM без пароля) гаманець закритий, і Chrome
+    // «вилогінювався». Помічник читає пароль і сам іде у фон — доробить, коли екран блокування вже закриється.
+    // Пароль іде лише через канал (stdin), на диск і в аргументи не потрапляє. Відкритий гаманець — нічого не робить.
+    Process {
+        id: walletP
+        property string secret: ""
+        command: [Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/kwallet-unlock"]
+        stdinEnabled: true
+        onStarted: { write(secret); secret = ""; stdinEnabled = false }
+    }
+
     // розблокувати віддалено (SSH / Claude з телефона, якщо через VNC пароль не ввести):
     //   qs -p ~/.config/wallpapers_QS/bg_lock/shell.qml ipc call lock unlock
     // безпеки не зменшує: хто може виконати цю команду, той і так має доступ до сеансу
@@ -62,6 +73,7 @@ ShellRoot {
         onPamMessage: { if (pam.responseRequired) pam.respond(root.pw) }
         onCompleted: (result) => {
             root.busy = false
+            if (result === PamResult.Success && !root.preview) { walletP.secret = root.pw; walletP.running = true }
             root.pw = ""
             if (result === PamResult.Success) { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "unlock"]); root.unlockNow(); return }
             Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "error"])
