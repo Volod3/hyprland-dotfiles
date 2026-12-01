@@ -69,9 +69,11 @@ DEFAULTS = {
 GLVND = "/usr/share/glvnd/egl_vendor.d/"
 ICD = "/usr/share/vulkan/icd.d/"
 GPU_ENV = {
+    # Mesa (Intel) першою: інакше кожна програма з EGL (Xwayland, Telegram…) вантажила драйвер NVIDIA і
+    # тримала /dev/nvidiactl — «Економія» не могла вимкнути карту, а вона тягнула 3–4 Вт
     "auto": {"__NV_PRIME_RENDER_OFFLOAD": "0", "__NV_PRIME_RENDER_OFFLOAD_PROVIDER": "",
              "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__VK_LAYER_NV_optimus": "",
-             "__EGL_VENDOR_LIBRARY_FILENAMES": GLVND + "10_nvidia.json:" + GLVND + "50_mesa.json",
+             "__EGL_VENDOR_LIBRARY_FILENAMES": GLVND + "50_mesa.json:" + GLVND + "10_nvidia.json",
              "VK_DRIVER_FILES": ICD + "intel_icd.json:" + ICD + "nvidia_icd.json"},
     "igpu": {"__NV_PRIME_RENDER_OFFLOAD": "0", "__NV_PRIME_RENDER_OFFLOAD_PROVIDER": "",
              "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__VK_LAYER_NV_optimus": "non_NVIDIA_only",
@@ -251,6 +253,7 @@ def gpu_apply():
     shl = ["# Згенеровано tools/powerd. Режим: " + mode]
     for k, v in env.items():
         lua.append('hl.env("%s", "%s")' % (k, v))
+        shl.append("export %s='%s'" % (k, v) if v else "unset %s" % k)
     # Hyprland — лише на Intel (тоді NVIDIA можна вимикати). Діє з наступного входу в сеанс.
     # HDMI / USB-C під'єднані до NVIDIA: для зовнішнього монітора Hyprland має відкрити і її.
     if os.path.exists("/dev/dri/igpu"):
@@ -258,7 +261,6 @@ def gpu_apply():
         # лише якщо посилання udev справді є під час старту Hyprland — інакше лишаємо як за замовчуванням
         # (неправильний AQ_DRM_DEVICES = Hyprland не запуститься)
         lua.append('do local f = io.open("/dev/dri/igpu", "r"); if f then f:close(); hl.env("AQ_DRM_DEVICES", "%s") end end' % aq)
-        shl.append("export %s='%s'" % (k, v) if v else "unset %s" % k)
     if read(GPU_LUA) != "\n".join(lua):
         write(GPU_LUA, "\n".join(lua) + "\n")
     write(GPU_SH, "\n".join(shl) + "\n")
@@ -336,9 +338,30 @@ def chrome_apply():
 DGPU = "/usr/local/bin/dgpu-power"
 
 
+def uptime_s():
+    try:
+        return float(read("/proc/uptime", "0").split()[0])
+    except ValueError:
+        return 0.0
+
+
+def dgpu_broken():
+    """Карта на шині є, але без вузла DRM — невдале вимкнення (її хтось тримав). До перезавантаження непридатна."""
+    return os.path.isdir(DGPU_PCI) and not os.path.isdir(DGPU_PCI + "/drm")
+
+
+def dgpu_check_after_on(bs=None):
+    if dgpu_broken():
+        log("NVIDIA на шині, але без DRM — потрібне перезавантаження")
+        notify("critical", "video-display", "NVIDIA недоступна до перезавантаження",
+               "минуле вимкнення не вдалося (карту тримала програма). Перезавантаж ноутбук — перелогіну замало")
+
+
 def dgpu(action):
     if not os.path.exists(DGPU):
         return "missing"
+    if action == "off" and uptime_s() < 120:
+        return "busy: щойно завантажилась система (Ollama, Xwayland ще відкривають відеокарту)"
     out = sh(["sudo", "-n", DGPU] + action.split(), timeout=15).strip()
     return out or "error"
 
@@ -391,6 +414,7 @@ def dgpu_policy_apply(bs, force=False):
                 log("NVIDIA не вимкнено — тримають:" + r[5:])
     elif not present:
         r = dgpu("on")
+        dgpu_check_after_on()
         log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
 
 
@@ -505,6 +529,8 @@ def eco_off():
     if (st.get("dgpu") or dgpu("status") == "off") and not dgpu_want_off():
         r = dgpu("on")
         log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
+    if not dgpu_want_off():
+        dgpu_check_after_on()             # вийшли з «Економії», а карта зламана — сказати, що треба перезавантаження
     if st.get("blur") is not None:
         hypr_set("decoration:blur:enabled", st["blur"])
     if st.get("shadow") is not None:
@@ -626,6 +652,12 @@ def tick(bs, dt, resumed=False):
             jsave(ECO, est)                 # раніше хтось тримав NVIDIA — пробуємо знову, коли відпустить
     bs["ac"] = ac
     battery_alerts(bs, ac)
+    # запобіжник: на 0–1% від батареї — вимкнути, навіть якщо сповіщення на 3% пропустили
+    # (заряд пройшов 3% на зарядці, сон не втримався, перезапуск powerd тощо)
+    if not ac and capacity() <= 1 and cfg("power.critical_action") != "none" and not game_active():
+        if time.time() - bs.get("zero_try", 0) > 120:
+            bs["zero_try"] = time.time()
+            poweroff_soon("заряд на нулі")
     low = int(cfg("power.low_battery") or 0)
     if not ac and low > 0 and capacity() <= low and not bs.get("low_done") and not game_active():
         bs["low_done"] = True
@@ -678,21 +710,24 @@ def battery_alerts(bs, ac):
             break
 
 
+def poweroff_soon(why):
+    """Штатне вимкнення через 30 с (підключили зарядку — скасовано). Краще, ніж батарея вимкне все сама."""
+    log("критичний заряд %d%% — %s, вимикаю через 30 с" % (capacity(), why))
+    notify("critical", "battery-empty", "Вимикаю ноутбук через 30 с", "батарея на нулі. Підключи зарядку, щоб скасувати")
+    osd_event("error", "Вимкнення через 30 с", "підключи зарядку, щоб скасувати")
+    for _ in range(30):
+        time.sleep(1)
+        if on_ac():
+            log("зарядку підключено — вимкнення скасовано")
+            notify("normal", "battery-caution", "Вимкнення скасовано", "зарядка підключена")
+            return
+    sh(["systemctl", "poweroff"])
+
+
 def critical_action(cap):
     """3%: сон або вимкнення. На цьому ASUS сигнал «батарея критична» будить ноутбук зі сну за секунди —
     і він розряджався далі, нижче мінімальної напруги (індикатор на 0%, ноутбук «тримається»).
     Тож якщо сон не втримався — штатно вимикаємо, поки батарея не вимкнула все сама."""
-    def poweroff_soon(why):
-        log("критичний заряд %d%% — %s, вимикаю через 30 с" % (capacity(), why))
-        notify("critical", "battery-empty", "Вимикаю ноутбук через 30 с", "батарея на нулі. Підключи зарядку, щоб скасувати")
-        osd_event("error", "Вимкнення через 30 с", "підключи зарядку, щоб скасувати")
-        for _ in range(30):
-            time.sleep(1)
-            if on_ac():
-                log("зарядку підключено — вимкнення скасовано")
-                notify("normal", "battery-caution", "Вимкнення скасовано", "зарядка підключена")
-                return
-        sh(["systemctl", "poweroff"])
 
     if cfg("power.critical_action") == "poweroff":
         poweroff_soon("так у налаштуваннях")

@@ -116,6 +116,13 @@ def store():
                 f.write(raw)
         add({"id": "i" + h, "kind": "image", "file": name, "mime": img_t, "size": len(raw), "time": now})
         return
+    # wl-paste --watch дає вміст у ПЕРШОМУ запропонованому форматі — у браузерах, VS Code, Telegram це часто
+    # text/html, і в історію потрапляла розмітка замість тексту. Беремо саме звичайний текст.
+    plain = next((t for t in ("text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT") if t in types), None)
+    if plain:
+        got = run(["wl-paste", "--no-newline", "--type", plain], timeout=4)
+        if got:
+            data = got[:MAX_TEXT + 1]
     if not data or len(data) > MAX_TEXT:
         return
     text = data.decode(errors="replace")

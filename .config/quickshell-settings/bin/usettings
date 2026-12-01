@@ -204,6 +204,9 @@ def write_idle(d):
            f"    lock_cmd = {lock}",
            "    before_sleep_cmd = " + ("loginctl lock-session" if g("idle.lock_before_sleep") else "true"),
            "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'",
+           # 3 = не засинати, доки екран блокування справді не з'явився. Без цього система засинала раніше,
+           # блокування запускалось уже під час пробудження — і перші натискання пароля губились
+           "    inhibit_sleep = %d" % (3 if g("idle.lock_before_sleep") else 0),
            "}", ""]
     if int(g("idle.dim")) > 0:
         out += ["listener {", f"    timeout = {int(g('idle.dim'))}",
