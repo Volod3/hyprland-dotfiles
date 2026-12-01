@@ -26,7 +26,7 @@
   "power.on_ac": "performance",
   "cursor.theme": "Minimal",
   "cursor.size": 24,
-  "lid.ac": "suspend",
+  "lid.ac": "screen",
   "sound.volume": 70,
   "audio.autoswitch_out": true,
   "eco.brightness": 10,
