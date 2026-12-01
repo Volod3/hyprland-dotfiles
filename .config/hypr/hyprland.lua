@@ -39,7 +39,7 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_osd/shell.qml")          -- спливаючі віконця (гучність, зарядка, флешки…)
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_themes/shell.qml")       -- меню тем (Pause / Break)
   --hl.exec_cmd("hyprpaper")
-  hl.exec_cmd("sh -c 'dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE && systemctl --user restart hermes-gateway'")
+  hl.exec_cmd("sh -c 'dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE'")   -- hermes-gateway вимкнено (не потрібен, ~280 МБ)
 
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml")
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_sidepanel/shell.qml")
