@@ -38,6 +38,7 @@ Item {
         visible: false
         playing: true
         paused: !r.playing
+        cache: false        // без кешу в пам'яті лише поточний кадр: аватар mimi_spining.gif (250 кадрів 498×495) з кешем ≈ 250 МБ ОЗП
     }
 
     Item {

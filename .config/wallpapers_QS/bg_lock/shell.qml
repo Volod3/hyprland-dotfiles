@@ -215,6 +215,7 @@ ShellRoot {
                     anchors.fill: parent; anchors.margins: 5
                     source: root.avatar
                     fillMode: Image.PreserveAspectCrop
+                    cache: false        // без кешу в пам'яті лише поточний кадр: аватар mimi_spining.gif (250 кадрів 498×495) з кешем ≈ 250 МБ ОЗП
                     visible: false
                 }
                 Rectangle { id: avMask; anchors.fill: avImg; radius: width / 2; visible: false; layer.enabled: true }

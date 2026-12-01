@@ -10,7 +10,8 @@ while :; do
         # розкладки як у системі (us,ua): без цього wayvnc знає лише англійську і українські літери з телефона губились
         kb=$(hyprctl getoption input:kb_layout -j 2>/dev/null | sed -n 's/.*"str": *"\([^"]*\)".*/\1/p' | tr -d ' ')
         [ -n "$kb" ] || kb="us,ua"
-        wayvnc --max-fps=30 --keyboard="$kb" "$ip" 5900
+        # -r: малювати курсор у картинці — Hyprland виводить його апаратним шаром, і без цього у VNC курсора не видно
+        wayvnc --render-cursor --max-fps=30 --keyboard="$kb" "$ip" 5900
     fi
     sleep 10          # Tailscale ще не увійшов / зміна адреси / wayvnc впав — пробуємо знову
 done
