@@ -33,8 +33,8 @@
   "mouse.binds": "[]",
   "battery.limit": "80",
   "idle.ac_suspend": true,
-  "perf.snow_behind": "never",
-  "eco.dgpu_off": false,
+  "perf.snow_behind": "battery",
+  "eco.dgpu_off": true,
   "lid.battery": "screen",
   "remote.autologin": true,
   "remote.autologin_lock": true
