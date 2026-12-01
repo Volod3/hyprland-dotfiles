@@ -72,7 +72,6 @@ ShellRoot {
             { type: "toggle", key: "eco.hide_pet", label: "Ховати пета", hint: "і вивантажувати модель Ollama з пам'яті" },
             { needs: "hw.turbo", type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
             { needs: "hw.kbdlight", type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
-            { needs: "hw.dgpu", type: "toggle", key: "eco.dgpu_off", label: "Повністю вимикати NVIDIA", hint: "BIOS не дає їй засинати самій — без цього вона бере 3–4 Вт (третину всього). Після «Економії» вмикається знову" },
             { needs: "hw.dgpu", type: "toggle", key: "eco.dgpu_off", label: "Повністю вимикати NVIDIA", hint: "найбільша економія (~3–4 Вт): BIOS не дає їй засинати самій. Після «Економії» вмикається знову" },
             { type: "toggle", key: "eco.ambilight", label: "Вимикати Ambilight", hint: "hyperiond і захоплення екрана 30 разів/с; після «Економії» підсвітка повертається" },
             { needs: "hw.backlight", type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
@@ -88,6 +87,7 @@ ShellRoot {
               options: [ { v: "never", t: "Падає завжди" }, { v: "battery", t: "Замирає від батареї" }, { v: "always", t: "Замирає завжди" } ] },
             { needs: "hw.highhz", type: "toggle", key: "perf.battery_hz60", label: "60 Гц від батареї", hint: "і в «Балансі»; на зарядці — знову максимум" },
             { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Зупиняти Ambilight і в «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },
+            { needs: "hw.dgpu", type: "toggle", key: "perf.dgpu_battery", label: "Вимикати NVIDIA від батареї", hint: "і в «Балансі», не лише в «Економії»: −3–4 Вт, довше працює від батареї. На зарядці й під час гри вмикається знову" },
         ]},
         { title: "Google Chrome", icon: "\uf268", items: [
             { type: "choice", key: "chrome.mode", label: "Режим вікон",
@@ -102,7 +102,6 @@ ShellRoot {
             { type: "choice", key: "gpu.apps", label: "Програми та ігри", hintKey: "gpu.info", options: [
                 { v: "auto", t: "Авто" }, { v: "igpu", t: "Вбудована" }, { v: "dgpu", t: "Дискретна", tKey: "label.gpu_dgpu" } ] },
             { type: "note", label: "Як це працює", hint: "діє на програми, запущені після зміни; в «Економії» — завжди вбудована" },
-            { type: "toggle", key: "gpu.external", label: "Зовнішній монітор (HDMI / USB-C)", hint: "ці роз'єми під'єднані до NVIDIA: увімкни, якщо підключаєш монітор (тоді в «Економії» NVIDIA не вимикається). Діє після перевходу в сеанс" },
             { type: "toggle", key: "gpu.external", label: "Зовнішній монітор (HDMI / USB-C)", hint: "ці роз'єми під'єднані до NVIDIA. Увімкнено — монітор працює, але NVIDIA ніколи не вимикається. Діє після перевходу в сеанс" }
         ]},
         { needs: "hw.chargelimit", title: "Захист батареї", icon: "\uf240", items: [

@@ -56,6 +56,7 @@ DEFAULTS = {
     "perf.border_anim": "ac",           # always | ac | off — рамка, що крутиться, = 144 кадри/с без зупинки
     "perf.battery_hz60": False,         # 60 Гц від батареї навіть у «Балансі»
     "perf.ambilight_battery": False,    # зупиняти Ambilight і в «Балансі» від батареї (типово — лише в «Економії»)
+    "perf.dgpu_battery": False,         # повністю вимикати NVIDIA від батареї і в «Балансі» (на зарядці — знову вмикається)
     "eco.ambilight": True,
     "eco.dgpu_off": True,               # «Економія» повністю вимикає NVIDIA (BIOS не дає їй засинати самій: ~3–4 Вт)
     "gpu.external": False,              # зовнішній монітор (HDMI / USB-C під'єднані до NVIDIA) — тоді Hyprland тримає і її              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
@@ -357,6 +358,40 @@ def dgpu_eco_apply(st):
         log("NVIDIA не вимкнено — тримають:" + r[5:])
     return False
 
+DGPU_PCI = "/sys/bus/pci/devices/0000:01:00.0"
+
+
+def dgpu_want_off():
+    """Чи має NVIDIA зараз бути вимкнена (повністю, з шини PCI)."""
+    if cfg("gpu.external") or game_active():
+        return False
+    if jload(ECO).get("active"):
+        return bool(cfg("eco.dgpu_off"))
+    return bool(cfg("perf.dgpu_battery")) and not on_ac()
+
+
+def dgpu_policy_apply(bs, force=False):
+    """Поза «Економією»: від батареї вимкнути NVIDIA (perf.dgpu_battery), на зарядці / у грі — повернути.
+    «Економія» керує карткою сама (dgpu_eco_apply / eco_off)."""
+    if jload(ECO).get("active") or not os.path.exists(DGPU):
+        return
+    present = os.path.isdir(DGPU_PCI)
+    if dgpu_want_off():
+        # вимкнення шукає, хто тримає карту (обхід /proc) — не частіше ніж раз на 5 хв, якщо нічого не змінилось
+        if present and (force or time.time() - bs.get("dgpu_try", 0) > 300):
+            bs["dgpu_try"] = time.time()
+            r = dgpu("off")
+            if r == "off":
+                bs.pop("dgpu_busy", None)
+                log("NVIDIA вимкнено (від батареї)")
+            elif r.startswith("busy:") and bs.get("dgpu_busy") != r:
+                bs["dgpu_busy"] = r
+                log("NVIDIA не вимкнено — тримають:" + r[5:])
+    elif not present:
+        r = dgpu("on")
+        log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
+
+
 # ── економія ──
 def eco_on():
     st = jload(ECO)
@@ -465,7 +500,7 @@ def eco_off():
     if not st.get("active"):
         return
     jsave(ECO, {"active": False})
-    if st.get("dgpu") or dgpu("status") == "off":
+    if (st.get("dgpu") or dgpu("status") == "off") and not dgpu_want_off():
         r = dgpu("on")
         log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
     if st.get("blur") is not None:
@@ -518,13 +553,32 @@ def batt_target(bs):
     return 80                         # «auto» зі старих налаштувань = 80 (60 — замало, коли бувають відключення)
 
 
-def batt_apply(bs):
+def batt_overcharging(want):
+    """Заряджається понад ліміт — прошивка ASUS «забула» ліміт (sysfs при цьому показує старе число)."""
+    d = bat_dir()
+    if want >= 100 or read(d + "/status") != "Charging":
+        return False
+    try:
+        cur = int(read(d + "/current_now", "0"))
+    except ValueError:
+        cur = 0
+    return capacity() > want and cur > 200000          # > 200 мА — справжня зарядка, а не «дотягування»
+
+
+def batt_apply(bs, force=False):
+    # force: контролер ASUS скидає ліміт на 100% після сну / перепідключення зарядки, а ядро в sysfs
+    # і далі показує закешоване значення (напр. 80) — тож порівнювати з файлом недостатньо, треба писати знову
     p = bat_dir() + "/charge_control_end_threshold"
     if not os.path.exists(p):
         return
     want = batt_target(bs)
     bs["target"] = want
-    if read(p) != str(want):
+    if not force and batt_overcharging(want) and time.time() - bs.get("reapplied", 0) > 300:
+        force = True
+        log("заряджається понад ліміт (%d%% > %d%%) — прошивка скинула ліміт" % (capacity(), want))
+    if force:
+        bs["reapplied"] = time.time()
+    if force or read(p) != str(want):
         if write(p, want):
             log("ліміт заряду → %d%%" % want)
         else:
@@ -534,7 +588,7 @@ def batt_apply(bs):
 
 
 # ── періодична перевірка: зарядка / батарея ──
-def tick(bs, dt):
+def tick(bs, dt, resumed=False):
     ac = on_ac()
     # статистика «скільки часу на зарядці» з повільним згасанням (~3 дні)
     decay = 0.5 ** (dt / (3 * 86400))
@@ -577,7 +631,11 @@ def tick(bs, dt):
             set_profile("power-saver")
             sh(["notify-send", "-u", "normal", "-a", "Живлення", "-i", "battery-caution", "Батарея %d%%" % capacity(),
                 "Увімкнено економію. Повернути: клік по батареї → «Баланс»"])
-    batt_apply(bs)
+    dgpu_policy_apply(bs, force=(was is not None and was != ac))
+    # після сну і при підключенні / відключенні зарядки прошивка скидає ліміт — записуємо заново
+    batt_apply(bs, force=resumed or (was is not None and was != ac))
+    if resumed:
+        log("після сну — ліміт заряду записано знову")
 
 
 def notify(urgency, icon, title, body):
@@ -627,7 +685,7 @@ def apply_all():
         gpu_apply()
         dgpu_external_apply()
         # вимкнули «Повністю вимикати NVIDIA» (або потрібен зовнішній монітор), а карта зараз вимкнена — повернути
-        if (not cfg("eco.dgpu_off") or cfg("gpu.external")) and dgpu("status") == "off":
+        if not dgpu_want_off() and dgpu("status") == "off":
             r = dgpu("on")
             log("NVIDIA увімкнено (налаштування)" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
             est = jload(ECO)
@@ -637,6 +695,7 @@ def apply_all():
         if jload(ECO).get("active"):
             eco_reapply_hypr()
         hz_apply(bs)
+        dgpu_policy_apply(bs, force=True)
         jsave(BATT, bs)
         perf_apply()
         ambilight_apply()
@@ -789,12 +848,17 @@ def watch():
     threading.Thread(target=profile_monitor, daemon=True).start()
     threading.Thread(target=hypr_monitor, daemon=True).start()
     last = time.monotonic()
+    # CLOCK_MONOTONIC стоїть під час сну, CLOCK_BOOTTIME — ні: різниця між ними росте = ноутбук спав
+    slept = time.clock_gettime(time.CLOCK_BOOTTIME) - last
     while True:
         time.sleep(20 if capacity() > 12 or on_ac() else 8)
         now = time.monotonic()
+        s2 = time.clock_gettime(time.CLOCK_BOOTTIME) - now
+        resumed = s2 - slept > 5
+        slept = s2
         with Locked():
             bs = jload(BATT)
-            tick(bs, min(now - last, 120))
+            tick(bs, min(now - last, 120), resumed)
             jsave(BATT, bs)
         last = now
 
