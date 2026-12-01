@@ -587,6 +587,17 @@ def cmd_get():
         time_vals(vals, load())
     except Exception:  # noqa: BLE001
         pass
+    _, ts = run(["tailscale", "status", "--json"], timeout=5)
+    try:
+        tj = json.loads(ts)
+        up = tj.get("BackendState") == "Running"
+        ip = (tj.get("Self") or {}).get("TailscaleIPs") or [""]
+        vals["remote.ts_now"] = up
+        vals["remote.ts_status"] = ("Підключено · %s · %s" % ((tj.get("Self") or {}).get("HostName", ""), ip[0])) if up \
+            else "Відключено — ПК зараз не видно з телефона"
+    except ValueError:
+        vals["remote.ts_now"] = False
+        vals["remote.ts_status"] = "Tailscale не запущено (вимкнено «Запускати разом із системою»?)"
     _, ra = run([REMOTE, "status"])
     try:      # автовхід / Tailscale / SSH / Claude — справжній стан системи, а не лише записане в налаштуваннях
         vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
@@ -668,6 +679,12 @@ def cmd_set(key, raw):
         ok, msg = time_set(d, key, raw)
         if not ok:
             print(json.dumps({"ok": False, "error": msg}, ensure_ascii=False))
+            return
+    elif key == "remote.ts_now":               # підключити / відключити просто зараз (оператор — tailscale set --operator)
+        on = str(raw).lower() in ("1", "true", "on")
+        c, _ = run(["tailscale", "up" if on else "down"], timeout=30)
+        if c:
+            print(json.dumps({"ok": False, "error": "не вдалося — tailscaled не запущено?"}, ensure_ascii=False))
             return
     elif key.startswith("remote."):
         d[key] = coerce(key, raw)
