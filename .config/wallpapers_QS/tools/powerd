@@ -69,11 +69,12 @@ DEFAULTS = {
 GLVND = "/usr/share/glvnd/egl_vendor.d/"
 ICD = "/usr/share/vulkan/icd.d/"
 GPU_ENV = {
-    # Mesa (Intel) першою: інакше кожна програма з EGL (Xwayland, Telegram…) вантажила драйвер NVIDIA і
-    # тримала /dev/nvidiactl — «Економія» не могла вимкнути карту, а вона тягнула 3–4 Вт
+    # EGL — ЛИШЕ Mesa (Intel): glvnd на старті вантажить усіх перелічених постачальників, тож навіть
+    # другим у списку NVIDIA відкривав /dev/nvidiactl для самого Hyprland, hyprpaper, Telegram… —
+    # «Економія» не могла вимкнути карту (3–4 Вт). Ігри на NVIDIA — режим «Дискретна» / prime-run (GLX, Vulkan)
     "auto": {"__NV_PRIME_RENDER_OFFLOAD": "0", "__NV_PRIME_RENDER_OFFLOAD_PROVIDER": "",
              "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__VK_LAYER_NV_optimus": "",
-             "__EGL_VENDOR_LIBRARY_FILENAMES": GLVND + "50_mesa.json:" + GLVND + "10_nvidia.json",
+             "__EGL_VENDOR_LIBRARY_FILENAMES": GLVND + "50_mesa.json",
              "VK_DRIVER_FILES": ICD + "intel_icd.json:" + ICD + "nvidia_icd.json"},
     "igpu": {"__NV_PRIME_RENDER_OFFLOAD": "0", "__NV_PRIME_RENDER_OFFLOAD_PROVIDER": "",
              "__GLX_VENDOR_LIBRARY_NAME": "mesa", "__VK_LAYER_NV_optimus": "non_NVIDIA_only",
@@ -366,6 +367,20 @@ def dgpu(action):
     return out or "error"
 
 
+def dgpu_busy_notify(r):
+    """NVIDIA не вимкнулась — сказати, хто тримає і що робити (раз на той самий список)."""
+    who = r[5:].strip()
+    if not who or who.startswith("щойно"):
+        return
+    names = set(who.split())
+    session = names & {"Hyprland", "Xwayland", "hyprpaper", "hyprpolkitagent", "systemd", "systemd-logind"}
+    if session:
+        body = "її тримає сам сеанс (%s). Вийди із сеансу й зайди знову — після цього вимикатиметься" % ", ".join(sorted(session))
+    else:
+        body = "її тримає: %s. Закрий цю програму — вимкнеться сама" % who
+    notify("normal", "video-display", "NVIDIA не вимкнулась", body)
+
+
 def dgpu_eco_apply(st):
     """Вимкнути NVIDIA, якщо економія і ніхто нею не користується. Повертає True, якщо вимкнено."""
     if not cfg("eco.dgpu_off") or cfg("gpu.external") or game_active():
@@ -379,6 +394,7 @@ def dgpu_eco_apply(st):
     if r.startswith("busy:") and st.get("dgpu_busy") != r:
         st["dgpu_busy"] = r
         log("NVIDIA не вимкнено — тримають:" + r[5:])
+        dgpu_busy_notify(r)
     return False
 
 DGPU_PCI = "/sys/bus/pci/devices/0000:01:00.0"
@@ -412,6 +428,7 @@ def dgpu_policy_apply(bs, force=False):
             elif r.startswith("busy:") and bs.get("dgpu_busy") != r:
                 bs["dgpu_busy"] = r
                 log("NVIDIA не вимкнено — тримають:" + r[5:])
+                dgpu_busy_notify(r)
     elif not present:
         r = dgpu("on")
         dgpu_check_after_on()
@@ -529,6 +546,9 @@ def eco_off():
     if (st.get("dgpu") or dgpu("status") == "off") and not dgpu_want_off():
         r = dgpu("on")
         log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
+        if r != "on":
+            notify("normal", "video-display", "NVIDIA не ввімкнулась",
+                   "перезавантаж ноутбук" if "Xorg" not in r else "екран входу (Xorg) заважає — перезавантаж ноутбук")
     if not dgpu_want_off():
         dgpu_check_after_on()             # вийшли з «Економії», а карта зламана — сказати, що треба перезавантаження
     if st.get("blur") is not None:
@@ -889,6 +909,18 @@ def boot_late(stale):
                 if stale.get("mode") and "@60" in str(st.get("mode")) and "@60" not in stale["mode"]:
                     st["mode"] = stale["mode"]       # частота до економії (144), а не вже знижена 60
                 jsave(ECO, st)
+    # systemd-backlight на старті відновлює те, що було при вимкненні: вимкнули в «Економії» —
+    # і в «Продуктивності» екран тьмяний, а підсвітка клавіатури погашена. Повертаємо звичайні.
+    time.sleep(3)
+    with Locked():
+        if not jload(ECO).get("active") and profile() != "power-saver":
+            cap = int(cfg("eco.brightness") or 0)
+            if cap and 0 < brightness() <= cap:
+                restore_brightness()
+                log("після старту — звичайна яскравість")
+            if kbd_level() == 0 and int(jload(BATT).get("kbd_normal") or 0) > 0:
+                restore_kbd()
+                log("після старту — підсвітка клавіатури")
     for delay in (6, 15, 30):           # автозапуск шпалер / пета після входу — прибрати, якщо економія
         time.sleep(delay)
         with Locked():

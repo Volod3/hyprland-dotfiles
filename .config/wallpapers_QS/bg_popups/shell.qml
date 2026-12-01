@@ -150,7 +150,21 @@ ShellRoot {
 
     Process { id: netP; command: [root.ctl, "net"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.onNet(j) } } }
     Process { id: btP;  command: [root.ctl, "bt"];  stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.bt = j } } }
-    Process { id: sysP; command: [root.ctl, "sys"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.sys = j } } }
+    // вибраний режим живлення показуємо одразу (перемикання в «Економію» триває кілька секунд —
+    // раніше кнопка «поверталась» на старий режим, поки не прийде наступне опитування)
+    property string wantProfile: ""
+    property double wantT: 0
+    function pickProfile(id) {
+        root.wantProfile = id; root.wantT = Date.now()
+        root.sys = Object.assign({}, root.sys, { profile: id })
+        Quickshell.execDetached([root.ctl, "profile", id])     // не через act(): той ігнорує клік, поки йде попередня дія
+    }
+    Process { id: sysP; command: [root.ctl, "sys"]; stdout: StdioCollector { onStreamFinished: {
+        const j = root.parse(text)
+        if (!j) return
+        if (root.wantProfile && j.profile !== root.wantProfile && Date.now() - root.wantT < 8000) j.profile = root.wantProfile
+        else root.wantProfile = ""
+        root.sys = j } } }
     Process { id: devP; command: [root.devCtl, "list"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.dev = j } } }
     Process { id: audP; command: [root.ctl, "audio"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.audio = j } } }
     Process {
@@ -1405,7 +1419,7 @@ ShellRoot {
                         icon: modelData.icon
                         text: modelData.name
                         active: root.sys.profile === modelData.id
-                        onClicked: root.act("profile", ["profile", modelData.id])
+                        onClicked: root.pickProfile(modelData.id)
                     }
                 }
             }
