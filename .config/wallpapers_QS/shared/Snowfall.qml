@@ -58,8 +58,12 @@ Item {
     // гойдання й вітер
     Wander { system: ps; xVariance: 60; pace: 40; affectedParameter: Wander.Position }
     Gravity { system: ps; angle: 0; magnitude: root.wind * 0.3 }
-    // зникають біля замету, а не за краєм екрана
-    Age { system: ps; y: root.height - (root.drift ? driftH.h * 0.6 : 0); width: root.width + 200; x: -100; height: 60; lifeLeft: 300 }
+    // зникають біля замету, а не за краєм екрана.
+    // once + advancePosition:false — обов'язково: інакше Age щокадру скидав вік (сніжинка «застигала»
+    // в зоні й не вмирала), а Wander її смикав — за години внизу накопичувались сотні тремтячих сніжинок.
+    // Без замету Age не потрібен: сніг просто падає за край екрана.
+    Age { system: ps; enabled: root.drift; once: true; advancePosition: false
+          y: root.height - driftH.h * 0.6 - 10; width: root.width + 200; x: -100; height: 70; lifeLeft: 300 }
 
     // ── замет унизу: поволі наростає ──
     Item {
