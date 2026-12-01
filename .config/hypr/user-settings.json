@@ -37,5 +37,6 @@
   "eco.dgpu_off": true,
   "lid.battery": "screen",
   "remote.autologin": true,
-  "remote.autologin_lock": true
+  "remote.autologin_lock": true,
+  "time.clock": "hm"
 }
