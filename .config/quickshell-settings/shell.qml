@@ -271,6 +271,15 @@ ShellRoot {
             { needs: "hw.wifi", type: "toggle", key: "net.wifi", label: "Wi-Fi", hint: "бездротові мережі — у вікні мережі на панелі" },
             { type: "note", label: "Адаптер", hintKey: "net.wifi_note" }
         ]},
+        { title: "Віддалений доступ", icon: "\uf108", items: [
+            { type: "note", label: "Як це працює", hint: "усе — лише через Tailscale: з інтернету чи чужої Wi-Fi ПК не видно, тільки з твоїх пристроїв" },
+            { type: "toggle", key: "remote.tailscale", label: "Tailscale під час запуску", hint: "без нього після перезавантаження доступу здалеку не буде. Вимкнення діє з наступного запуску — поточне з'єднання не рветься" },
+            { type: "toggle", key: "remote.autologin", label: "Автовхід після увімкнення", hint: "ПК сам входить у сеанс — тоді керування екраном (VNC) працює і після перезавантаження, без фізичного входу" },
+            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем через VNC" },
+            { type: "toggle", key: "remote.vnc", label: "Керування екраном (VNC)", hint: "на телефоні: AVNC / RealVNC Viewer → voltimeter-pc:5900" },
+            { type: "toggle", key: "remote.ssh", label: "SSH через Tailscale", hint: "термінал з телефона (Termius) → voltimeter@voltimeter-pc. Працює, навіть якщо графіка не запустилась" },
+            { type: "toggle", key: "remote.claude_phone", label: "Claude з телефона", hint: "застосунок Claude → Code → «ПК вдома». Стартує разом із системою, ще до входу" }
+        ]},
         { title: "Ще", icon: "\uf1de", items: [
             { type: "button", label: "Вікно мережі", hint: "підключитися до Wi-Fi, швидкість, IP, копіювати адресу", text: "Відкрити",
               cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup open net" },

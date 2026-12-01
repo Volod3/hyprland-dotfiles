@@ -1,0 +1,41 @@
+#!/bin/bash
+# remote-access-root — системна частина «Віддаленого доступу» (Win+I → Віддалений доступ).
+# Викликає ~/.config/wallpapers_QS/tools/remote-access через sudo без пароля (/etc/sudoers.d/remote-access).
+#   remote-access-root autologin on [сесія] | off   — SDDM сам входить у сеанс після увімкнення ПК
+#   remote-access-root tailscale on | off            — Tailscale стартує разом із системою
+#   remote-access-root ssh on | off                  — вхід по SSH через Tailscale (лише з твоїх пристроїв)
+#   remote-access-root status
+set -u
+AUTO=/etc/sddm.conf.d/30-autologin.conf
+U="${SUDO_USER:-}"
+[ "$(id -u)" = 0 ] || { echo "потрібен sudo"; exit 1; }
+
+case "${1:-status}" in
+autologin)
+    if [ "${2:-}" = on ]; then
+        { [ -n "$U" ] && [ "$U" != root ] && id "$U" >/dev/null 2>&1; } || { echo "невідомий користувач"; exit 2; }
+        s="${3:-hyprland}"
+        case "$s" in *[!a-zA-Z0-9_.-]*) echo "погана назва сесії"; exit 2 ;; esac
+        [ -f "/usr/share/wayland-sessions/$s.desktop" ] || { echo "немає сесії $s"; exit 2; }
+        mkdir -p /etc/sddm.conf.d
+        printf '# Згенеровано remote-access-root (Win+I → Віддалений доступ)\n[Autologin]\nUser=%s\nSession=%s.desktop\nRelogin=false\n' "$U" "$s" > "$AUTO"
+        echo on
+    else
+        rm -f "$AUTO"
+        echo off
+    fi ;;
+tailscale)
+    # лише автозапуск: зараз Tailscale не зупиняємо, щоб не обірвати з'єднання, через яке ти, можливо, керуєш
+    if [ "${2:-}" = on ]; then systemctl enable --now tailscaled >/dev/null 2>&1 && echo on
+    else systemctl disable tailscaled >/dev/null 2>&1 && echo off; fi ;;
+ssh)
+    if [ "${2:-}" = on ]; then tailscale set --ssh=true && echo on
+    else tailscale set --ssh=false && echo off; fi ;;
+status)
+    a=false; [ -f "$AUTO" ] && a=true
+    t=false; [ "$(systemctl is-enabled tailscaled 2>/dev/null)" = enabled ] && t=true
+    s=false; tailscale debug prefs 2>/dev/null | grep -q '"RunSSH": true' && s=true
+    printf '{"autologin": %s, "tailscale": %s, "ssh": %s}\n' "$a" "$t" "$s" ;;
+*)
+    sed -n '2,8p' "$0"; exit 1 ;;
+esac
