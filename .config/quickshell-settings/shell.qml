@@ -61,8 +61,8 @@ ShellRoot {
                 { v: "keep", t: "Не міняти" }, { v: "balanced", t: "Баланс" }, { v: "power-saver", t: "Економія" } ] },
             { needs: "hw.battery", type: "choice", key: "power.on_ac", label: "Коли підключаєш зарядку", options: [
                 { v: "keep", t: "Не міняти" }, { v: "balanced", t: "Баланс" }, { v: "performance", t: "Потужність" } ] },
-            { needs: "hw.battery", type: "choice", key: "power.critical_action", label: "Коли заряд 3%", hint: "сповіщення приходять на 20%, 10% і 5%", options: [
-                { v: "suspend", t: "Сон" }, { v: "none", t: "Нічого" } ] },
+            { needs: "hw.battery", type: "choice", key: "power.critical_action", label: "Коли заряд 3%", hint: "сповіщення — на 20%, 10% і 5%. Якщо сон не втримається (батарея будить ноутбук), він вимкнеться через 30 с", options: [
+                { v: "suspend", t: "Сон" }, { v: "poweroff", t: "Вимкнути" }, { v: "none", t: "Нічого" } ] },
             { needs: "hw.battery", type: "slider", key: "power.low_battery", label: "Економія, коли заряд нижче", from: 0, to: 50, step: 5, suffix: "%", zeroText: "ніколи" },
             { type: "button", label: "Батарея, процеси, навантаження", text: "Відкрити", cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys" }
         ]},
