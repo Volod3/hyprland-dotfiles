@@ -233,6 +233,105 @@ def hhmm(v, default):
     return "%02d:%s" % (int(m.group(1)), m.group(2))
 
 
+# ── дата й час (Win+I → «Дата й час»): timedatectl; дозвіл без пароля — /etc/polkit-1/rules.d/50-timedate-wheel.rules ──
+WAYBAR_MODULES = os.path.join(HOME, ".config/waybar/modules.json")
+CLOCK_FORMATS = {      # формат годинника на панелі (waybar): ключ -> (format, інтервал оновлення, с)
+    "hm":   ("󰥔 {0:%H:%M}", 0),
+    "hms":  ("󰥔 {0:%H:%M:%S}", 1),
+    "date": ("󰥔 {0:%a %d.%m  %H:%M}", 0),
+}
+
+
+def timedate():
+    _, o = run(["timedatectl", "show", "-p", "Timezone", "-p", "NTP", "-p", "NTPSynchronized"])
+    t = dict(l.split("=", 1) for l in o.splitlines() if "=" in l)
+    _, srv = run(["timedatectl", "show-timesync", "-p", "ServerName", "--value"])
+    return t, srv.strip()
+
+
+def time_vals(vals, d):
+    t, srv = timedate()
+    import time as _t
+    off = _t.strftime("%z")
+    zone = t.get("Timezone", "")
+    ntp, synced = t.get("NTP") == "yes", t.get("NTPSynchronized") == "yes"
+    vals["time.ntp"] = ntp
+    vals["time.zone"] = zone
+    vals["time.manual"] = _t.strftime("%H:%M")
+    vals["time.clock"] = d.get("time.clock", "hm")
+    st = _t.strftime("%H:%M · %d.%m.%Y") + " · %s (UTC%s:%s)" % (zone, off[:3], off[3:])
+    if not ntp:
+        st += " · автоматичне оновлення вимкнено"
+    elif synced:
+        st += " · синхронізовано" + (" з " + srv if srv else "")
+    else:
+        st += " · ще не синхронізовано (нема інтернету?)"
+    vals["time.status"] = st
+
+
+def clock_apply(fmt):
+    f, interval = CLOCK_FORMATS.get(fmt, CLOCK_FORMATS["hm"])
+    try:
+        txt = open(WAYBAR_MODULES, encoding="utf-8").read()
+    except OSError:
+        return False
+    m = re.search(r'("clock"\s*:\s*\{)(.*?)(\n  \})', txt, re.S)
+    if not m:
+        return False
+    body = re.sub(r'\n\s*"interval"\s*:\s*\d+\s*,?', "", m.group(2))
+    body = re.sub(r'("format"\s*:\s*)"[^"\n]*"', lambda x: x.group(1) + json.dumps(f, ensure_ascii=False), body, count=1)
+    body = body.rstrip().rstrip(",")             # останній рядок блоку — без коми
+    if interval:
+        body += ',\n    "interval": %d' % interval
+    txt = txt[:m.start(2)] + body + txt[m.end(2):]
+    open(WAYBAR_MODULES, "w", encoding="utf-8").write(txt)
+    run(["pkill", "-SIGUSR2", "-x", "waybar"])         # перечитати конфіг без перезапуску
+    return True
+
+
+def time_set(d, key, raw):
+    """Повертає (ok, повідомлення)."""
+    on = str(raw).lower() in ("1", "true", "on")
+    if key == "time.ntp":
+        c, _ = run(["timedatectl", "set-ntp", "true" if on else "false"], timeout=30)
+        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+    if key == "time.zone":
+        z = str(raw).strip()
+        if not re.match(r"^[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+)*$", z) or not os.path.isfile("/usr/share/zoneinfo/" + z):
+            return False, "невідомий пояс: " + z + " (приклад: Europe/Kyiv)"
+        c, _ = run(["timedatectl", "set-timezone", z], timeout=30)
+        if c == 0:
+            run(["pkill", "-SIGUSR2", "-x", "waybar"])     # годинник на панелі — одразу в новому поясі
+        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+    if key == "time.manual":
+        v = hhmm(raw, "")
+        if not v:
+            return False, "час у форматі ГГ:ХХ"
+        t, _ = timedate()
+        if t.get("NTP") == "yes":
+            return False, "спершу вимкни «Автоматично з інтернету»"
+        import time as _t
+        c, _ = run(["timedatectl", "set-time", _t.strftime("%Y-%m-%d ") + v + ":00"], timeout=30)
+        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+    if key == "time.clock":
+        if raw not in CLOCK_FORMATS:
+            return False, "невідомий формат"
+        d[key] = raw
+        save(d)
+        return (clock_apply(raw), "")
+    return False, "невідомий ключ " + key
+
+
+def time_sync():
+    """Синхронізувати зараз: перезапуск NTP-клієнта (set-ntp off → on)."""
+    t, _ = timedate()
+    if t.get("NTP") != "yes":
+        print(json.dumps({"ok": False, "error": "автоматичне оновлення вимкнено"}, ensure_ascii=False)); return
+    run(["timedatectl", "set-ntp", "false"], timeout=30)
+    c, _ = run(["timedatectl", "set-ntp", "true"], timeout=30)
+    print(json.dumps({"ok": c == 0}, ensure_ascii=False))
+
+
 def night(d):
     """Нічне світло: постійно (-t) або за розкладом — профілі hyprsunset з часом."""
     run(["pkill", "-x", "hyprsunset"])
@@ -481,6 +580,10 @@ def cmd_get():
         vals["winter.mode"] = "auto"; vals["winter.snow"] = 60
     _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
     vals["touchpad.enabled"] = not tp.startswith("off")
+    try:
+        time_vals(vals, load())
+    except Exception:  # noqa: BLE001
+        pass
     _, ra = run([REMOTE, "status"])
     try:      # автовхід / Tailscale / SSH / Claude — справжній стан системи, а не лише записане в налаштуваннях
         vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
@@ -558,6 +661,11 @@ def cmd_set(key, raw):
         save(d)
         write_lua(d)
         apply_cursor(d)
+    elif key.startswith("time."):
+        ok, msg = time_set(d, key, raw)
+        if not ok:
+            print(json.dumps({"ok": False, "error": msg}, ensure_ascii=False))
+            return
     elif key.startswith("remote."):
         d[key] = coerce(key, raw)
         save(d)
@@ -992,6 +1100,8 @@ def main():
         return cmd_display(a[1], a[2])
     if a[0] == "regen":              # перегенерувати user-settings.lua (після змін на сторінці «Оформлення»)
         return write_lua(load())
+    if a[0] == "time-sync":
+        return time_sync()
     if a[0] == "lid" and len(a) >= 2:
         return cmd_lid(a[1])
     print(__doc__)

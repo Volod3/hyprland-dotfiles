@@ -14,7 +14,7 @@ ShellRoot {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth"]
+                          "Звук", "Мережа", "Bluetooth", "Дата й час"]
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
         "живі зміни через hyprctl eval + перевірка getoption",
@@ -30,7 +30,8 @@ ShellRoot {
         "шпалери й кольори всього інтерфейсу · швидко — Pause",
         "куди йде звук, мікрофон, автоперемикання на навушники",
         "дротове з'єднання, Wi-Fi, збережені мережі",
-        "пристрої, автопідключення, видимість для телефона"
+        "пристрої, автопідключення, видимість для телефона",
+        "синхронізація з інтернетом, часовий пояс, годинник на панелі"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -303,6 +304,24 @@ ShellRoot {
             { type: "button", label: "Надіслати файл на телефон", text: "Відкрити", cmd: "blueman-sendto || bluedevil-sendfile" }
         ]}
     ]
+    readonly property var timeSchema: [
+        { title: "Час", icon: "\uf017", items: [
+            { type: "note", label: "Зараз", hintKey: "time.status" },
+            { type: "toggle", key: "time.ntp", label: "Автоматично з інтернету", hint: "точний час із серверів NTP (systemd-timesyncd); без інтернету годинник іде сам" },
+            { type: "button", label: "Синхронізувати зараз", hint: "якщо час збився — взяти з інтернету негайно", text: "Оновити",
+              cmd: "~/.config/quickshell-settings/bin/usettings time-sync" },
+            { type: "time", key: "time.manual", label: "Встановити вручну", hint: "лише коли «Автоматично з інтернету» вимкнено" }
+        ]},
+        { title: "Часовий пояс", icon: "\uf0ac", items: [
+            { type: "choice", key: "time.zone", label: "Швидкий вибір", options: [
+                { v: "Europe/Kyiv", t: "Київ" }, { v: "Europe/Warsaw", t: "Варшава" }, { v: "Europe/London", t: "Лондон" }, { v: "UTC", t: "UTC" } ] },
+            { type: "text", key: "time.zone", label: "Будь-який інший", hint: "назва з бази поясів, напр. America/New_York, Asia/Tokyo — Enter, щоб застосувати" }
+        ]},
+        { title: "Годинник на панелі", icon: "\uf017", items: [
+            { type: "choice", key: "time.clock", label: "Що показувати", options: [
+                { v: "hm", t: "09:41" }, { v: "hms", t: "09:41:07" }, { v: "date", t: "вт 01.12  09:41" } ] }
+        ]}
+    ]
     readonly property var notifySchema: [
         { title: "Сповіщення", icon: "\uf0f3", items: [
             { type: "toggle", key: "notify.dnd", label: "Не турбувати", hint: "сповіщення не спливатимуть, але лишаться в центрі" },
@@ -516,6 +535,7 @@ ShellRoot {
                                 { "p": 2, "icon": "\uf11b", "label": "Ефекти та ігри" },
                                 { "p": 9, "icon": "\uf0f3", "label": "Сповіщення" },
                                 { "p": 0, "icon": "\uf084", "label": "Комбінації клавіш" },
+                                { "p": 15, "icon": "\uf017", "label": "Дата й час" },
                                 { "p": 3, "icon": "\uf2db", "label": "Про систему" }
                             ]
 
@@ -743,6 +763,7 @@ ShellRoot {
                         SchemaPage { anchors.fill: parent; visible: root.page === 12; schema: root.audioSchema; live: true }
                         SchemaPage { anchors.fill: parent; visible: root.page === 13; schema: root.netSchema; live: true }
                         SchemaPage { anchors.fill: parent; visible: root.page === 14; schema: root.btSchema; live: true }
+                        SchemaPage { anchors.fill: parent; visible: root.page === 15; schema: root.timeSchema; live: true }
                         SystemPage {
                             anchors.fill: parent
                             visible: root.page === 3
