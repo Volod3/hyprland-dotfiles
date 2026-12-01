@@ -523,7 +523,9 @@ def sysinfo():
         g["mem"] += mem
         if mem > g["top"]:                         # головний процес програми — найбільший за пам'яттю
             g["top"], g["pid"] = mem, pid
-    procs = sorted(groups.values(), key=lambda g: g["cpu"] + g["mem"] / 200, reverse=True)[:7]
+    # усі помітні програми (список у вікні гортається); дрібниці без навантаження й пам'яті — геть
+    procs = [g for g in groups.values() if g["cpu"] >= 0.1 or g["mem"] >= 3]
+    procs = sorted(procs, key=lambda g: g["cpu"] + g["mem"] / 200, reverse=True)[:40]
     for g in procs:
         g["mem"] = round(g["mem"])
         g["cpu"] = round(g["cpu"], 1)
