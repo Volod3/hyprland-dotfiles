@@ -27,8 +27,8 @@ ShellRoot {
     FileView { id: uf; path: root.home + "/.config/hypr/user-settings.json"; blockLoading: true; printErrors: false }
     readonly property var ui: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
     readonly property string fSans: ui["ui.font"] || "Onest"
-    readonly property string fHead: ui["ui.font_head"] || fSans
-    readonly property string fClock: ui["ui.font_digits"] || fSans
+    readonly property string fHead: ui["ui.font_head"] === undefined ? "Handjet" : ui["ui.font_head"] || fSans
+    readonly property string fClock: ui["ui.font_digits"] === undefined ? "Doto" : ui["ui.font_digits"] || fSans
     readonly property bool doto: fClock === "Doto"
 
     property string pw: ""
@@ -129,7 +129,7 @@ ShellRoot {
             anchors.fill: parent
             opacity: root.leaving ? 0 : v.shownT
             Behavior on opacity { enabled: root.leaving; NumberAnimation { duration: 300; easing.type: Easing.InCubic } }
-            Image { anchors.fill: parent; source: root.wallpaper; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 1920 }
+            Image { id: wp; anchors.fill: parent; source: root.wallpaper; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 1920 }
             Rectangle { anchors.fill: parent; color: tc.bg; opacity: tc.themeId === "nothing" ? 0 : 0.45 }
             Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow * 0.8; drift: false }
 
@@ -154,7 +154,16 @@ ShellRoot {
                             return d[clk.date.getDay()] + ", " + clk.date.getDate() + " " + m[clk.date.getMonth()] }
                 }
             }
-            Rectangle { anchors.fill: box; anchors.margins: -28; anchors.bottomMargin: -14; radius: 44; color: tc.bg; border.width: 1; border.color: root.cLine }
+            // скляна картка: розмиті шпалери під нею рахуються один раз (картинка не рухається)
+            MultiEffect { id: wpBlur; anchors.fill: parent; source: wp; blurEnabled: true; blur: 1; blurMax: 64; blurMultiplier: 1.4; saturation: 0.25; visible: false; layer.enabled: true }
+            Item {
+                id: pane
+                x: box.x - 30; y: box.y - 30; width: box.width + 60; height: box.height + 46
+                ShaderEffectSource { id: piece; anchors.fill: parent; sourceItem: wpBlur; sourceRect: Qt.rect(pane.x, pane.y, pane.width, pane.height); visible: false }
+                Rectangle { id: paneM; anchors.fill: parent; radius: 40; visible: false; layer.enabled: true }
+                MultiEffect { anchors.fill: parent; source: piece; maskEnabled: true; maskSource: paneM; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+                Glass { tint: Qt.rgba(tc.bg.r, tc.bg.g, tc.bg.b, 0.42); r: 40; rim: 0.7; lens: 12; glow: Qt.rgba(tc.accent.r, tc.accent.g, tc.accent.b, 0.25) }
+            }
             Column {
                 id: box
                 property real sx: 0
@@ -176,8 +185,9 @@ ShellRoot {
                 }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.userName; color: tc.text; font.family: root.fSans; font.pixelSize: 20; font.weight: Font.DemiBold }
                 Rectangle {
-                    width: parent.width; height: 58; radius: 29; color: tc.bg
-                    border.width: 1; border.color: root.msg.length && !root.busy ? tc.warn : field.activeFocus ? tc.accent : root.cLine
+                    width: parent.width; height: 58; radius: 29; color: Qt.rgba(tc.text.r, tc.text.g, tc.text.b, 0.09)
+                    border.width: root.msg.length && !root.busy ? 1 : 0; border.color: tc.warn
+                    Glass { rim: 0.5; lens: 7 }
                     TextInput {
                         id: field
                         anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 66
@@ -190,7 +200,9 @@ ShellRoot {
                     }
                     Rectangle {
                         anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
-                        width: 44; height: 44; radius: 22; color: tc.accent; opacity: field.text.length ? 1 : 0.3
+                        width: 44; height: 44; radius: 22; color: tc.accent; opacity: field.text.length ? 1 : 0.35
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Glass { rim: 0.5; lens: 5 }
                         Text { anchors.centerIn: parent; text: root.busy ? "󰔟" : "󰁔"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; color: tc.onAccent }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submit(field.text) }
                     }

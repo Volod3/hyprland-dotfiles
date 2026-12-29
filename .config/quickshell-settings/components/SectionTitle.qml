@@ -14,22 +14,21 @@ Item {
         visible: icon !== ""
         text: icon
         color: Theme.accent
-        font.family: Theme.mono
+        font.family: Theme.icon
         font.pixelSize: Theme.px(13)
         width: 16                               // однакова ширина значка — заголовки розділів рівні
         horizontalAlignment: Text.AlignHCenter
-        anchors.left: parent.left
+        anchors.left: parent.left; anchors.leftMargin: 4
         anchors.verticalCenter: parent.verticalCenter
     }
 
     Text {
         id: titleText
-        text: title.toUpperCase()
+        text: title
         color: Theme.textDim
         font.family: Theme.mono
-        font.pixelSize: Theme.px(10)
+        font.pixelSize: Theme.px(13)
         font.weight: Font.DemiBold
-        font.letterSpacing: 1.4
         anchors.left: iconText.visible ? iconText.right : parent.left
         anchors.leftMargin: iconText.visible ? 8 : 0
         anchors.verticalCenter: parent.verticalCenter
@@ -40,19 +39,9 @@ Item {
         text: note
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: Theme.px(9)
+        font.pixelSize: Theme.px(11)
         anchors.left: titleText.right
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-    }
-
-    Rectangle {
-        anchors.left: titleText.visible ? titleText.right : parent.left
-        anchors.leftMargin: visible ? 10 : 0
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        height: 1
-        color: Theme.strokeSoft
-        visible: note === ""
     }
 }

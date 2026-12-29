@@ -166,17 +166,16 @@ Scope {
             width: parent.width
             height: parent.height
             radius: S.r
-            color: root.cBg
-            border.width: 1
-            border.color: root.cBorder
+            color: "transparent"
+            Glass { tint: root.cBg; rim: 0.62; lens: 9; glow: S.a(S.accent, 0.25) }
 
             opacity: root.shown ? 1 : 0
             scale: root.shown ? 1 : 0.96
             x: root.shown ? 0 : 18
             transformOrigin: Item.TopRight
-            Behavior on opacity { NumberAnimation { duration: 170 } }
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
-            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+            Behavior on x { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
             layer.enabled: true
             layer.smooth: true
 
@@ -185,12 +184,6 @@ Scope {
                          color: root.cText; accent: S.accent }
 
 
-            Rectangle {   // блиск зверху
-                anchors.top: parent.top; anchors.topMargin: 1
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - 40; height: 1
-                color: Qt.rgba(1, 1, 1, 0.22)
-            }
 
             Column {
                 id: body
@@ -214,12 +207,13 @@ Scope {
                     }
                     Rectangle {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        height: 28; radius: 9
-                        width: clr.implicitWidth + 22
+                        height: 32; radius: 16
+                        width: clrW.advanceWidth + 26
+                        TextMetrics { id: clrW; font: clr.font; text: "󰆴  Точно очистити?" }
                         visible: root.items.length > 0
-                        color: cma.containsMouse || root.confirmClear ? Qt.rgba(1, 0.62, 0.69, 0.16) : root.cCard
-                        border.width: 1; border.color: root.confirmClear ? root.cWarn : root.cBorder
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        color: cma.containsMouse || root.confirmClear ? S.a(S.warn, 0.18) : root.cCard
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Glass { rim: 0.4; lens: 5 }
                         Label {
                             id: clr; anchors.centerIn: parent
                             text: root.confirmClear ? "󰆴  Точно очистити?" : "󰆴  Очистити"
@@ -232,10 +226,9 @@ Scope {
 
                 // ── пошук ──
                 Rectangle {
-                    width: parent.width; height: 40; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.05)
-                    border.width: search.activeFocus ? 2 : 1
-                    border.color: search.activeFocus ? root.cAccent : root.cBorder
+                    width: parent.width; height: 42; radius: 21
+                    color: root.cCard
+                    Glass { rim: search.activeFocus ? 0.7 : 0.4; lens: 6 }
                     Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: root.cSub; font.pixelSize: 15 }
                     TextInput { font.family: S.sans;
                         id: search
@@ -291,7 +284,7 @@ Scope {
                             height: 28; radius: 14
                             width: chip.implicitWidth + 24
                             color: on ? root.cAccent : (fma.containsMouse ? root.cCardHover : root.cCard)
-                            border.width: on ? 0 : 1; border.color: root.cBorder
+                            Glass { rim: on ? 0.8 : 0.36; lens: 4 }
                             Behavior on color { ColorAnimation { duration: 140 } }
                             Label {
                                 id: chip; anchors.centerIn: parent
@@ -333,9 +326,8 @@ Scope {
                             height: isImg ? 112 : Math.min(84, txt.implicitHeight + 38)
                             radius: 14
                             color: isSel ? S.a(S.accent, 0.14) : (rma.containsMouse ? root.cCardHover : root.cCard)
-                            border.width: 1
-                            border.color: isSel ? S.a(S.accent, 0.55) : (modelData.pinned ? S.a(S.accent2, 0.45) : "transparent")
                             Behavior on color { ColorAnimation { duration: 110 } }
+                            Glass { rim: row.isSel ? 0.6 : 0.32; lens: 6; glow: row.isSel ? S.a(S.accent, 0.6) : "transparent" }
 
                             MouseArea {
                                 id: rma

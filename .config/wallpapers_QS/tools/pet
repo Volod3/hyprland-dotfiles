@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# pet show | hide | toggle | state | <будь-яка команда пета: say "текст", ask "питання", timer 25, chat, poke …>
+SH="$HOME/.config/wallpapers_QS/bg_pet/shell.qml"; FLAG="$HOME/.cache/pet-hidden"
+on() { pgrep -xf "qs -p $SH" >/dev/null; }
+c=${1:-toggle}
+[ "$c" = state ] && { on && [ ! -e "$FLAG" ] && echo on || echo off; exit; }
+if [ "$c" = toggle ]; then on && [ ! -e "$FLAG" ] && c=hide || c=show; fi
+case "$c" in
+  show) rm -f "$FLAG"; if on; then qs -p "$SH" ipc call pet appear; else setsid -f qs -p "$SH" >/dev/null 2>&1; fi ;;
+  hide) on && qs -p "$SH" ipc call pet hide ;;
+  *)    on || { setsid -f qs -p "$SH" >/dev/null 2>&1; sleep 2; }; qs -p "$SH" ipc call pet "$@" ;;
+esac

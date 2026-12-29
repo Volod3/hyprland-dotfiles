@@ -1,9 +1,10 @@
 import QtQuick
-import QtQuick.Particles
 
 // ═══════════════════════════════════════════════════════════════════
-//  Снігопад (зимовий режим): три шари глибини — дрібний далекий, середній, великий близький, легке гойдання.
-//  Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow }   GPU-частинки, мишу не чіпає.
+//  Снігопад (зимовий режим): дрібний далекий, середній і кришталики, що кружляють. Усе чітке — без розмитих плям.
+//  Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow }   мишу не чіпає.
+//  Такт власний (~60–72 кадри/с навіть на екрані 144 Гц): рух лишається плавним, а екран перемальовується вдвічі рідше —
+//  відеокарта вільна для вікон та анімацій. Дрібні сніжинки падають купками по кілька штук (рухається одна купка, а не кожна).
 // ═══════════════════════════════════════════════════════════════════
 Item {
     id: root
@@ -16,66 +17,82 @@ Item {
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 1500 } }
 
-    ParticleSystem { id: ps; running: root.visible; paused: root.paused }
+    property real t: 0                 // секунди снігопаду
+    readonly property real k: amount * width / 1920
+    function rnd(a, b) { return a + Math.random() * (b - a) }
 
-    // дрібні м'які — фон; середні; кристали — небагато й помітні; розмиті великі — зовсім близько (глибина різкості)
-    component Flakes: ImageParticle {
-        system: ps
-        source: Qt.resolvedUrl("flake_soft.png")
-        color: "#ffffff"; colorVariation: 0
-        entryEffect: ImageParticle.Fade
+    // f: { x, y — місце; v — швидкість; a, w, p — гойдання; h — висота; r, rv — обертання }
+    function spawn(f, first) {
+        f.x = rnd(-60, root.width + 20)
+        f.y = first ? rnd(-f.h, root.height) : -f.h - rnd(0, 60)
+        f.p = rnd(0, 6.283)
     }
-    component Crystal: Flakes { alpha: 0.92; rotation: 0; rotationVariation: 180; rotationVelocity: 0; rotationVelocityVariation: 28 }
-    Flakes { groups: ["far"]; alpha: 0.5; alphaVariation: 0.2 }
-    Flakes { groups: ["mid"]; alpha: 0.8; alphaVariation: 0.15 }
-    Crystal { groups: ["c1"]; source: Qt.resolvedUrl("flake_c1.png") }
-    Crystal { groups: ["c2"]; source: Qt.resolvedUrl("flake_c2.png") }
-    Crystal { groups: ["c3"]; source: Qt.resolvedUrl("flake_c3.png") }
-    Flakes { groups: ["blur"]; source: Qt.resolvedUrl("flake_blur.png"); alpha: 1; alphaVariation: 0.3 }
+    function fall(rep, dt) {
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i)
+            if (!it) continue
+            const f = it.f
+            f.y += f.v * dt
+            f.x += f.v * 0.05 * dt                                      // легкий косий вітер
+            if (f.y > root.height) root.spawn(f, false)
+            it.x = f.x + f.a * Math.sin(root.t * f.w + f.p)
+            it.y = f.y
+            if (f.rv) it.rotation = f.r = (f.r + f.rv * dt) % 360
+        }
+    }
+    // розмір екрана стає відомим трохи згодом — тоді розсипати сніг по всій висоті (а не рядком згори)
+    function scatter() { for (const rep of [farR, midR, cryR]) for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it && it.f) spawn(it.f, true) } }
+    onHeightChanged: scatter()
+    onWidthChanged: scatter()
 
-    readonly property real k: root.amount * root.width / 1920
-    component Fall: Emitter {
-        system: ps
-        width: root.width + 300; x: -200; y: -50; height: 1
-        enabled: root.visible
+    FrameAnimation {
+        property real acc: 0
+        running: root.visible && !root.paused
+        onTriggered: {
+            acc += Math.min(0.1, frameTime)
+            if (acc < 0.0125) return
+            root.t += acc
+            root.fall(farR, acc); root.fall(midR, acc); root.fall(cryR, acc)
+            acc = 0
+        }
     }
-    component FallC: Fall {
-        emitRate: 1.5 * root.k; lifeSpan: 15000; size: 24; sizeVariation: 7
-        velocity: AngleDirection { angle: 88; angleVariation: 6; magnitude: 88; magnitudeVariation: 18 }
+    component Bunch: Item {            // купка дрібних сніжинок
+        property var f: null
+        property int n: 6
+        property real box: 280
+        property real r0: 1
+        property real r1: 1.6
+        function make(v0, v1, a) { f = { x: 0, y: 0, v: root.rnd(v0, v1), a: root.rnd(a * 0.5, a), w: root.rnd(0.35, 0.8), p: 0, h: box, r: 0, rv: 0 }; root.spawn(f, true) }
+        Repeater {
+            model: parent.n
+            Rectangle {
+                x: root.rnd(0, parent.box); y: root.rnd(0, parent.box)
+                width: root.rnd(parent.r0, parent.r1) * 2; height: width; radius: width / 2
+                color: "#ffffff"; antialiasing: true
+            }
+        }
     }
-    Fall {
-        group: "far"
-        emitRate: 30 * root.k; lifeSpan: 26000; size: 4; sizeVariation: 1.5
-        velocity: AngleDirection { angle: 88; angleVariation: 4; magnitude: 48; magnitudeVariation: 10 }
+    Item { opacity: 0.5
+        Repeater { id: farR; model: Math.round(52 * root.k); Bunch { n: 8; box: 300; r0: 0.8; r1: 1.5; Component.onCompleted: make(38, 56, 16) } } }
+    Item { opacity: 0.85
+        Repeater { id: midR; model: Math.round(52 * root.k); Bunch { n: 4; box: 260; r0: 1.5; r1: 2.6; Component.onCompleted: make(56, 84, 24) } } }
+    Repeater {
+        id: cryR
+        model: Math.round(66 * root.k)
+        Image {
+            required property int index
+            property var f: null
+            source: "flake_c" + (index % 3 + 1) + ".png"
+            width: root.rnd(18, 31); height: width; smooth: true; mipmap: true; opacity: 0.94
+            Component.onCompleted: { f = { x: 0, y: 0, v: root.rnd(70, 106), a: root.rnd(10, 30), w: root.rnd(0.35, 0.75), p: 0, h: 40, r: root.rnd(0, 360), rv: root.rnd(-28, 28) }; root.spawn(f, true) }
+        }
     }
-    Fall {
-        group: "mid"
-        emitRate: 13 * root.k; lifeSpan: 18000; size: 8; sizeVariation: 2.5
-        velocity: AngleDirection { angle: 88; angleVariation: 6; magnitude: 70; magnitudeVariation: 14 }
-    }
-    FallC { group: "c1" }
-    FallC { group: "c2" }
-    FallC { group: "c3" }
-    Fall {
-        group: "blur"
-        emitRate: 0.7 * root.k; lifeSpan: 11000; size: 58; sizeVariation: 22
-        velocity: AngleDirection { angle: 87; angleVariation: 6; magnitude: 125; magnitudeVariation: 25 }
-    }
-    // плавне гойдання: повільна зміна швидкості, а не позиції — без тремтіння
-    Wander { system: ps; xVariance: 26; pace: 14; affectedParameter: Wander.Velocity }
-    // зникають біля замету, а не за краєм екрана.
-    // once + advancePosition:false — обов'язково: інакше Age щокадру скидав вік (сніжинка «застигала»
-    // в зоні й не вмирала), а Wander її смикав — за години внизу накопичувались сотні тремтячих сніжинок.
-    // Без замету Age не потрібен: сніг просто падає за край екрана.
-    Age { system: ps; enabled: root.drift; once: true; advancePosition: false
-          y: root.height - driftH.h * 0.6 - 10; width: root.width + 200; x: -100; height: 70; lifeLeft: 300 }
 
-    // ── замет унизу: поволі наростає ──
+    // ── замет унизу: поволі наростає (4 хв) ──
     Item {
         id: driftH
-        property real h: 0
-        // під вікнами — на паузу (раніше 4 хв після кожного запуску шпалер екран перемальовувався 144 рази/с)
-        NumberAnimation on h { running: root.visible && root.drift; paused: running && root.paused; from: 0; to: 46; duration: 240000; easing.type: Easing.OutQuad }
+        readonly property real u: Math.min(1, root.t / 240)
+        readonly property real h: root.drift ? Math.round(46 * u * (2 - u) * 4) / 4 : 0
     }
     // намальовано ОДИН раз (повна висота); «наростання» — просто виїзд знизу (GPU, без перемальовування)
     Item {

@@ -86,9 +86,14 @@ Scope {
             root.revealX = p.x; root.revealY = p.y
         }
         root.switching = true
-        revealA.restart()
-        applyT.restart()
+        begun = false
+        lateT.restart()
+        if (newWall.status === Image.Ready) begin()
     }
+    // коло рушає, коли нові шпалери вже розпаковані — без затримки на першому кадрі
+    property bool begun: false
+    function begin() { if (begun || !switching) return; begun = true; lateT.stop(); revealA.restart(); applyT.restart() }
+    Timer { id: lateT; interval: 900; onTriggered: root.begin() }
     // tools/theme — трохи згодом, коли коло вже накрило більшу частину екрана (перезавантаження шпалер не видно)
     Timer { id: applyT; interval: 380; onTriggered: { applier.command = [root.ctl, "set", root.target.id]; applier.running = true } }
     // справжні шпалери вантажаться асинхронно — чекаємо, тоді розчиняємо меню
@@ -136,14 +141,13 @@ Scope {
             Rectangle {
                 id: backdrop
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.82)
+                color: Qt.rgba(0, 0, 0, S.glass ? 0.58 : 0.82)
                 opacity: root.shown ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                 MouseArea { anchors.fill: parent; onClicked: root.close() }
                 // ледь кольорове сяйво теми, що вибрана
                 Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width * 1.1; height: width; radius: width / 2
+                    anchors.fill: parent
                     color: root.themes.length ? root.themes[root.sel].palette.accent : S.accent
                     opacity: 0.07
                     Behavior on color { ColorAnimation { duration: 400 } }
@@ -198,7 +202,7 @@ Scope {
                         SequentialAnimation {
                             id: enterA
                             PauseAnimation { duration: 60 + card.index * 55 }
-                            NumberAnimation { target: card; property: "enter"; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                            NumberAnimation { target: card; property: "enter"; to: 1; duration: 620; easing.type: Easing.OutQuint }
                         }
                         opacity: (root.switching ? (isTarget ? 1 : 0) : 1) * Math.min(1, enter * 1.4)
                         Behavior on opacity { enabled: root.switching; NumberAnimation { duration: 260 } }
@@ -235,7 +239,7 @@ Scope {
                                 asynchronous: true
                                 sourceSize.width: 600
                             }
-                            Rectangle { id: thMask; anchors.fill: thumb; radius: 16; visible: false; layer.enabled: true }
+                            Rectangle { id: thMask; anchors.fill: thumb; radius: 20; visible: false; layer.enabled: true }
                             MultiEffect {
                                 anchors.fill: thumb; source: thumb
                                 maskEnabled: true; maskSource: thMask
@@ -244,6 +248,7 @@ Scope {
                                 Behavior on brightness { NumberAnimation { duration: 220 } }
                                 Behavior on saturation { NumberAnimation { duration: 220 } }
                             }
+                            Glass { r: 22; rim: 0.75; lens: 10 }
                             // позначка «зараз»
                             Rectangle {
                                 visible: card.t.current
@@ -255,7 +260,7 @@ Scope {
                             Text { font.family: S.sans;
                                 anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 10
                                 text: String(card.index + 1)
-                                color: "#ffffff"; font.pixelSize: S.px(13); font.bold: true
+                                color: "#ffffff"; font.pixelSize: S.px(13); font.weight: Font.DemiBold
                                 style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.5)
                             }
                         }
@@ -267,7 +272,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: card.t.icon + "  " + card.t.name
                                 color: card.isSel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
-                                font.pixelSize: S.px(15); font.bold: card.isSel
+                                font.pixelSize: S.px(15); font.weight: Font.DemiBold
                                 font.family: S.sans
                             }
                             Row {
@@ -306,6 +311,8 @@ Scope {
                     source: root.target ? "file://" + root.target.preview : ""
                     fillMode: Image.PreserveAspectCrop
                     visible: false
+                    asynchronous: true
+                    onStatusChanged: if (status === Image.Ready && root.target) root.begin()
                     sourceSize.width: 1920
                 }
                 Item {
@@ -327,31 +334,26 @@ Scope {
                     maskThresholdMin: 0.5
                     maskSpreadAtMin: 0.25
                 }
-                // світне кільце по краю кола
-                Rectangle {
-                    x: root.revealX - root.revealR; y: root.revealY - root.revealR
-                    width: root.revealR * 2; height: width; radius: width / 2
-                    color: "transparent"
-                    border.width: 6
-                    border.color: root.target ? root.target.palette.accent : S.accent
-                    opacity: root.revealR > 10 ? Math.max(0, 1 - root.revealR / 2200) : 0
-                    layer.enabled: true
-                    layer.effect: MultiEffect { blurEnabled: true; blur: 0.8; blurMax: 32; brightness: 0.3 }
-                }
-                Rectangle {
-                    x: root.revealX - root.revealR * 0.985; y: root.revealY - root.revealR * 0.985
-                    width: root.revealR * 1.97; height: width; radius: width / 2
-                    color: "transparent"
-                    border.width: 2
-                    border.color: root.target ? root.target.palette.accent2 : S.accent2
-                    opacity: root.revealR > 10 ? Math.max(0, 0.8 - root.revealR / 2400) : 0
+                // світне кільце по краю кола: кілька тонких обводок замість розмиття шару на весь екран — без ривка на старті
+                Repeater {
+                    model: [{ w: 2, a: 0.95, d: 0 }, { w: 7, a: 0.35, d: 3 }, { w: 16, a: 0.16, d: 8 }, { w: 34, a: 0.07, d: 17 }]
+                    Rectangle {
+                        required property var modelData
+                        readonly property real rr: root.revealR + modelData.d
+                        x: root.revealX - rr; y: root.revealY - rr
+                        width: rr * 2; height: width; radius: width / 2
+                        color: "transparent"
+                        border.width: modelData.w
+                        border.color: root.target ? root.target.palette.accent : S.accent
+                        opacity: root.revealR > 10 ? modelData.a * Math.max(0, 1 - root.revealR / 2200) : 0
+                    }
                 }
                 // назва нової теми — коротко по центру
                 Text {
                     anchors.centerIn: parent
-                    text: root.target ? root.target.icon + "  " + root.target.name : ""
+                    text: root.target ? root.target.name : ""
                     color: "#ffffff"
-                    font.pixelSize: S.px(40); font.family: "JetBrainsMono Nerd Font"; font.bold: true
+                    font.pixelSize: S.hpx(64); font.family: S.dot; font.variableAxes: S.dotAxes
                     style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
                     opacity: root.revealR > 900 ? Math.min(1, (root.revealR - 900) / 400) : 0
                     scale: 0.9 + 0.1 * opacity

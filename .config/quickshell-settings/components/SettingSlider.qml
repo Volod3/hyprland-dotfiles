@@ -23,7 +23,7 @@ Item {
 
     property bool dragging: false
 
-    implicitHeight: hint !== "" ? 62 : 48
+    implicitHeight: hint !== "" ? 64 : 50
 
     onValueChanged: if (!dragging) shown = value
     Component.onCompleted: shown = value
@@ -63,12 +63,13 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.topMargin: -2
-        width: Math.max(46, valueText.implicitWidth + 16)
-        height: 22
-        radius: 7
+        width: Math.ceil(Math.max(46, wA.advanceWidth + 18, wB.advanceWidth + 18, wZ.advanceWidth + 18))      // за найдовшим значенням: число не штовхає рамку
+        height: 24
+        radius: 12
+        TextMetrics { id: wA; font: valueText.font; text: root.from.toFixed(root.decimals) + root.suffix }
+        TextMetrics { id: wB; font: valueText.font; text: root.to.toFixed(root.decimals) + root.suffix }
+        TextMetrics { id: wZ; font: valueText.font; text: root.zeroText }
         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
-        border.width: 1
-        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
 
         Text {
             id: valueText
@@ -87,49 +88,40 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 2
-        height: 18
+        height: 20
         opacity: root.enabled ? 1 : 0.4
 
+        readonly property real pos: Math.max(0, Math.min(1, root.ratio()))
         Rectangle {
             id: groove
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            height: 6
-            radius: 3
-            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-        }
+            height: sliderArea.containsMouse || sliderArea.pressed ? 14 : 10
+            Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
+            radius: height / 2
+            color: Theme.a(Theme.text, 0.11)
 
-        Rectangle {
-            id: fill
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(2, trackArea.width * Math.max(0, Math.min(1, root.ratio())))
-            height: 6
-            radius: 3
-            color: Theme.accent
-            Behavior on width { enabled: !sliderArea.pressed; NumberAnimation { duration: 90 } }
+            Rectangle {
+                width: handle.x + handle.width / 2 + height / 2
+                height: parent.height
+                radius: height / 2
+                color: Theme.accent
+            }
+            Glass { rim: 0.38; lens: 4 }
         }
 
         Rectangle {
             id: handle
-            x: Math.max(0, Math.min(trackArea.width - width,
-                trackArea.width * Math.max(0, Math.min(1, root.ratio())) - width / 2))
+            width: 20
+            height: 20
+            radius: 10
+            x: (trackArea.width - width) * trackArea.pos
+            Behavior on x { enabled: !sliderArea.pressed; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            radius: 8
-            color: sliderArea.containsMouse || sliderArea.pressed ? Theme.accent : Theme.text
-            border.width: 2
-            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 24
-                height: 24
-                radius: 12
-                color: Theme.accent
-                opacity: sliderArea.pressed ? 0.28 : (sliderArea.containsMouse ? 0.16 : 0)
-                Behavior on opacity { NumberAnimation { duration: 120 } }
-            }
+            color: Theme.text
+            scale: sliderArea.pressed ? 1.15 : sliderArea.containsMouse ? 1.06 : 1
+            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+            Glass { rim: 0.6; lens: 4 }
         }
 
         MouseArea {
@@ -141,7 +133,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
 
             function update(mx) {
-                var r = Math.max(0, Math.min(1, (mx + 6) / trackArea.width));
+                var r = Math.max(0, Math.min(1, (mx - 6 - handle.width / 2) / (trackArea.width - handle.width)));
                 var v = root.quantize(root.from + r * (root.to - root.from));
                 if (v !== root.shown) {
                     root.shown = v;

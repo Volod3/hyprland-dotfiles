@@ -1,6 +1,7 @@
 import QtQuick
 
-// Годинник. Звичайний шрифт — рівні за шириною цифри; Doto — крапковий, з намальованою двокрапкою (рідна схожа на «‡»)
+// Годинник. Кожна цифра — у клітинці сталої ширини: нічого не сунеться, нова цифра м'яко проступає замість старої.
+// Doto — крапковий; двокрапка намальована (рідна схожа на «‡»)
 Row {
     id: d
     property string text: ""
@@ -9,23 +10,31 @@ Row {
     property color color: S.text
     readonly property bool doto: S.digits === "Doto"
     readonly property real fsize: doto ? size : S.digits === "Unbounded" ? size * 0.68 : size * 0.84
-    Text {
-        visible: !d.doto; text: d.text; color: d.color
-        font.family: S.digits; font.pixelSize: d.fsize; font.weight: d.weight; font.features: ({ "tnum": 1 })
-        height: d.size * 1.25; verticalAlignment: Text.AlignVCenter
-    }
+    TextMetrics { id: tm; font.family: S.digits; font.pixelSize: d.fsize; font.weight: d.weight; text: "0" }
     Repeater {
-        model: d.doto ? d.text.split(":") : []
-        Row {
-            required property string modelData
+        model: d.text.length
+        Item {
+            id: cell
             required property int index
-            Item {
-                visible: index > 0; width: d.size * 0.3; height: tx.height
-                Repeater { model: 2
-                    Rectangle { required property int index; readonly property int u: Math.max(2, Math.round(d.size * 0.1))
-                                width: u; height: u; radius: u * 0.25; color: d.color; x: (parent.width - u) / 2; y: parent.height * (index ? 0.64 : 0.42) } }
+            readonly property string ch: d.text.charAt(index)
+            readonly property bool sep: ch === ":"
+            property string shownCh: ch
+            onChChanged: if (sep || shownCh === ":") shownCh = ch; else swap.restart()
+            width: Math.ceil(sep ? d.size * 0.3 : tm.advanceWidth); height: Math.ceil(d.size * 1.2)
+            SequentialAnimation {
+                id: swap
+                NumberAnimation { target: tx; property: "opacity"; to: 0; duration: 130; easing.type: Easing.InQuad }
+                ScriptAction { script: cell.shownCh = cell.ch }
+                NumberAnimation { target: tx; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutQuad }
             }
-            Text { id: tx; text: modelData; color: d.color; font.family: S.digits; font.pixelSize: d.size; font.weight: d.weight }
+            Text {
+                id: tx
+                visible: !cell.sep; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: cell.shownCh; color: d.color; font.family: S.digits; font.pixelSize: d.fsize; font.weight: d.weight
+            }
+            Repeater { model: cell.sep ? 2 : 0
+                Rectangle { required property int index; readonly property int u: Math.max(2, Math.round(d.size * 0.1))
+                            width: u; height: u; radius: d.doto ? u * 0.25 : u / 2; color: d.color; x: (cell.width - u) / 2; y: cell.height * (index ? 0.60 : 0.38) } }
         }
     }
 }

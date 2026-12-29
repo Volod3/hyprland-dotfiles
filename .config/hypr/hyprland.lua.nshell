@@ -146,10 +146,13 @@ hl.config({
         -- звичайні вікна непрозорі (opacity 1.0), тож на них не впливає
         blur = {
             enabled   = true,
-            size      = 6,
-            passes    = 2,
-            vibrancy  = 0.18,
-            noise     = 0.012,
+            size      = 7,
+            passes    = 3,
+            vibrancy  = 0.28,
+            vibrancy_darkness = 0.2,
+            brightness = 1.0,
+            contrast  = 1.05,
+            noise     = 0.008,
             popups    = true,
             -- спливні меню розмиваються лише там, де вони справді непрозорі (не їхня тінь):
             -- інакше навколо меню Chrome / Electron видно «скляну» рамку
@@ -194,8 +197,8 @@ hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, da
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.46, bezier = "almostLinear" })
+hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 2.4,  bezier = "easeOutQuint" })
+hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.9,  bezier = "easeOutQuint" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
 hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "fade" })
@@ -215,15 +218,15 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "easeOutQuint", style = "slide" })
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "jellyMove", style = "slide" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slidefade 20%" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 4.6, bezier = "easeOutQuint", style = "slidefade 18%" })
 
 
 
 
 ---------------- windows
 hl.animation({ leaf = "windows",       enabled = true,  speed = 3.5, spring = "easy" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 3,  spring = "easy",         style = "popin 87%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.2,  bezier = "easeInOutCubic", style = "popin 90%" })   -- плавніше, ніж лінійно
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 3.8, bezier = "easeOutQuint", style = "popin 92%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.4,  bezier = "easeOutQuint", style = "popin 94%" })   -- плавніше, ніж лінійно
 
 --hl.animation({ leaf = "windowsIn",   enabled = true, speed = 6, spring = "jelly",     style = "popin 60%" })
 --hl.animation({ leaf = "windowsOut",  enabled = true, speed = 5, spring = "jellySoft", style = "popin 70%" })
@@ -388,9 +391,9 @@ hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallp
 hl.bind("SUPER + SHIFT + F23", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call sidepanel toggle"))
 
 
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --freeze -o /home/voltimeter/Картинки/\"Знімки вікон\" && ~/.config/wallpapers_QS/tools/sfx screenshot"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("hyprshot -m region --freeze -o /home/voltimeter/Картинки/\"Знімки вікон\" && ~/.config/wallpapers_QS/tools/sfx screenshot"))   -- виділити зону мишкою (Esc — скасувати)
-hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m output -m active -o /home/voltimeter/Картинки/\"Знімки вікон\" && ~/.config/wallpapers_QS/tools/sfx screenshot"))   -- одразу весь активний екран, без «заморожування» й кліку
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/wallpapers_QS/tools/shot region"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/wallpapers_QS/tools/shot region"))   -- виділити зону мишкою (Esc — скасувати)
+hl.bind("Print", hl.dsp.exec_cmd("~/.config/wallpapers_QS/tools/shot screen"))   -- одразу весь активний екран, без «заморожування» й кліку
 
 
 -- Move focus with mainMod + arrow keys

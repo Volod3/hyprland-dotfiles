@@ -65,7 +65,7 @@ DEFAULTS = {
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
     "mouse.binds": "[]",
-    "ui.font": "Onest", "ui.font_head": "", "ui.font_digits": "", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,      # вигляд nshell (читає сам)
+    "ui.font": "Onest", "ui.font_head": "Handjet", "ui.font_digits": "Doto", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,      # вигляд nshell (читає сам)
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
@@ -136,8 +136,7 @@ def monitor_name():
 
 
 # ── кнопки миші: що вміє «дія» ──
-SHOT = ('d="$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME/Pictures)/Знімки вікон"; [ -d "$d" ] || d="$(dirname "$d")/Screenshots"; '
-        'mkdir -p "$d"; hyprshot -m region --freeze -o "$d" && ~/.config/wallpapers_QS/tools/sfx screenshot')
+SHOT = '~/.config/wallpapers_QS/tools/shot region'
 MOUSE_ACTIONS = {
     "ws_next":    'hl.dsp.focus({ workspace = "e+1" })',
     "ws_prev":    'hl.dsp.focus({ workspace = "e-1" })',

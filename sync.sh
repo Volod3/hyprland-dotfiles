@@ -23,7 +23,7 @@ cd "$REPO/.config"
 # резервні копії, кеші, логи, особисте
 find . \( -name '*.before*' -o -name '*.bak' -o -name '*.bak.*' -o -name '*-bak' -o -name '*.zip' -o -name '*.tmp' \
           -o -name '*.pyc' -o -name '*.onnx' -o -name 'chat_history*' -o -name '*.log' -o -name 'fish_variables' \
-          -o -name '.qmlls.ini' -o -name 'brave-api-key' -o -name 'touchpad.lua' -o -name 'build.py.glass' -o -name 'popctl.v1' -o -path './hypr/hyprland.conf' \) -delete
+          -o -name '.qmlls.ini' -o -name 'brave-api-key' -o -name 'touchpad.lua' -o -name 'build.py.glass' -o -name 'popctl.v1' -o -name '*.full.webp' -o -path './hypr/hyprland.conf' \) -delete
 find . -type d \( -name __pycache__ -o -name logs -o -name state -o -name backup -o -name old -o -name cache \) -prune -exec rm -rf {} +
 cd "$REPO"
 git status --short | head -40

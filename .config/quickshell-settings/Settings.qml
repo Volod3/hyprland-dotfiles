@@ -128,9 +128,9 @@ Scope {
         { title: "Шрифти", icon: "\uf031", items: [
             { type: "fonts", key: "ui.font", label: "Основний шрифт", hint: "панель, меню, налаштування, сповіщення", sample: "Привіт, їжаче", options: fontList },
             { type: "fonts", key: "ui.font_head", label: "Заголовки", sample: "Налаштування",
-              options: [ { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" }, { v: "Handjet", t: "Крапковий" } ] },
+              options: [ { v: "Handjet", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" } ] },
             { type: "fonts", key: "ui.font_digits", label: "Годинник", sample: "12:45",
-              options: [ { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Doto", t: "Крапковий" } ] },
+              options: [ { v: "Doto", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ] },
             { type: "slider", key: "ui.text", label: "Розмір тексту", from: 90, to: 115, step: 5, suffix: "%" }
         ]},
         { title: "Панель", icon: "\uf0c9", items: [
@@ -263,8 +263,8 @@ Scope {
               cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f qs -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }
         ]},
         { title: "Знімки екрана", icon: "\uf030", items: [
-            { type: "button", label: "Знімок частини екрана", hint: "виділи мишкою зону · Shift+Print або Win+Shift+S", text: "Зняти",
-              cmd: "sleep 0.4; d=\"$(xdg-user-dir PICTURES)/Знімки вікон\"; [ -d \"$d\" ] || d=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$d\"; hyprshot -m region --freeze -o \"$d\" && ~/.config/wallpapers_QS/tools/sfx screenshot" },
+            { type: "button", label: "Знімок частини екрана", hint: "клік по вікну або своя рамка · Win+Shift+S чи Shift+Print", text: "Зняти",
+              cmd: "~/.config/wallpapers_QS/tools/shot region" },
             { type: "note", label: "Весь екран", hint: "клавіша Print — знімок одразу зберігається в «Знімки вікон» і копіюється в буфер" },
             { type: "button", label: "Папка зі знімками", text: "Відкрити",
               cmd: "d=\"$(xdg-user-dir PICTURES)/Знімки вікон\"; [ -d \"$d\" ] || d=\"$(xdg-user-dir PICTURES)/Screenshots\"; xdg-open \"$d\"" }
@@ -434,37 +434,21 @@ Scope {
             DragHandle { win: win; key: "settings"; defX: ((win.screen ? win.screen.width : 1920) - 940) / 2
                          defY: ((win.screen ? win.screen.height : 1080) - 720) / 2; color: Theme.text; accent: Theme.accent; z: 100 }
 
-            // (раніше тут було 6 тонких рамок-«тіней» — вони виглядали як смужки довкола вікна)
-            Rectangle {
-                id: panelMask
-                anchors.fill: parent
-                radius: 26
-                color: "black"
-                visible: false
-                layer.enabled: true
-                antialiasing: true
-            }
             // --------------------------------------------------- скло ------
             Rectangle {
                 id: panel
                 anchors.fill: parent
                 radius: 26
-                border.width: 1
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.16)
-                antialiasing: true
-                // clip: true обрізав би вміст ПРЯМОКУТНИКОМ — плями й блиск вилазили за заокруглені кути
-                // (звідси «смужки» й гострі краї). Тепер вміст обрізається маскою точно по формі скла.
-                layer.enabled: true
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: panelMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
+                color: "transparent"
+                Glass { tint: Theme.a(Theme.bg1, Theme.glass ? 0.70 : 1); r: 26; rim: 0.62; lens: 9; glow: Theme.a(Theme.accent, 0.25) }
 
-                // напівпрозоре скло: крізь нього видно розмиті шпалери (layer_rule blur)
-                color: Qt.rgba(Theme.bg1.r, Theme.bg1.g, Theme.bg1.b, Theme._ui["ui.glass"] !== false ? 0.88 : 1)
+                // поява: картка м'яко підростає
+                property bool up: false
+                Component.onCompleted: up = true
+                opacity: up ? 1 : 0; scale: up ? 1 : 0.97
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
 
                 // ================================================= сайдбар ===
                 Item {
@@ -475,20 +459,12 @@ Scope {
                     anchors.margins: 12
                     width: 226
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 16
-                        color: "transparent"
-                        border.width: 0
-                        border.color: Theme.strokeSoft
-                    }
-
                     // пошук по всіх налаштуваннях
                     Rectangle {
                         id: logo
                         x: 10; y: 14; width: parent.width - 20; height: 40; radius: 20
                         color: Theme.panel
-                        border.width: 1; border.color: searchF.activeFocus ? Theme.accent : "transparent"
+                        Glass { rim: 0.4; lens: 5 }
                         Text { x: 15; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "\uf002"; color: Theme.textMute; font.family: Theme.icon; font.pixelSize: Theme.px(13) }
                         TextInput {
                             id: searchF
@@ -530,6 +506,17 @@ Scope {
                         }
                     }
 
+                    // вибраний пункт — крапля скла, що плавно переїжджає
+                    Rectangle {
+                        id: drop
+                        visible: nav.visible && navRep.count > 0
+                        readonly property int at: { for (let i = 0; i < navRep.count; i++) if (navRep.model[i].p === root.page) return i; return 0 }
+                        x: nav.x; width: nav.width; height: nav.itemH; radius: Math.min(14, height / 2)
+                        y: nav.y + at * (nav.itemH + nav.spacing)
+                        color: Theme.a(Theme.accent, 0.20)
+                        Behavior on y { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                        Glass { rim: 0.5; lens: 6 }
+                    }
                     // навігація
                     Column {
                         id: nav
@@ -579,24 +566,9 @@ Scope {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: 10
-                                    color: root.page === modelData.p
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13)
-                                        : (navMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.06) : "transparent")
-                                    border.width: root.page === modelData.p ? 1 : 0
-                                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                }
-
-                                Rectangle {
-                                    visible: root.page === modelData.p
-                                    width: 3
-                                    height: 18
-                                    radius: 2
-                                    color: Theme.accent
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: -2
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    radius: Math.min(14, height / 2)
+                                    color: Theme.a(Theme.text, navMa.containsMouse && root.page !== modelData.p ? 0.07 : 0)
+                                    Behavior on color { ColorAnimation { duration: 160 } }
                                 }
 
                                 Text {
@@ -648,10 +620,9 @@ Scope {
                         Rectangle {
                             width: parent.width
                             height: 30
-                            radius: 9
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-                            border.width: 1
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            radius: 15
+                            color: Theme.panel
+                            Glass { rim: 0.35; lens: 5 }
 
                             Rectangle {
                                 id: themeDot
@@ -678,7 +649,7 @@ Scope {
                         }
 
                         Text {
-                            text: "Esc — закрити · Win+I"
+                            text: "Esc — закрити"
                             color: Theme.textMute
                             font.family: Theme.mono
                             font.pixelSize: Theme.px(11)
@@ -732,10 +703,9 @@ Scope {
                             anchors.top: parent.top
                             width: 30
                             height: 30
-                            radius: 9
-                            color: closeMa.containsMouse ? Qt.rgba(1, 0.439, 0.588, 0.18) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05)
-                            border.width: 1
-                            border.color: closeMa.containsMouse ? Qt.rgba(1, 0.439, 0.588, 0.45) : Theme.strokeSoft
+                            radius: 15
+                            color: closeMa.containsMouse ? Theme.a(Theme.danger, 0.22) : Theme.panel
+                            Glass { rim: 0.4; lens: 5 }
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
@@ -773,24 +743,37 @@ Scope {
                         anchors.bottom: statusBar.top
                         anchors.bottomMargin: 10
 
-                        Loader { id: keybinds; anchors.fill: parent; active: root.page === 0; visible: active; sourceComponent: Component { KeybindsPage { bridge: root.br } } }
-                        Loader { anchors.fill: parent; active: root.page === 1; visible: active; sourceComponent: Component { AppearancePage { bridge: root.br } } }
-                        Loader { anchors.fill: parent; active: root.page === 2; visible: active; sourceComponent: Component { SchemaPage { schema: root.effectsSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 4; visible: active; sourceComponent: Component { SchemaPage { schema: root.powerSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 5; visible: active; sourceComponent: Component { SchemaPage { schema: root.displaySchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 6; visible: active; sourceComponent: Component { SchemaPage { schema: root.keyboardSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 7; visible: active; sourceComponent: Component { SchemaPage { schema: root.mouseSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 8; visible: active; sourceComponent: Component { SchemaPage { schema: root.windowsSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 9; visible: active; sourceComponent: Component { SchemaPage { schema: root.notifySchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 10; visible: active; sourceComponent: Component { SchemaPage { schema: root.disksSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 11; visible: active; sourceComponent: Component { SchemaPage { schema: root.themesSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 12; visible: active; sourceComponent: Component { SchemaPage { schema: root.audioSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 13; visible: active; sourceComponent: Component { SchemaPage { schema: root.netSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 14; visible: active; sourceComponent: Component { SchemaPage { schema: root.btSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 15; visible: active; sourceComponent: Component { SchemaPage { schema: root.timeSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 16; visible: active; sourceComponent: Component { SchemaPage { schema: root.remoteSchema; find: root.find; live: true } } }
-                        Loader { anchors.fill: parent; active: root.page === 17; visible: active; sourceComponent: Component { SchemaPage { schema: root.lookSchema; find: root.find } } }
-                        Loader { anchors.fill: parent; active: root.page === 3; visible: active; sourceComponent: Component { SystemPage { bridge: root.br } } }
+                        component Pg: Loader {
+                            id: pg
+                            property int n: 0
+                            readonly property bool on: root.page === n
+                            property bool seen: on
+                            onOnChanged: if (on) seen = true
+                            anchors.fill: parent
+                            active: seen
+                            visible: on
+                            opacity: on ? 1 : 0
+                            Behavior on opacity { enabled: pg.on; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                            transform: Translate { y: pg.on ? 0 : 12; Behavior on y { enabled: pg.on; NumberAnimation { duration: 340; easing.type: Easing.OutQuint } } }
+                        }
+                        Pg { id: keybinds; n: 0; sourceComponent: Component { KeybindsPage { bridge: root.br } } }
+                        Pg { n: 1; sourceComponent: Component { AppearancePage { bridge: root.br } } }
+                        Pg { n: 2; sourceComponent: Component { SchemaPage { schema: root.effectsSchema; find: root.page === 2 ? root.find : ""; live: true } } }
+                        Pg { n: 4; sourceComponent: Component { SchemaPage { schema: root.powerSchema; find: root.page === 4 ? root.find : "" } } }
+                        Pg { n: 5; sourceComponent: Component { SchemaPage { schema: root.displaySchema; find: root.page === 5 ? root.find : "" } } }
+                        Pg { n: 6; sourceComponent: Component { SchemaPage { schema: root.keyboardSchema; find: root.page === 6 ? root.find : "" } } }
+                        Pg { n: 7; sourceComponent: Component { SchemaPage { schema: root.mouseSchema; find: root.page === 7 ? root.find : "" } } }
+                        Pg { n: 8; sourceComponent: Component { SchemaPage { schema: root.windowsSchema; find: root.page === 8 ? root.find : "" } } }
+                        Pg { n: 9; sourceComponent: Component { SchemaPage { schema: root.notifySchema; find: root.page === 9 ? root.find : "" } } }
+                        Pg { n: 10; sourceComponent: Component { SchemaPage { schema: root.disksSchema; find: root.page === 10 ? root.find : "" } } }
+                        Pg { n: 11; sourceComponent: Component { SchemaPage { schema: root.themesSchema; find: root.page === 11 ? root.find : "" } } }
+                        Pg { n: 12; sourceComponent: Component { SchemaPage { schema: root.audioSchema; find: root.page === 12 ? root.find : ""; live: true } } }
+                        Pg { n: 13; sourceComponent: Component { SchemaPage { schema: root.netSchema; find: root.page === 13 ? root.find : ""; live: true } } }
+                        Pg { n: 14; sourceComponent: Component { SchemaPage { schema: root.btSchema; find: root.page === 14 ? root.find : ""; live: true } } }
+                        Pg { n: 15; sourceComponent: Component { SchemaPage { schema: root.timeSchema; find: root.page === 15 ? root.find : ""; live: true } } }
+                        Pg { n: 16; sourceComponent: Component { SchemaPage { schema: root.remoteSchema; find: root.page === 16 ? root.find : ""; live: true } } }
+                        Pg { n: 17; sourceComponent: Component { SchemaPage { schema: root.lookSchema; find: root.page === 17 ? root.find : "" } } }
+                        Pg { n: 3; sourceComponent: Component { SystemPage { bridge: root.br } } }
                     }
 
                     Item {

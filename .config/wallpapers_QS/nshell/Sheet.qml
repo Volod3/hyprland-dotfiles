@@ -20,7 +20,7 @@ Scope {
     property bool open: Sh.active === name
     readonly property bool alive: open || hold.running
     onOpenChanged: if (!open) hold.restart()
-    Timer { id: hold; interval: 230 }
+    Timer { id: hold; interval: 260 }
 
     LazyLoader {
         active: sheet.alive
@@ -46,9 +46,8 @@ Scope {
                 width: parent.width
                 height: Math.min(parent.height, ld.implicitHeight + sheet.pad * 2)
                 radius: S.r
-                color: S.panel
-                border.width: 1; border.color: S.line
-                clip: true
+                color: "transparent"
+                Glass { tint: S.panel; r: S.r; rim: 0.62; lens: 9; glow: S.a(S.accent, 0.25) }
                 property bool up: false
                 Component.onCompleted: up = true
                 readonly property bool on: up && sheet.open
@@ -59,13 +58,16 @@ Scope {
                 Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
                 Behavior on opacity { NumberAnimation { duration: S.fast + 40; easing.type: Easing.OutCubic } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
-                Behavior on height { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
-                Loader {
-                    id: ld
-                    x: sheet.pad; y: sheet.pad
-                    width: parent.width - sheet.pad * 2
-                    focus: true
-                    sourceComponent: sheet.body
+                Behavior on height { enabled: armT.done; NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+                Item {                      // вміст обрізається по картці: під час зміни висоти нічого не стирчить
+                    anchors.fill: parent; anchors.margins: 1; clip: true
+                    Loader {
+                        id: ld
+                        x: sheet.pad - 1; y: sheet.pad - 1
+                        width: parent.width + 2 - sheet.pad * 2
+                        focus: true
+                        sourceComponent: sheet.body
+                    }
                 }
                 Keys.onEscapePressed: Sh.close()
             }

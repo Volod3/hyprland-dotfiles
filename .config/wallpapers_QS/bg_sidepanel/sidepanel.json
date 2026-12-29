@@ -129,9 +129,9 @@
       "icon": "󰄀",
       "align": "center",
       "closeOnClick": true,
-      "requires": "hyprshot",
+      "requires": "grim",
       "sub": "Область",
-      "toggleCmd": "sleep 0.45; hyprshot -m region --freeze -o \"$HOME/Картинки/Знімки вікон\""
+      "toggleCmd": "sleep 0.45; ~/.config/wallpapers_QS/tools/shot region"
     },
     "gamemode": {
       "title": "Ігровий режим",

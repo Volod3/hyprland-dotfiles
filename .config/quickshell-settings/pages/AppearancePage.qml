@@ -75,7 +75,7 @@ Item {
 
         Column {
             width: 291
-            spacing: 6
+            spacing: 12
 
             SectionTitle { title: "Компонування"; icon: "\uf0c9"; width: parent.width }
 
@@ -138,7 +138,7 @@ Item {
 
         Column {
             width: 291
-            spacing: 6
+            spacing: 12
 
             SectionTitle { title: "Розмиття"; icon: "\uf0c2"; width: parent.width }
 

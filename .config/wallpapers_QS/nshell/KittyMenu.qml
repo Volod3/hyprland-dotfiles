@@ -23,7 +23,7 @@ Scope {
     property real py: 0
     property int sel: -1
 
-    readonly property color cBg: S.a(S.bg, S.glass ? 0.86 : 1)
+    readonly property color cBg: S.panel
     readonly property color cHover: S.cardHi
     readonly property color cBorder: S.line
     readonly property color cAccent: S.accent
@@ -112,16 +112,15 @@ Scope {
             x: Math.max(8, Math.min(km.px + 2, mwin.width - width - 8))
             y: km.py + 2 + height > mwin.height - 8 ? Math.max(8, km.py - height - 2) : km.py + 2
             radius: S.rCard
-            color: km.cBg
-            border.width: 1
-            border.color: km.cBorder
+            color: "transparent"
+            Glass { tint: km.cBg; rim: 0.62; lens: 8; glow: S.a(S.accent, 0.25) }
             focus: km.shown
 
             opacity: km.shown ? 1 : 0
             scale: km.shown ? 1 : 0.94
             transformOrigin: Item.TopLeft
-            Behavior on opacity { NumberAnimation { duration: km.shown ? 120 : 90 } }
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuint } }
+            Behavior on opacity { NumberAnimation { duration: km.shown ? 160 : 130 } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
 
             Keys.onEscapePressed: km.close()
             Keys.onUpPressed: { let i = km.sel; do { i = (i - 1 + km.items.length) % km.items.length } while (!km.enabled(km.items[i])); km.sel = i }

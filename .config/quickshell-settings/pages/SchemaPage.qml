@@ -91,32 +91,32 @@ Item {
         setP.running = true
     }
 
-    property var allLayouts: []
+    property var allLayouts: Vals.lists.layouts || []
     Process {
         id: layP
         running: true
         command: [page.ctl, "layouts"]
-        stdout: StdioCollector { onStreamFinished: { try { page.allLayouts = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const l = JSON.parse(text); page.allLayouts = l; Vals.putList("layouts", l) } catch (e) {} } }
     }
     // теми робочого столу (сторінка «Теми»)
-    property var themeList: []
+    property var themeList: Vals.lists.themes || []
     readonly property bool hasThemes: JSON.stringify(schema).indexOf('"themes"') >= 0
     Process {
         id: thP
         running: page.hasThemes
         command: [Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/theme", "list"]
-        stdout: StdioCollector { onStreamFinished: { try { page.themeList = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const l = JSON.parse(text); page.themeList = l; Vals.putList("themes", l) } catch (e) {} } }
     }
     Timer { id: thReload; interval: 3500; onTriggered: { thP.running = false; thP.running = true } }
 
     // монітори (сторінка «Екран» → «Дисплеї»)
-    property var monitors: []
+    property var monitors: Vals.lists.monitors || []
     readonly property bool hasDisplays: JSON.stringify(schema).indexOf('"displays"') >= 0
     Process {
         id: monP
         running: page.hasDisplays
         command: [page.ctl, "monitors"]
-        stdout: StdioCollector { onStreamFinished: { try { page.monitors = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const l = JSON.parse(text); page.monitors = l; Vals.putList("monitors", l) } catch (e) {} } }
     }
     Timer { id: monReload; interval: 900; onTriggered: { monP.running = false; monP.running = true } }
     Process {
@@ -135,13 +135,13 @@ Item {
     }
 
     // теми курсора (галерея з прев'ю) — тільки якщо на сторінці є такий рядок
-    property var cursorThemes: []
+    property var cursorThemes: Vals.lists.cursors || []
     readonly property bool hasCursors: JSON.stringify(schema).indexOf('"cursors"') >= 0
     Process {
         id: curP
         running: page.hasCursors
         command: [page.ctl, "cursors"]
-        stdout: StdioCollector { onStreamFinished: { try { page.cursorThemes = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const l = JSON.parse(text); page.cursorThemes = l; Vals.putList("cursors", l) } catch (e) {} } }
     }
     function layoutName(code) { const l = allLayouts.find(x => x.code === code); return l ? l.name : code }
     function curLayouts(key) { return String(val(key, "")).split(",").map(x => x.trim()).filter(x => x.length) }
@@ -159,39 +159,10 @@ Item {
         id: getP
         command: [page.ctl, "get"]
         stdout: StdioCollector {
-            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) { page.vals = j.values; Vals.v = j.values } } catch (e) {} ; page.loaded = true }
+            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) { page.vals = j.values; Vals.put(j.values) } } catch (e) {} ; page.loaded = true }
         }
     }
-    // поки вперше вантажаться значення сторінки — угорі крутиться стрілочка (а не порожні / типові значення)
     property bool loaded: Object.keys(Vals.v).length > 0
-    Rectangle {
-        id: loadBadge
-        readonly property bool show: getP.running && !page.loaded
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: show ? 6 : -height - 4
-        Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-        opacity: show ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 240 } }
-        visible: opacity > 0
-        z: 60
-        width: loadRow.implicitWidth + 26; height: 32; radius: 16
-        color: Theme.bg0
-        border.width: 1; border.color: Theme.accent
-        Row {
-            id: loadRow
-            anchors.centerIn: parent
-            spacing: 8
-            Text {
-                id: spinIcon
-                text: "\uf021"                    // стрілочка «оновити»
-                font.family: Theme.mono; font.pixelSize: Theme.px(14)
-                color: Theme.accent
-                anchors.verticalCenter: parent.verticalCenter
-                RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: loadBadge.visible }
-            }
-            Text { font.family: Theme.mono; text: "Завантаження…"; color: Theme.text; font.pixelSize: Theme.px(12); anchors.verticalCenter: parent.verticalCenter }
-        }
-    }
     Process {
         id: setP
         stdout: StdioCollector {
@@ -218,8 +189,7 @@ Item {
         Behavior on anchors.bottomMargin { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         width: toastText.implicitWidth + 28; height: 30; radius: 15
         color: Theme.bg0
-        border.width: 1
-        border.color: page.note.indexOf("Помилка") === 0 ? "#ff9db0" : Theme.accent
+        Glass { rim: 0.6; lens: 5 }
         opacity: page.note.length ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
         visible: opacity > 0
@@ -228,8 +198,8 @@ Item {
             id: toastText
             anchors.centerIn: parent
             text: page.note
-            color: page.note.indexOf("Помилка") === 0 ? "#ff9db0" : Theme.text
-            font.pixelSize: Theme.px(12); font.bold: true
+            color: page.note.indexOf("Помилка") === 0 ? Theme.danger : Theme.text
+            font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
         }
     }
 
@@ -237,7 +207,7 @@ Item {
         id: flick
         anchors.fill: parent
         anchors.rightMargin: 14          // місце для смуги прокрутки
-        opacity: page.loaded ? 1 : 0.35         // поки вантажиться — притінено (щоб не плутати з типовими значеннями)
+        opacity: page.loaded ? 1 : 0            // найперший запуск: м'яко проступає, щойно є справжні значення
         Behavior on opacity { NumberAnimation { duration: 260 } }
         contentHeight: col.implicitHeight + 20
         clip: true
@@ -246,7 +216,7 @@ Item {
         Column {
             id: col
             width: flick.width - 4
-            spacing: 18
+            spacing: 20
 
             Repeater {
                 model: page.schema.filter(x => page.has(x))
@@ -263,8 +233,7 @@ Item {
                         height: rows.implicitHeight + 12
                         radius: Theme.radius
                         color: Theme.panel
-                        border.width: 1
-                        border.color: Theme.strokeSoft
+                        Glass { rim: 0.3; lens: 6 }
 
                         Column {
                             id: rows
@@ -283,16 +252,16 @@ Item {
                                     Rectangle { anchors.fill: parent; anchors.leftMargin: -8; anchors.rightMargin: -8; anchors.topMargin: 2; anchors.bottomMargin: 2; radius: 12; color: Theme.accent
                                                 opacity: page.hitRow === row ? 0.18 : 0; Behavior on opacity { NumberAnimation { duration: 300 } } }
                                     property bool open: false        // розгорнутий список (розкладки)
-                                    height: it.type === "slider" ? 62
+                                    height: it.type === "slider" ? (it.hint ? 80 : 68)
                                           : it.type === "layouts" ? 58 + (open ? 250 : 0)
-                                          : it.type === "cursors" ? 62 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
-                                          : it.type === "fonts" ? 50 + Math.ceil(it.options.length / 3) * 72
-                                          : it.type === "displays" ? 50 + dispCol.implicitHeight
-                                          : it.type === "themes" ? 62 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
+                                          : it.type === "cursors" ? 68 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
+                                          : it.type === "fonts" ? (it.hint ? 62 : 46) + Math.ceil(it.options.length / 3) * 72
+                                          : it.type === "displays" ? 68 + dispCol.implicitHeight
+                                          : it.type === "themes" ? 68 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
                                           : it.type === "mousebinds" ? (mbLoader.item ? mbLoader.item.implicitHeight + 24 : 60)
                                           : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
-                                          : (it.hint || it.hintKey ? 54 : 44)
+                                          : (it.hint || it.hintKey ? 60 : 50)
                                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
                                     clip: it.type === "layouts"
 
@@ -358,7 +327,7 @@ Item {
                                                      : (lma.containsMouse && row.it.key ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07) : "transparent")
                                                 border.width: e.on ? 1 : 0
                                                 border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Behavior on color { ColorAnimation { duration: 180 } }
                                                 MouseArea { id: lma; anchors.fill: parent; hoverEnabled: true
                                                             cursorShape: row.it.key ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                             onClicked: if (row.it.key && !li.e.on) page.act(row.it.key, li.e.v) }
@@ -366,14 +335,14 @@ Item {
                                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                                     width: 32; height: 32; radius: 10
                                                     color: li.e.on ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.mono; font.pixelSize: Theme.px(15)
+                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.icon; font.pixelSize: Theme.px(15)
                                                            color: li.e.on ? Theme.bg0 : Theme.text }
                                                 }
                                                 Column {
                                                     x: 50; anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 58 - btns.width - 8
                                                     spacing: 1
-                                                    Text { font.family: Theme.mono; width: parent.width; text: li.e.t || ""; color: Theme.text; font.pixelSize: Theme.px(13); font.bold: li.e.on === true; elide: Text.ElideRight }
+                                                    Text { font.family: Theme.mono; width: parent.width; text: li.e.t || ""; color: Theme.text; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold; elide: Text.ElideRight }
                                                     Text { font.family: Theme.mono; width: parent.width; text: li.e.sub || ""; visible: text.length > 0; color: Theme.textMute; font.pixelSize: Theme.px(11); elide: Text.ElideRight }
                                                 }
                                                 Row {
@@ -386,11 +355,11 @@ Item {
                                                         Rectangle {
                                                             required property var modelData
                                                             readonly property var b: modelData
-                                                            width: btxt.implicitWidth + 20; height: 28; radius: 9
+                                                            width: btxt.implicitWidth + 20; height: 30; radius: 15
                                                             color: b.on ? Theme.accent : (bma.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                             border.width: b.on ? 0 : 1; border.color: Theme.stroke
-                                                            Text { font.family: Theme.mono; id: btxt; anchors.centerIn: parent; text: b.t; font.pixelSize: Theme.px(12); font.bold: b.on === true
-                                                                   color: b.on ? Theme.bg0 : (b.danger ? "#ff9db0" : Theme.text) }
+                                                            Text { font.family: Theme.mono; id: btxt; anchors.centerIn: parent; text: b.t; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
+                                                                   color: b.on ? Theme.bg0 : (b.danger ? Theme.danger : Theme.text) }
                                                             MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                                         onClicked: page.act(row.it.actKey || "list.action", b.act) }
                                                         }
@@ -412,13 +381,13 @@ Item {
                                             Rectangle {
                                                 required property var modelData
                                                 readonly property bool on: String(page.val(row.it.key, "")).replace("[[EMPTY]]", "") === String(modelData.v)
-                                                width: lbl.implicitWidth + 22; height: 28; radius: 9
+                                                width: lbl.implicitWidth + 22; height: 30; radius: 15
                                                 color: on ? Theme.accent : (cma.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                 border.width: on ? 0 : 1
                                                 border.color: Theme.stroke
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Behavior on color { ColorAnimation { duration: 180 } }
                                                 Text { font.family: Theme.mono; id: lbl; anchors.centerIn: parent; text: modelData.tKey ? String(page.val(modelData.tKey, modelData.t)) : modelData.t
-                                                       font.pixelSize: Theme.px(12); font.bold: on; color: on ? Theme.bg0 : Theme.text }
+                                                       font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; color: on ? Theme.bg0 : Theme.text }
                                                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, modelData.v) }
                                             }
                                         }
@@ -436,7 +405,7 @@ Item {
                                             Rectangle {
                                                 required property string modelData
                                                 required property int index
-                                                height: 30; radius: 10
+                                                height: 30; radius: 15
                                                 width: lt.implicitWidth + 44
                                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
                                                 border.width: 1; border.color: Theme.stroke
@@ -452,10 +421,10 @@ Item {
                                             }
                                         }
                                         Rectangle {
-                                            height: 30; radius: 10; width: addT.implicitWidth + 22
+                                            height: 30; radius: 15; width: addT.implicitWidth + 22
                                             color: row.open ? Theme.accent : (am.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                             border.width: row.open ? 0 : 1; border.color: Theme.stroke
-                                            Text { font.family: Theme.mono; id: addT; anchors.centerIn: parent; text: row.open ? "Готово" : "+ Додати"; font.pixelSize: Theme.px(12); font.bold: true; color: row.open ? Theme.bg0 : Theme.text }
+                                            Text { font.family: Theme.mono; id: addT; anchors.centerIn: parent; text: row.open ? "Готово" : "+ Додати"; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; color: row.open ? Theme.bg0 : Theme.text }
                                             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { row.open = !row.open; if (row.open) { lsearch.text = ""; lsearch.forceActiveFocus() } } }
                                         }
                                     }
@@ -466,7 +435,7 @@ Item {
                                         color: Qt.rgba(0, 0, 0, 0.22)
                                         border.width: 1; border.color: Theme.strokeSoft
                                         Rectangle {
-                                            x: 8; y: 8; width: parent.width - 16; height: 30; radius: 9
+                                            x: 8; y: 8; width: parent.width - 16; height: 32; radius: 16
                                             color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: lsearch.activeFocus ? Theme.accent : Theme.stroke
                                             TextInput { font.family: Theme.mono;
                                                 id: lsearch
@@ -489,7 +458,7 @@ Item {
                                                 readonly property bool has: page.curLayouts(row.it.key).indexOf(modelData.code) >= 0
                                                 width: ListView.view.width; height: 32; radius: 8
                                                 color: lm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10) : "transparent"
-                                                Text { font.family: Theme.mono; x: 10; anchors.verticalCenter: parent.verticalCenter; text: has ? "✓" : ""; color: Theme.accent; font.bold: true }
+                                                Text { font.family: Theme.mono; x: 10; anchors.verticalCenter: parent.verticalCenter; text: has ? "✓" : ""; color: Theme.accent; font.weight: Font.DemiBold }
                                                 Text { font.family: Theme.mono; x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: has ? Theme.accent : Theme.text; font.pixelSize: Theme.px(13) }
                                                 Text { font.family: Theme.mono; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.code; color: Theme.textMute; font.pixelSize: Theme.px(11) }
                                                 MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -510,7 +479,7 @@ Item {
                                             Rectangle {
                                                 required property string modelData
                                                 readonly property bool on: String(page.val(row.it.key, "")) === modelData
-                                                width: 52; height: 28; radius: 9
+                                                width: 52; height: 30; radius: 15
                                                 color: on ? Theme.accent : (pm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                 border.width: on ? 0 : 1; border.color: Theme.stroke
                                                 Text { font.family: Theme.mono; anchors.centerIn: parent; text: modelData; font.pixelSize: Theme.px(11); color: on ? Theme.bg0 : Theme.textDim }
@@ -518,7 +487,7 @@ Item {
                                             }
                                         }
                                         Rectangle {
-                                            width: 112; height: 34; radius: 10
+                                            width: 112; height: 34; radius: 17
                                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
                                             border.width: 1; border.color: Theme.accent
                                             Row {
@@ -533,7 +502,7 @@ Item {
                                                         Text {
                                                             anchors.centerIn: parent
                                                             text: modelData.part === "sep" ? ":" : (modelData.part === "h" ? t.split(":")[0] : t.split(":")[1])
-                                                            color: Theme.text; font.pixelSize: Theme.px(16); font.bold: true; font.family: Theme.mono
+                                                            color: Theme.text; font.pixelSize: Theme.px(16); font.weight: Font.DemiBold; font.family: Theme.mono
                                                         }
                                                         MouseArea {
                                                             visible: modelData.part !== "sep"
@@ -555,7 +524,7 @@ Item {
                                         visible: row.it.type === "text"
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: row.it.width || 240; height: 30; radius: 9
+                                        width: row.it.width || 240; height: 32; radius: 16
                                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.06)
                                         border.width: ti.activeFocus ? 1 : 1
                                         border.color: ti.activeFocus ? Theme.accent : Theme.stroke
@@ -610,7 +579,7 @@ Item {
                                     // ── шрифти: картки зі зразком ──
                                     Flow {
                                         visible: row.it.type === "fonts"
-                                        x: 0; y: 50; width: parent.width; spacing: 8
+                                        x: 0; y: row.it.hint ? 58 : 40; width: parent.width; spacing: 8
                                         Repeater {
                                             model: row.it.type === "fonts" ? row.it.options : []
                                             Rectangle {
@@ -619,7 +588,7 @@ Item {
                                                 width: Math.floor((parent.width - 16) / 3); height: 64; radius: 14
                                                 color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : fma.containsMouse ? Theme.panelHi : "transparent"
                                                 border.width: on ? 2 : 1; border.color: on ? Theme.accent : Theme.stroke
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Behavior on color { ColorAnimation { duration: 180 } }
                                                 Text { x: 14; y: 9; width: parent.width - 24; elide: Text.ElideRight; text: row.it.sample; color: Theme.text
                                                        font.family: parent.modelData.v || Theme.mono; font.pixelSize: 18; font.weight: parent.modelData.v === "Doto" ? Font.Black : Font.DemiBold }
                                                 Text { x: 14; y: 38; text: parent.modelData.t; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: 12 }
@@ -631,7 +600,7 @@ Item {
                                     // ── галерея тем ──
                                     Flow {
                                         visible: row.it.type === "themes"
-                                        x: 0; y: 54
+                                        x: 0; y: 58
                                         width: parent.width
                                         spacing: 14
                                         Repeater {
@@ -694,8 +663,8 @@ Item {
                                                     anchors.top: tthumb.bottom; anchors.topMargin: 10
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     spacing: 8
-                                                    Text { text: tcard.t.icon + "  " + tcard.t.name; color: tcard.t.current ? Theme.accent : Theme.text
-                                                           font.pixelSize: Theme.px(13); font.bold: tcard.t.current; font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter }
+                                                    Text { text: tcard.t.name; color: tcard.t.current ? Theme.accent : Theme.text
+                                                           font.pixelSize: Theme.px(13); font.weight: Font.DemiBold; font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter }
                                                     Repeater {
                                                         model: [tcard.t.palette.accent, tcard.t.palette.accent2]
                                                         Rectangle { required property string modelData; width: 10; height: 10; radius: 5; color: modelData; anchors.verticalCenter: parent.verticalCenter }
@@ -716,7 +685,7 @@ Item {
                                     Column {
                                         id: dispCol
                                         visible: row.it.type === "displays"
-                                        x: 0; y: 46
+                                        x: 0; y: 58
                                         width: parent.width
                                         spacing: 10
                                         Repeater {
@@ -735,11 +704,11 @@ Item {
                                                     property string t: ""
                                                     property bool on: false
                                                     signal pick()
-                                                    width: ctx.implicitWidth + 20; height: 28; radius: 9
+                                                    width: ctx.implicitWidth + 20; height: 30; radius: 15
                                                     color: on ? Theme.accent : (chm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                     border.width: on ? 0 : 1; border.color: Theme.stroke
-                                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                                    Text { font.family: Theme.mono; id: ctx; anchors.centerIn: parent; text: ch.t; font.pixelSize: Theme.px(12); font.bold: ch.on; color: ch.on ? Theme.bg0 : Theme.text }
+                                                    Behavior on color { ColorAnimation { duration: 180 } }
+                                                    Text { font.family: Theme.mono; id: ctx; anchors.centerIn: parent; text: ch.t; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; color: ch.on ? Theme.bg0 : Theme.text }
                                                     MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.pick() }
                                                 }
                                                 Column {
@@ -752,10 +721,10 @@ Item {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             Row {        // значок окремо (шрифт значків) — інакше він налазив на назву
                                                                 spacing: 8
-                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.mono; color: Theme.accent; font.pixelSize: Theme.px(15); anchors.verticalCenter: parent.verticalCenter }
-                                                                Text { font.family: Theme.mono; text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: Theme.px(14); font.bold: true }
+                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.icon; color: Theme.accent; font.pixelSize: Theme.px(15); anchors.verticalCenter: parent.verticalCenter }
+                                                                Text { font.family: Theme.mono; text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
                                                             }
-                                                            Text { font.family: Theme.mono; text: m.desc + "  ·  " + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: Theme.px(11) }
+                                                            Text { font.family: Theme.mono; text: (m.desc ? m.desc + "  ·  " : "") + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: Theme.px(11) }
                                                         }
                                                         Toggle {
                                                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -767,7 +736,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { font.family: Theme.mono; text: "Режим"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Режим"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 30; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: m.modes.slice(0, 8)
                                                             Chip { required property string modelData; t: modelData.replace("@", " · ") + " Гц"; on: modelData === m.mode
@@ -777,7 +746,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { font.family: Theme.mono; text: "Масштаб"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Масштаб"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 30; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [1, 1.25, 1.5, 1.75, 2]
                                                             Chip { required property var modelData; t: Math.round(modelData * 100) + "%"; on: Math.abs(m.scale - modelData) < 0.01
@@ -787,7 +756,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled && page.monitors.length > 1 && !m.builtin
-                                                        Text { font.family: Theme.mono; text: "Розташування"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Розташування"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 30; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [ { v: "auto-right", t: "Праворуч" }, { v: "auto-left", t: "Ліворуч" }, { v: "auto-up", t: "Зверху" },
                                                                      { v: "auto-down", t: "Знизу" }, { v: "mirror", t: "Дзеркало" } ]
@@ -798,7 +767,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { font.family: Theme.mono; text: "Поворот"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Поворот"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 30; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [ { v: 0, t: "Звичайно" }, { v: 1, t: "90°" }, { v: 2, t: "180°" }, { v: 3, t: "270°" } ]
                                                             Chip { required property var modelData; t: modelData.t; on: m.transform === modelData.v
@@ -819,7 +788,7 @@ Item {
                                     // ── галерея тем курсора ──
                                     Flow {
                                         visible: row.it.type === "cursors"
-                                        x: 0; y: 54
+                                        x: 0; y: 58
                                         width: parent.width
                                         spacing: 10
                                         Repeater {
@@ -832,7 +801,7 @@ Item {
                                                 border.width: on ? 2 : 1
                                                 border.color: on ? Theme.accent : Theme.strokeSoft
                                                 scale: tm.pressed ? 0.97 : 1
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Behavior on color { ColorAnimation { duration: 180 } }
                                                 Behavior on scale { NumberAnimation { duration: 120 } }
                                                 Image {
                                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -852,7 +821,7 @@ Item {
                                                     elide: Text.ElideRight
                                                     text: modelData.name
                                                     color: parent.on ? Theme.accent : Theme.text
-                                                    font.pixelSize: Theme.px(12); font.bold: parent.on
+                                                    font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                                                 }
                                                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: page.setVal(row.it.key, modelData.id) }

@@ -184,7 +184,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - fBtn.width - 48
             spacing: 3
-            Text { font.family: Theme.mono; text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: Theme.px(13); font.bold: true }
+            Text { font.family: Theme.mono; text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
             Text { font.family: Theme.mono;
                 width: parent.width; wrapMode: Text.WordWrap; color: Theme.textMute; font.pixelSize: Theme.px(13)
                 text: factory.stage === 3 ? "Готово. Резервна копія попередніх налаштувань: " + factory.backup

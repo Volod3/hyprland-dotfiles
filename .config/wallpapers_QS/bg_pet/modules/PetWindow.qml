@@ -634,7 +634,7 @@ PanelWindow {
     function crossWorkspace(dir) {
         travelDir = 0
         lastWsSwitch = Date.now()
-        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", dir > 0 ? "e+1" : "e-1"])
+        Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "' + (dir > 0 ? "e+1" : "e-1") + '" })'])
         logEvent("You ran to the " + (dir > 0 ? "next" : "previous") + " workspace on your own", "travel")
         platforms = []
         posX = dir > 0 ? 0 : width - petSize
@@ -1143,7 +1143,7 @@ PanelWindow {
 
         if (sleepAfterSec > 0 && !sleeping) {
             if (grounded && vx === 0 && !isWandering && !isDragging && mood === "") {
-                idleTime += dt
+                idleTime += Math.min(1, tickReal)
                 if (idleTime >= sleepAfterSec) sleep()
             } else {
                 idleTime = 0
@@ -1323,19 +1323,17 @@ PanelWindow {
     }
 
     // ───────────────────────── таймери ─────────────────────────
-    Timer {
-        id: loop
-        // коли кішка спокійно сидить — працюємо рідше, щоб не гріти ноут
-        interval: win.settled ? 50 : 16
-        repeat: true
-        running: win.visible
-        onTriggered: {
-            const now = Date.now()
-            const dt = Math.max(0.001, Math.min(0.05, (now - win.lastTick) / 1000))
-            win.lastTick = now
-            win.step(dt)
-        }
+    property real tickReal: 0            // справжній час між кроками (для лічильника «заснути»)
+    function tick() {
+        const now = Date.now()
+        tickReal = Math.max(0.001, (now - lastTick) / 1000)
+        lastTick = now
+        step(Math.min(0.05, tickReal))
     }
+    // рух — рівно в такт екрану (60/144 Гц), тому без посмикувань
+    FrameAnimation { running: win.visible && !win.settled; onTriggered: win.tick() }
+    // спокійно сидить — кілька перевірок на секунду, щоб не гріти ноут
+    Timer { interval: 120; repeat: true; running: win.visible && win.settled; onTriggered: win.tick() }
 
     // тримають на місці довше за "клік" — це вже підхопили
     Timer {
@@ -1353,7 +1351,7 @@ PanelWindow {
 
     Timer {
         id: platTimer
-        interval: win.platRefreshMs
+        interval: win.settled ? win.platRefreshMs * 4 : win.platRefreshMs      // сидить — вікна перевіряються рідше; зміна вікон — одразу (нижче)
         repeat: true
         running: win.platEnabled && win.visible && !win.isShattered
         triggeredOnStart: true
@@ -1364,7 +1362,10 @@ PanelWindow {
     Connections {
         target: Hyprland
         function onFocusedWorkspaceChanged() { win.onWorkspaceSwitched() }
+        function onRawEvent(e) { if (platTimer.running && /^(openwindow|closewindow|movewindow|changefloatingmode|fullscreen)$/.test(e.name)) platSoon.restart() }
     }
+
+    Timer { id: platSoon; interval: 120; onTriggered: win.refreshPlatforms() }
 
     NumberAnimation {
         id: enterAnim
@@ -1971,7 +1972,7 @@ PanelWindow {
                     const nowMs = Date.now()
                     if (win.wsEnabled && Math.abs(tvx) > win.wsSwitchSpeed && nowMs - win.lastWsSwitch > 1200) {
                         win.lastWsSwitch = nowMs
-                        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", tvx > 0 ? "+1" : "-1"])
+                        Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "' + (tvx > 0 ? "+1" : "-1") + '" })'])
                         win.logEvent("The throw sent you to another workspace", "throw")
                     }
                 } else {

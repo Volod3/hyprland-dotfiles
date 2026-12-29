@@ -249,7 +249,7 @@
       "prev_track":  { "cmd": "playerctl previous", "desc": "previous song" },
       "brighter":    { "cmd": "brightnessctl set 10%+", "desc": "screen brighter" },
       "darker":      { "cmd": "brightnessctl set 10%-", "desc": "screen darker" },
-      "screenshot":  { "cmd": "sleep 0.5; hyprshot -m output -m active -o \"$HOME/Картинки/Знімки вікон\"", "desc": "take a screenshot of the whole screen", "aliases": ["скрін", "скріншот"] },
+      "screenshot":  { "cmd": "~/.config/wallpapers_QS/tools/shot screen", "desc": "take a screenshot of the whole screen", "aliases": ["скрін", "скріншот"] },
       "game_mode":   { "cmd": "~/.config/wallpapers_QS/tools/gamemode toggle", "desc": "toggle game mode", "aliases": ["ігровий режим"] },
       "notifications": { "cmd": "~/.config/wallpapers_QS/tools/notifyctl -t", "desc": "open notifications", "aliases": ["сповіщення"] }
     },

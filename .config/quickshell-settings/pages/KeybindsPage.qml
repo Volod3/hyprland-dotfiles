@@ -80,11 +80,9 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         height: 38
-        radius: 10
-        color: Qt.rgba(0.09, 0.13, 0.25, 0.85)
-        border.width: 1
-        border.color: search.activeFocus ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : Theme.stroke
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        radius: height / 2
+        color: Theme.panel
+        Glass { rim: 0.4; lens: 5 }
 
         Text {
             id: searchIcon

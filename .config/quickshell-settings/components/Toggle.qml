@@ -1,6 +1,6 @@
 import QtQuick
 
-// Перемикач: доріжка + кулька, акцент коли увімкнено.
+// Перемикач: скляна доріжка й кулька, що трохи витягується, коли її натискають.
 Item {
     id: sw
 
@@ -9,45 +9,36 @@ Item {
 
     signal toggled(bool value)
 
-    implicitWidth: 46
-    implicitHeight: 24
+    implicitWidth: 48
+    implicitHeight: 28
 
     Rectangle {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: sw.checked
-            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
-            : Qt.rgba(0.35, 0.45, 0.65, 0.25)
-        border.width: 1
-        border.color: sw.checked ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.75) : Theme.stroke
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on border.color { ColorAnimation { duration: 140 } }
+        color: sw.checked ? Theme.accent : Theme.a(Theme.text, ma.containsMouse ? 0.17 : 0.12)
+        Behavior on color { ColorAnimation { duration: 220 } }
+        Glass { rim: 0.42; lens: 5 }
 
         Rectangle {
             id: knob
-            width: 18
-            height: 18
-            radius: 9
-            y: 2
+            width: ma.pressed ? 26 : 22
+            height: 22
+            radius: 11
+            y: 3
             x: sw.checked ? parent.width - width - 3 : 3
-            color: sw.checked ? Theme.accent : Theme.textMute
-            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 140 } }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: -3
-                radius: width / 2
-                color: Theme.accent
-                opacity: sw.checked ? 0.18 : 0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
-            }
+            color: sw.checked ? Theme.bg0 : Theme.text
+            opacity: sw.checked ? 1 : 0.82
+            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
+            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+            Behavior on color { ColorAnimation { duration: 220 } }
         }
     }
 
     MouseArea {
+        id: ma
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         enabled: sw.enabled
         onClicked: sw.toggled(!sw.checked)

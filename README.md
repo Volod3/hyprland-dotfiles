@@ -1,6 +1,6 @@
-# 🌌 Hyprland dotfiles — «dark glass»
+# 🌌 Hyprland dotfiles — «liquid glass»
 
-Робочий стіл на **Arch Linux + Hyprland (Lua-конфіг) + Quickshell** у стилі «темне скло»:
+Робочий стіл на **Arch Linux + Hyprland (Lua-конфіг) + Quickshell** у стилі «рідке скло»:
 анімовані паралакс-шпалери з візуалізатором музики, 6 тем, що перефарбовують увесь інтерфейс,
 бокова панель як у KDE, буфер обміну, екран блокування, OSD, меню пристроїв і ще купа всього.
 
@@ -19,7 +19,7 @@
 | ![](screenshots/ui/sidepanel.png) | ![](screenshots/ui/themes-menu.png) |
 | **Налаштування (Win+I)** | **Буфер обміну (Win+V)** |
 | ![](screenshots/ui/settings.png) | ![](screenshots/ui/clipboard.png) |
-| **Система (waybar)** | **Мережа** |
+| **Система** | **Мережа** |
 | ![](screenshots/ui/panel-sys.png) | ![](screenshots/ui/panel-net.png) |
 | **Bluetooth** | **Звук** |
 | ![](screenshots/ui/panel-bt.png) | ![](screenshots/ui/panel-audio.png) |
@@ -43,6 +43,11 @@
 |---|---|---|
 | ![](screenshots/ui/nshell-dash.png) | ![](screenshots/ui/nshell-launcher.png) | ![](screenshots/ui/kitty-menu.png) |
 
+**Скло.** Кожна поверхня має світну грань, лінзу по краю й розмиті шпалери під собою (`shared/glass.frag`, один легкий шейдер).
+**Панель.** Скляні «бульбашки» звисають з верхнього краю, видно всі 10 столів, активний — «крапля», що переїжджає; числа мають сталу ширину й нічого не зсувають.
+**Знімки екрана** (`tools/shot`): `Win+Shift+S` — клік по вікну або своя рамка на «замороженому» екрані з лупою, `Print` — увесь екран. Файл, буфер, звук і сповіщення з мініатюрою.
+**Звуки.** Кожна тема має свій набір і мелодію-підпис; усе синтезується з нуля (`tools/themes/sfx_gen.py`).
+
 Вона ввімкнена типово. Керування:
 
 ```bash
@@ -53,6 +58,10 @@ sudo ~/.config/wallpapers_QS/system/nshell-root                # екран вх
 ```
 
 ## Термінал (kitty + fish)
+
+![](screenshots/ui/kitty.png)
+
+- **Рядок запиту** — бульбашки: тека, гілка git, час і код помилки; кольори беруться з поточної теми. Вкладки — такі самі.
 
 - **Правий клік**: копіювати, вставити, скопіювати вивід останньої команди чи весь екран, увійти в bash. У програмах, що самі ловлять мишу, — **Shift+правий клік**.
 - **Ctrl+Alt+B** або `bash`: увійти в bash; ще раз **Ctrl+Alt+B**, `exit` чи **Ctrl+D** — назад у fish. Тека й експортовані змінні переходять разом з тобою.
@@ -71,9 +80,9 @@ sudo ~/.config/wallpapers_QS/system/nshell-root                # екран вх
 | ├ `bg_clipboard` | історія буфера обміну з картинками (**Win+V**) |
 | ├ `bg_themes` | меню тем з анімаціями (**Pause**) |
 | ├ `bg_lock`, `bg_welcome`, `bg_osd` | екран блокування, заставка входу, OSD гучності / яскравості / флешок |
-| ├ `bg_pet` | улюблениця на робочому столі (необов'язково, мозок — Ollama) |
+| ├ `bg_pet` | улюблениця на робочому столі (необов'язково, мозок — Ollama); `tools/pet show / hide / toggle` |
 | ├ `tools/` | бекенди: `theme`, `clipd`, `powerd` (економія, ліміт заряду), `devices` (флешки), `gamemode`, `osdctl`, `lock` |
-| ├ `sddm-theme/glass` | тема екрана входу SDDM |
+| ├ `sddm-theme/nothing` | тема екрана входу SDDM у кольорах поточної теми |
 | └ `boot-splash/archglass` | заставка завантаження Plymouth |
 | `.config/quickshell-settings` | вікно налаштувань (**Win+I**): теми, дисплеї, курсор, диски, батарея… |
 | └ `nshell` | нова оболонка (див. вище) |

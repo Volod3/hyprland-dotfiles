@@ -32,6 +32,7 @@ Singleton {
         if (bounced("menu") && menuTitle === title) return
         menuTitle = title; menuItems = items; menuX = x === undefined ? 8 : x; active = "menu"
     }
+    signal shot(string mode)               // знімок екрана: region | screen | window
     function run(cmd) { Quickshell.execDetached(["setsid", "-f", "sh", "-c", cmd]) }
     function tool(args) { Quickshell.execDetached([S.tools + "/" + args[0]].concat(args.slice(1))) }
 
@@ -65,7 +66,7 @@ Singleton {
             { icon: "󰒓", text: "Налаштування", key: "Win+I", act: () => sh.settings(-1, "") },
             { icon: "󰏘", text: "Теми", key: "Pause", act: () => sh.themes() },
             { icon: "󰅌", text: "Буфер обміну", key: "Win+V", act: () => sh.clipboard() },
-            { icon: "󰄀", text: "Знімок області", key: "Win+Shift+S", act: () => sh.run("sleep 0.35; hyprshot -m region --freeze -o \"$HOME/Картинки/Знімки вікон\" && \"" + S.tools + "/sfx\" screenshot") },
+            { icon: "󰄀", text: "Знімок області", key: "Win+Shift+S", act: () => sh.shot("region") },
             { icon: "󰄨", text: "Система й процеси", act: () => sh.popup("sys") },
             { sep: true },
             { icon: "󰌾", text: "Заблокувати", key: "Win+L", act: () => sh.run("sleep 0.25; \"" + S.tools + "/lock\"") },

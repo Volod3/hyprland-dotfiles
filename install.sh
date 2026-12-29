@@ -24,7 +24,7 @@ if [ "$PKGS" = 1 ]; then
     say "Встановлюю пакети (pacman)"
     sudo pacman -S --needed \
         hyprland quickshell waybar kitty fish fastfetch swaync wofi wlogout cava btop \
-        hyprshot hypridle hyprpaper hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland \
+        hypridle hyprpaper hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland \
         wl-clipboard grim slurp jq socat libnotify brightnessctl playerctl udisks2 \
         pipewire wireplumber pavucontrol networkmanager bluez bluez-utils tmux \
         python python-pillow python-numpy ffmpeg ddcutil \
@@ -87,9 +87,8 @@ fi
 
 # ---------- 5. додатково: SDDM + Plymouth ----------
 if [ "$EXTRAS" = 1 ]; then
-    say "Тема входу SDDM «glass»"
-    sudo cp -r "$HOME/.config/wallpapers_QS/sddm-theme/glass" /usr/share/sddm/themes/
-    printf '[Theme]\nCurrent=glass\n' | sudo tee /etc/sddm.conf.d/theme.conf >/dev/null
+    say "Тема входу SDDM «nothing» і ліміт заряду"
+    sudo "$HOME/.config/wallpapers_QS/system/nshell-root"
     if command -v plymouth-set-default-theme >/dev/null; then
         say "Заставка завантаження Plymouth «archglass»"
         sudo cp -r "$HOME/.config/wallpapers_QS/boot-splash/archglass" /usr/share/plymouth/themes/

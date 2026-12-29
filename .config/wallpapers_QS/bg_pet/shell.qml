@@ -93,6 +93,9 @@ Scope {
             else petWin.poke()
         }
 
+        // те саме, що show: «show» у «qs ipc» — службове слово, тому ззовні (tools/pet) викликається appear
+        function appear(): void { show() }
+
         function hide(): void {
             petWin.visible = false
         }

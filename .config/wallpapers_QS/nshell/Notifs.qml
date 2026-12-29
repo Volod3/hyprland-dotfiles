@@ -28,6 +28,8 @@ Scope {
         function dnd(a: string): string { if (a === "on") Sh.dnd = true; else if (a === "off") Sh.dnd = false; else if (a === "toggle") Sh.dnd = !Sh.dnd; return Sh.dnd ? "true" : "false" }
     }
     function clear() { for (const n of srv.trackedNotifications.values.slice()) n.dismiss(); Sh.unread = 0 }
+    onToastsChanged: if (!toasts.length) bye.restart()
+    Timer { id: bye; interval: 300 }        // дати останній картці плавно піти
     function hide(n) { root.toasts = root.toasts.filter(x => x !== n) }
 
     NotificationServer {
@@ -51,11 +53,18 @@ Scope {
         property bool toast: false
         signal gone()
         readonly property bool crit: n && n.urgency === NotificationUrgency.Critical
-        readonly property string pic: n ? n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "") : ""
+        readonly property bool shot: !!n && n.appName === "Знімок екрана"
+        // справжній файл беремо напряму: провайдер значків віддавав знімок розміром у кілька пікселів
+        readonly property string pic: {
+            if (!n) return ""
+            const m = /^(?:image:\/\/icon\/|file:\/\/)?(\/.+)$/.exec(n.image || n.appIcon || "")
+            if (m) return "file://" + m[1].split("/").map(x => encodeURIComponent(decodeURIComponent(x))).join("/")
+            return n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
+        }
         height: col.implicitHeight + 26
         radius: S.rCard + 4
-        color: toast ? S.panel : S.card
-        border.width: toast ? 1 : 0; border.color: crit ? S.red : S.line
+        color: toast ? "transparent" : S.card
+        Glass { tint: c.toast ? S.panel : "transparent"; rim: c.toast ? 0.62 : 0.38; lens: 8; glow: c.crit ? S.a(S.warn, 0.9) : S.a(S.accent, 0.25) }
         HoverHandler { id: hov }
         readonly property bool hovered: hov.hovered
         MouseArea {
@@ -72,10 +81,15 @@ Scope {
         Column {
             id: col
             x: 14; y: 13; width: parent.width - 28; spacing: 10
+            Rectangle {
+                visible: c.shot; width: parent.width; height: 168; radius: 14; color: S.a("#000000", 0.35); clip: true
+                Image { anchors.fill: parent; anchors.margins: 6; source: c.shot ? c.pic : ""; fillMode: Image.PreserveAspectFit; asynchronous: true; sourceSize.width: 720; mipmap: true }
+                Glass { rim: 0.4; lens: 6 }
+            }
             Row {
                 width: parent.width; spacing: 12
                 Rectangle {
-                    id: av; visible: c.pic !== ""
+                    id: av; visible: c.pic !== "" && !c.shot
                     width: 40; height: 40; radius: 12; color: S.cardHi
                     RoundImage { anchors.fill: parent; source: c.pic; radius: 12; maxSide: 96 }
                 }
@@ -91,7 +105,7 @@ Scope {
                                     return s < 1 ? "щойно" : s < 60 ? s + " хв" : s < 1440 ? Math.floor(s / 60) + " год" : Math.floor(s / 1440) + " дн" }
                         }
                     }
-                    T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.Bold; font.pixelSize: S.px(14); wrapMode: Text.Wrap; maximumLineCount: 2 }
+                    T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.DemiBold; font.pixelSize: S.px(14); wrapMode: Text.Wrap; maximumLineCount: 2 }
                     T { width: parent.width; visible: text !== ""; text: c.n ? c.n.body : ""; textFormat: Text.StyledText; color: S.text; opacity: 0.8; wrapMode: Text.Wrap
                         maximumLineCount: c.hovered ? 12 : 3; onLinkActivated: u => Quickshell.execDetached(["xdg-open", u]) }
                 }
@@ -117,7 +131,7 @@ Scope {
 
     // ═════════ спливні ═════════
     LazyLoader {
-        active: root.toasts.length > 0
+        active: root.toasts.length > 0 || bye.running
         PanelWindow {
             screen: Sh.screen
             anchors { top: true; right: true }
@@ -134,6 +148,7 @@ Scope {
                 width: parent.width; height: Math.min(contentHeight, parent.height); spacing: 8; interactive: false
                 model: ScriptModel { values: root.toasts }
                 add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 40; to: 0; duration: S.mid; easing.type: Easing.OutQuint } }
+                remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 200 } NumberAnimation { property: "x"; to: 60; duration: 240; easing.type: Easing.InQuad } }
                 displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } }
                 delegate: Card {
                     id: tc

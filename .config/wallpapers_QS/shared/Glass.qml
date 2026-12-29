@@ -1,0 +1,16 @@
+import QtQuick
+
+// «Рідке скло». Самостійна поверхня (tint) або накладка на Rectangle: додай усередину  Glass {}  — отримає грань і лінзу.
+//   hang: true — «бульбашка» верхньої панелі (ширина з похилими боками по 28 px)
+ShaderEffect {
+    property vector2d sz: Qt.vector2d(width, height)
+    property real r: parent && parent.radius !== undefined ? parent.radius : 0
+    property real hang: 0
+    property color tint: "transparent"
+    property color glow: "transparent"
+    property real rim: 0.5
+    property real lens: 5
+    anchors.fill: parent
+    blending: true
+    fragmentShader: Qt.resolvedUrl("glass.frag.qsb")
+}

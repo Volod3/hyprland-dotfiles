@@ -49,7 +49,7 @@ Column {
         color: on ? Theme.accent : (cm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
         border.width: on ? 0 : 1; border.color: Theme.stroke
         Behavior on color { ColorAnimation { duration: 140 } }
-        Text { font.family: Theme.mono; id: ct; anchors.centerIn: parent; text: ch.text; font.pixelSize: Theme.px(12); font.bold: ch.on
+        Text { font.family: Theme.mono; id: ct; anchors.centerIn: parent; text: ch.text; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                color: ch.on ? Theme.bg0 : (ch.danger ? "#ff9db0" : Theme.text) }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.pick() }
     }

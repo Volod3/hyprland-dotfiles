@@ -19,7 +19,7 @@ Sheet {
             property var st: ({})
             Process {
                 id: stP
-                command: ["sh", "-c", "\"$1\"/gamemode status; pgrep -f 'bg_pet/shell.qml$' >/dev/null && echo on || echo off; pgrep -x tailscaled >/dev/null && echo on || echo off", "sh", S.tools]
+                command: ["sh", "-c", "\"$1\"/gamemode status; pgrep -xf \"qs -p $HOME/.config/wallpapers_QS/bg_pet/shell.qml\" >/dev/null && [ ! -e ~/.cache/pet-hidden ] && echo on || echo off; pgrep -x tailscaled >/dev/null && echo on || echo off", "sh", S.tools]
                 stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); d.st = { game: l[0] === "on", pet: l[1] === "on", ts: l[2] === "on" } } }
             }
             Timer { id: again; interval: 900; onTriggered: stP.running = true }
@@ -28,7 +28,7 @@ Sheet {
             Item {
                 width: parent.width; height: 92
                 SystemClock { id: clk; precision: SystemClock.Minutes }
-                Digits { id: big; text: Qt.formatTime(clk.date, "HH:mm"); size: 74; y: -10 }
+                Digits { id: big; text: Qt.formatTime(clk.date, "HH:mm"); size: 76; y: -14 }
                 Rectangle { visible: S.digits === "Doto"; x: big.width + 6; y: 12; width: 9; height: 9; radius: 5; color: S.red }
                 Dot {
                     y: 68; font.pixelSize: S.hpx(19); color: S.sub
@@ -63,6 +63,7 @@ Sheet {
                     width: (grid.width - 8) / 2; height: 60; radius: 30
                     color: tm.containsMouse ? S.cardHi : S.card
                     Behavior on color { ColorAnimation { duration: S.fast } }
+                    Glass { rim: 0.38; lens: 7 }
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.opened() }
                     Round { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 44; icon: t.icon; on: t.on; color: t.on ? S.accent : S.cardHi; onClicked: t.toggled() }
                     Column {
@@ -104,6 +105,7 @@ Sheet {
                 readonly property var pl: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values.find(p => p.trackTitle) || null
                 visible: pl !== null
                 width: parent.width; height: 76; radius: S.rCard; color: S.card
+                Glass { rim: 0.38; lens: 7 }
                 Rectangle { x: 10; y: 10; width: 56; height: 56; radius: 12; color: S.cardHi
                     Ic { anchors.centerIn: parent; text: "󰎇"; color: S.sub; font.pixelSize: 22 }
                     RoundImage { anchors.fill: parent; source: mu.pl ? mu.pl.trackArtUrl || "" : ""; radius: 12; maxSide: 128 } }
@@ -130,6 +132,9 @@ Sheet {
                         required property var modelData
                         width: (d.width - 48) / 7; height: width; radius: 16
                         color: fm.containsMouse ? S.cardHi : S.card
+                        Glass { rim: 0.34; lens: 5 }
+                        scale: fm.pressed ? 0.92 : fm.containsMouse ? 1.05 : 1
+                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
                         Image { anchors.centerIn: parent; width: 28; height: 28; sourceSize: Qt.size(56, 56); source: Quickshell.iconPath(modelData.icon, "application-x-executable"); asynchronous: true }
                         MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Apps.launch(modelData) }
                     }
@@ -144,9 +149,9 @@ Sheet {
                     Round { icon: "󰍉"; onClicked: Sh.open("launcher") }
                     Round { icon: "󰒓"; onClicked: { Sh.close(); Sh.settings(-1, "") } }
                     Round { icon: "󰏘"; onClicked: { Sh.close(); Sh.themes() } }
-                    Round { icon: "󰄀"; onClicked: { Sh.close(); Sh.run("sleep 0.35; hyprshot -m region --freeze -o \"$HOME/Картинки/Знімки вікон\"") } }
+                    Round { icon: "󰄀"; onClicked: { Sh.close(); Sh.shot("region") } }
                     Round { icon: "󰄛"; on: d.st.pet === true
-                            onClicked: { Sh.run("p=" + S.qs + "/bg_pet/shell.qml; pkill -f \"^qs -p $p$\" || qs -p $p"); again.restart() } }
+                            onClicked: { Sh.tool(["pet", "toggle"]); again.restart() } }
                 }
                 Row {
                     anchors.right: parent.right; spacing: 8

@@ -24,7 +24,8 @@ Scope {
             HyprlandFocusGrab { windows: [pw]; active: true; onCleared: tm.hide() }
             QsMenuOpener { id: op; menu: tm.stack.length ? tm.stack[tm.stack.length - 1] : null }
             Rectangle {
-                anchors.fill: parent; radius: S.rCard; color: S.panel; border.width: 1; border.color: S.line
+                anchors.fill: parent; radius: S.rCard; color: "transparent"
+                Glass { tint: S.panel; rim: 0.62; lens: 8 }
                 Column {
                     id: col; x: 8; y: 8; width: parent.width - 16
                     MenuRow { visible: tm.stack.length > 1; icon: "󰅁"; text: "Назад"; onClicked: tm.stack = tm.stack.slice(0, -1) }

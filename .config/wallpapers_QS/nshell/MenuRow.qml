@@ -18,6 +18,7 @@ Item {
     Rectangle {
         visible: !m.sep; anchors.fill: parent; radius: 12
         color: (ma.containsMouse || m.sel) && !m.off ? S.cardHi : "transparent"
+        Glass { visible: (ma.containsMouse || m.sel) && !m.off; rim: 0.42; lens: 5 }
         Image { visible: m.image !== ""; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; source: m.image; sourceSize: Qt.size(32, 32) }
         Ic { visible: m.icon !== ""; x: 10; width: 20; height: parent.height; text: m.icon; color: m.off ? S.sub : S.text }
         T { x: m.icon !== "" || m.image !== "" ? 42 : 12; height: parent.height; width: parent.width - x - hintT.width - 24; text: m.text; color: m.off ? S.sub : S.text }

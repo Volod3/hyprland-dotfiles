@@ -50,6 +50,15 @@ def hex2rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
+def mix(a, b, k):
+    """колір між a і b (k = 0…1)"""
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * k) for x, y in zip(hex2rgb(a), hex2rgb(b)))
+
+
+def c6(c):
+    return "%02x%02x%02x" % tuple(hex2rgb(c))
+
+
 def run(cmd, timeout=6):
     try:
         subprocess.run(cmd, capture_output=True, timeout=timeout)
@@ -131,6 +140,7 @@ def apply_sddm(t):
 
 def apply_kitty(t):
     p = t["palette"]
+    chip = mix(t["term"], p["text"], 0.15)
     conf = """# Згенеровано tools/theme — кольори поточної теми (підключено в kitty.conf через include)
 background             %s
 cursor                 %s
@@ -142,7 +152,17 @@ color4                 %s
 color12                %s
 color5                 %s
 color13                %s
-""" % (t["term"], p["accent"], p["accent"], p["onAccent"], p["accent"], p["accent"], p["accent"], p["accent"], p["accent2"], p["accent2"])
+# рядок запиту (fish / bash): скло бульбашок і текст на акценті
+color58                %s
+color100               %s
+# вкладки — такі самі бульбашки
+active_tab_background   %s
+inactive_tab_background %s
+tab_title_template        "{fmt.fg._%s}{fmt.bg.default}{fmt.fg._%s}{fmt.bg._%s}{index} {title[:24]}{fmt.fg._%s}{fmt.bg.default}"
+active_tab_title_template "{fmt.fg._%s}{fmt.bg.default}{fmt.fg._%s}{fmt.bg._%s}{index} {title[:24]}{fmt.fg._%s}{fmt.bg.default}"
+""" % (t["term"], p["accent"], p["accent"], p["onAccent"], p["accent"], p["accent"], p["accent"], p["accent"], p["accent2"], p["accent2"],
+           chip, p["onAccent"], t["term"], t["term"],
+           c6(chip), c6(p["text"]), c6(chip), c6(chip), c6(p["accent"]), c6(p["onAccent"]), c6(p["accent"]), c6(p["accent"]))
     write(os.path.join(HOME, ".config/kitty/theme-colors.conf"), conf)
     # перечитати конфіг у всіх відкритих kitty
     try:
@@ -156,11 +176,12 @@ color13                %s
 def apply_hypr(t):
     a, b = t["borders"]
     ra, rb = "rgba(%sff)" % a.lstrip("#"), "rgba(%sff)" % b.lstrip("#")
-    dark = "rgba(%sff)" % t["palette"]["bg"].lstrip("#")
     if t.get("flatBorder"):
         act, ina = '"rgba(%s99)"' % a.lstrip("#"), "rgba(%s1f)" % a.lstrip("#")
     else:
-        act, ina = '{ colors = {"%s", "%s", "%s", "%s", "%s"}, angle = 0 }' % (ra, rb, dark, dark, ra), "rgba(%s44)" % a.lstrip("#")
+        # скляна грань: світло з кута в кут, як на панелях
+        act = '{ colors = {"%s", "rgba(ffffff30)", "rgba(ffffff18)", "%s"}, angle = 45 }' % (ra[:-3] + "e0)", rb[:-3] + "b0)")
+        ina = "rgba(ffffff1c)"
     lua = """-- Згенеровано tools/theme — рамки вікон у кольорах теми (підключено в кінці hyprland.lua)
 hl.config({ general = { col = {
     active_border = %s,

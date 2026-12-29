@@ -69,10 +69,10 @@ Item {
 
     // Шлях до картинки, яка показується просто зараз (для розліту на шматочки)
     function sourceNow() {
-        const idx = stateKeys.indexOf(resolvedState)
-        if (idx < 0) return ""
-        const it = layerRep.itemAt(idx)
-        return it ? it.src : ""
+        const u = gifOf(sprites[resolvedState])
+        if (u.length) return u
+        for (let i = 0; i < layerRep.count; i++) { const it = layerRep.itemAt(i); if (it && it.current) return it.src }
+        return ""
     }
 
     Item {
@@ -87,14 +87,18 @@ Item {
 
         Repeater {
             id: layerRep
-            model: spriteView.stateKeys
+            // стани з тією самою картинкою (idle / drag / fly) ділять один шар: файл у пам'яті один раз, анімація не починається спочатку
+            model: spriteView.stateKeys.filter((k, i, all) => {
+                const g = spriteView.gifOf(spriteView.sprites[k])
+                return !g.length || all.findIndex(x => spriteView.gifOf(spriteView.sprites[x]) === g) === i
+            })
 
             delegate: Item {
                 id: lay
                 required property string modelData
 
                 readonly property var spec: spriteView.sprites[modelData] || ({})
-                readonly property bool current: modelData === spriteView.resolvedState
+                readonly property bool current: gif.length > 0 ? gif === spriteView.gifOf(spriteView.sprites[spriteView.resolvedState]) : modelData === spriteView.resolvedState
                 readonly property string gif: spriteView.gifOf(spec)
                 readonly property var frames: spriteView.framesOf(spec)
                 readonly property int fps: Math.max(1, parseInt(spec.fps || 4, 10) || 4)

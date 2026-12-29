@@ -182,7 +182,8 @@ Scope {
                 readonly property bool on: up && root.shown
                 y: on ? 6 : 22
                 width: root.value >= 0 ? 340 : Math.min(376, Math.max(110, info.x + info.implicitWidth + 28)); height: 58; radius: 29
-                color: S.panel; border.width: 1; border.color: S.line
+                color: "transparent"
+                Glass { tint: S.panel; rim: 0.7; lens: 8; glow: S.a(S.accent, 0.3) }
                 opacity: on ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: S.fast } }
                 Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
@@ -194,8 +195,9 @@ Scope {
                     T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: S.px(11); width: Math.min(implicitWidth, 290) }
                 }
                 Rectangle {
-                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 8; radius: 4; color: S.cardHi
-                    Rectangle { height: 8; radius: 4; width: Math.max(8, parent.width * Math.min(1, root.value)); visible: root.value > 0; color: root.muted ? S.sub : S.accent
+                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 12; radius: 6; color: S.card
+                    Glass { rim: 0.35; lens: 3 }
+                    Rectangle { height: 12; radius: 6; Glass { rim: 0.7; lens: 3 } width: Math.max(12, parent.width * Math.min(1, root.value)); visible: root.value > 0; color: root.muted ? S.sub : S.accent
                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } } }
                 }
                 Dot { visible: root.value >= 0; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100) + "%"; font.pixelSize: S.hpx(22); color: root.muted ? S.sub : S.text }

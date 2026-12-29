@@ -19,6 +19,21 @@ Rectangle {
     readonly property string icon: "JetBrainsMono Nerd Font"
     color: cBg
     FontLoader { id: fSans; source: "assets/Onest.ttf" }
+    FontLoader { id: fDoto; source: "assets/Doto.ttf" }
+    FontLoader { id: fHead; source: "assets/Handjet.ttf" }
+    function al(c, k) { return Qt.rgba(c.r, c.g, c.b, k) }
+    component Glass: ShaderEffect {          // «рідке скло» — той самий шейдер, що й у nshell
+        property vector2d sz: Qt.vector2d(width, height)
+        property real r: parent && parent.radius !== undefined ? parent.radius : 0
+        property real hang: 0
+        property color tint: "transparent"
+        property color glow: "transparent"
+        property real rim: 0.5
+        property real lens: 5
+        anchors.fill: parent
+        blending: true
+        fragmentShader: "assets/glass.frag.qsb"
+    }
 
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
@@ -41,22 +56,24 @@ Rectangle {
     Timer { interval: 150; repeat: true; running: true; property int n: 0; onTriggered: { field.forceActiveFocus(); if (++n >= 10) stop() } }
     Timer { id: confirmReset; interval: 3500; onTriggered: root.confirm = "" }
 
-    Image { anchors.fill: parent; source: config.background || "assets/background.png"; fillMode: Image.PreserveAspectCrop; sourceSize.width: 1920
+    Image { id: wp; anchors.fill: parent; source: config.background || "assets/background.png"; fillMode: Image.PreserveAspectCrop; sourceSize.width: 1920
             onStatusChanged: if (status === Image.Error && String(source).indexOf("assets/") < 0) source = "assets/background.png" }
     Rectangle { anchors.fill: parent; color: root.cBg; opacity: Number(config.dim || 0) }
 
     // ── годинник ──
     Column {
-        x: 90; y: 70; spacing: -4
+        x: 90; y: 70; spacing: -14
         property date now: new Date()
         id: clk
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clk.now = new Date() }
-        Text {
-            text: Qt.formatTime(clk.now, "HH:mm"); color: root.cText; font.family: fSans.name; font.features: ({ "tnum": 1 })
-            font.pixelSize: 164; font.weight: Font.DemiBold; font.letterSpacing: -3
+        Row {
+            Text { text: Qt.formatTime(clk.now, "HH"); color: root.cText; font.family: fDoto.name; font.pixelSize: 200; font.weight: Font.Black }
+            Item { width: 62; height: 240; Repeater { model: 2; Rectangle { required property int index; x: 20; y: 100 + index * 58; width: 20; height: 20; radius: 5; color: root.cText } } }
+            Text { text: Qt.formatTime(clk.now, "mm"); color: root.cText; font.family: fDoto.name; font.pixelSize: 200; font.weight: Font.Black }
+            Rectangle { y: 60; width: 18; height: 18; radius: 9; color: root.cRed }
         }
         Text {
-            x: 8; color: root.cText; font.family: fSans.name; font.pixelSize: 29; font.weight: Font.Medium
+            x: 8; color: root.cText; font.family: fHead.name; font.variableAxes: ({ "ELSH": 2, "ELGR": 1 }); font.pixelSize: 38; font.weight: Font.Medium
             text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
                     const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
                     return d[clk.now.getDay()] + ", " + clk.now.getDate() + " " + m[clk.now.getMonth()] }
@@ -64,7 +81,15 @@ Rectangle {
     }
 
     // ── вхід ──
-    Rectangle { anchors.fill: box; anchors.margins: -28; anchors.bottomMargin: -14; radius: 44; color: root.cBg; border.width: 1; border.color: root.cLine }
+    MultiEffect { id: wpBlur; anchors.fill: parent; source: wp; blurEnabled: true; blur: 1; blurMax: 64; blurMultiplier: 1.4; saturation: 0.25; visible: false; layer.enabled: true }
+    Item {
+        id: pane
+        x: box.x - 30; y: box.y - 30; width: box.width + 60; height: box.height + 46
+        ShaderEffectSource { id: piece; anchors.fill: parent; sourceItem: wpBlur; sourceRect: Qt.rect(pane.x, pane.y, pane.width, pane.height); visible: false }
+        Rectangle { id: paneM; anchors.fill: parent; radius: 40; visible: false; layer.enabled: true }
+        MultiEffect { anchors.fill: parent; source: piece; maskEnabled: true; maskSource: paneM; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
+        Glass { tint: root.al(root.cBg, 0.42); r: 40; rim: 0.7; lens: 12; glow: root.al(root.cAccent, 0.25) }
+    }
     Column {
         id: box
         property real sx: 0
@@ -90,8 +115,9 @@ Rectangle {
             MouseArea { anchors.fill: parent; enabled: userModel.count > 1; cursorShape: Qt.PointingHandCursor; onClicked: root.userIndex = (root.userIndex + 1) % userModel.count }
         }
         Rectangle {
-            width: parent.width; height: 58; radius: 29; color: root.cBg
-            border.width: 1; border.color: root.msg ? root.cWarn : field.activeFocus ? root.cAccent : root.cLine
+            width: parent.width; height: 58; radius: 29; color: root.al(root.cText, 0.09)
+            border.width: root.msg ? 1 : 0; border.color: root.cWarn
+            Glass { rim: 0.5; lens: 7 }
             TextInput {
                 id: field
                 anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 66
@@ -112,7 +138,9 @@ Rectangle {
             }
             Rectangle {
                 anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
-                width: 44; height: 44; radius: 22; color: root.cAccent; opacity: field.text ? 1 : 0.3
+                width: 44; height: 44; radius: 22; color: root.cAccent; opacity: field.text ? 1 : 0.35
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Glass { rim: 0.5; lens: 5 }
                 Text { anchors.centerIn: parent; text: root.busy ? "󰔟" : "󰁔"; font.family: root.icon; font.pixelSize: 19; color: root.cOn }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.login() }
             }
@@ -131,8 +159,9 @@ Rectangle {
         property bool hot: false
         signal clicked()
         height: 44; radius: 22; width: pr.implicitWidth + 32
-        color: hot ? root.cRed : pm.containsMouse ? root.cLine : root.cBg
-        border.width: 1; border.color: hot ? root.cRed : root.cLine
+        color: hot ? root.cRed : root.al(root.cBg, pm.containsMouse ? 0.35 : 0.55)
+        Behavior on color { ColorAnimation { duration: 160 } }
+        Glass { rim: 0.55; lens: 6 }
         Row { id: pr; anchors.centerIn: parent; spacing: 8
             Text { visible: pl.ic; text: pl.ic; font.family: root.icon; font.pixelSize: 17; color: pl.hot ? "#ffffff" : root.cText; anchors.verticalCenter: parent.verticalCenter }
             Text { visible: pl.label; text: pl.label; font.family: fSans.name; font.pixelSize: 13; font.weight: Font.Medium; color: pl.hot ? "#ffffff" : root.cText; anchors.verticalCenter: parent.verticalCenter } }

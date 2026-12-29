@@ -18,25 +18,25 @@ Item {
         anchors.left: ib.right; anchors.leftMargin: 12
         anchors.right: pct.left; anchors.rightMargin: 6
         height: parent.height
-        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 8; radius: 4; color: S.cardHi }
+        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 12; radius: 6; color: S.card; Glass { rim: 0.35; lens: 3 } }
         Rectangle {
             id: fill
-            anchors.verticalCenter: parent.verticalCenter; height: 8; radius: 4
-            width: knob.x + knob.width / 2; color: t.muted ? S.sub : S.accent
+            anchors.verticalCenter: parent.verticalCenter; height: 12; radius: 6
+            width: knob.x + knob.width; color: t.muted ? S.sub : S.accent; Glass { rim: 0.7; lens: 3 }
         }
         Rectangle {
             id: knob
             anchors.verticalCenter: parent.verticalCenter
             x: t.r * (track.width - width)
             Behavior on x { enabled: !t.drag; NumberAnimation { duration: S.fast; easing.type: Easing.OutQuint } }
-            width: 18; height: 18; radius: 9; color: S.text
+            width: 22; height: 22; radius: 11; color: "#ffffff"; Glass { rim: 1; lens: 5; glow: S.a(S.accent, 0.6) }
             scale: tma.pressed ? 1.15 : tma.containsMouse ? 1.08 : 1
             Behavior on scale { NumberAnimation { duration: S.fast } }
         }
         MouseArea {
             id: tma
             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-            function upd(x) { t.shown = Math.max(0, Math.min(1, (x - 9) / (width - 18))); t.moved(t.shown) }
+            function upd(x) { t.shown = Math.max(0, Math.min(1, (x - 11) / (width - 22))); t.moved(t.shown) }
             onPressed: m => { t.drag = true; upd(m.x) }
             onPositionChanged: m => { if (pressed) upd(m.x) }
             onReleased: t.drag = false

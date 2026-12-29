@@ -35,7 +35,8 @@ Singleton {
     readonly property color accent2Soft: accent
     // поверхні: тло → картка → наведення (непрозорі — блюр під ними не потрібен)
     readonly property bool glass: user["ui.glass"] !== false    // напівпрозорі панелі, розмиття під ними робить Hyprland
-    readonly property color panel: a(bg, glass ? 0.80 : 1)
+    readonly property color panel: a(bg, glass ? 0.62 : 1)      // густина скла: далі темніше — читабельніше, менше — прозоріше
+    readonly property color glassBar: a(bg, glass ? 0.60 : 1)
     readonly property color card: glass ? a(text, 0.065) : Qt.tint(bg, a(text, 0.075))
     readonly property color cardHi: glass ? a(text, 0.13) : Qt.tint(bg, a(text, 0.14))
     readonly property color line: glass ? a(text, 0.12) : Qt.tint(bg, a(text, 0.13))
@@ -44,8 +45,8 @@ Singleton {
     // ── шрифти ──
     // вибір — Win+I → «Шрифти й панель» (ui.* у user-settings.json)
     readonly property string sans: user["ui.font"] || "Onest"
-    readonly property string dot: user["ui.font_head"] || sans          // заголовки
-    readonly property string digits: user["ui.font_digits"] || sans     // годинник
+    readonly property string dot: user["ui.font_head"] === undefined ? "Handjet" : user["ui.font_head"] || sans      // заголовки: типово крапковий, як у Nothing
+    readonly property string digits: user["ui.font_digits"] === undefined ? "Doto" : user["ui.font_digits"] || sans  // годинник
     readonly property real textK: (Number(user["ui.text"]) || 100) / 100
     function px(n) { return Math.round(n * textK) }
     function hpx(n) { return Math.round(n * textK * (dot === "Handjet" ? 1 : dot === "Unbounded" ? 0.66 : 0.78)) }     // Handjet вузький і дрібний — йому більший кегль
@@ -58,7 +59,7 @@ Singleton {
     readonly property int gap: 10
     readonly property int barH: Math.max(30, Math.min(60, Number(user["ui.bar"]) || 42))
     readonly property real k: barH / 42                         // масштаб усього на панелі
-    readonly property int top: barH + 16                        // вікна під панеллю: 6 зверху + 10 проміжок
-    readonly property int fast: 140
-    readonly property int mid: 280
+    readonly property int top: barH + 10                        // вікна під панеллю
+    readonly property int fast: 160
+    readonly property int mid: 320
 }

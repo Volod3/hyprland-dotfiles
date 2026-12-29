@@ -24,7 +24,7 @@ Sheet {
                 { t: "Буфер обміну", i: "󰅌", k: "clipboard", f: () => Sh.clipboard() },
                 { t: "Режим живлення", i: "󰓅", k: "економія баланс продуктивність power", f: () => Sh.powerModes(10) },
                 { t: "Не турбувати", i: "󰂛", k: "dnd сповіщення", f: () => Sh.dnd = !Sh.dnd },
-                { t: "Знімок області", i: "󰄀", k: "screenshot скріншот", f: () => Sh.run("sleep 0.35; hyprshot -m region --freeze -o \"$HOME/Картинки/Знімки вікон\"") },
+                { t: "Знімок області", i: "󰄀", k: "screenshot скріншот", f: () => Sh.shot("region") },
                 { t: "Піпетка — колір з екрана", i: "󰈊", k: "color picker", f: () => Sh.run("sleep 0.3; hyprpicker -a") },
                 { t: "Система й процеси", i: "󰄨", k: "диспетчер процесор пам'ять", f: () => Sh.popup("sys") },
                 { t: "Мережа", i: "󰛳", k: "wifi інтернет", f: () => Sh.popup("net") },
@@ -78,6 +78,7 @@ Sheet {
 
             Rectangle {
                 width: parent.width; height: 52; radius: 26; color: S.card
+                Glass { rim: 0.4; lens: 7 }
                 Ic { x: 18; height: parent.height; text: "󰍉"; font.pixelSize: 19; color: S.sub }
                 TextInput {
                     id: inp
@@ -98,7 +99,7 @@ Sheet {
                 }
             }
             Column {
-                width: parent.width
+                width: parent.width; height: 8 * 52          // стала висота — вікно не стрибає, поки друкуєш
                 Repeater {
                     model: l.results
                     Rectangle {
@@ -109,6 +110,7 @@ Sheet {
                         width: parent.width; height: 52; radius: 16
                         color: on ? S.cardHi : "transparent"
                         Behavior on color { ColorAnimation { duration: S.fast } }
+                        Glass { visible: row.on; rim: 0.45; lens: 5 }
                         Rectangle { visible: row.on; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 22; radius: 2; color: S.accent }
                         Image { visible: !!row.modelData.app; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; sourceSize: Qt.size(60, 60); asynchronous: true
                                 source: row.modelData.app ? Quickshell.iconPath(row.modelData.app.icon, "application-x-executable") : "" }

@@ -56,15 +56,22 @@ Item {
         id: row
         Repeater {
             model: root.timeText.length
-            Text {
+            Item {
+                id: cell
                 required property int index
                 readonly property string ch: root.timeText.charAt(index)
                 readonly property bool digit: root.monoDigits && ch >= "0" && ch <= "9"
-                text: ch
-                width: digit ? root.digitWidth : implicitWidth
-                horizontalAlignment: Text.AlignHCenter
-                color: root.opt("color", "#ffffff")
-                font: root.clockFont
+                width: digit ? root.digitWidth : b.implicitWidth
+                height: b.implicitHeight
+                // нова цифра проступає рівно на місці старої: нічого не сунеться й не стрибає
+                property string now: ""
+                property string was: ""
+                property real k: 1
+                Component.onCompleted: now = ch
+                onChChanged: { if (now === "") return; was = now; now = ch; fade.restart() }
+                NumberAnimation { id: fade; target: cell; property: "k"; from: 0; to: 1; duration: 320; easing.type: Easing.InOutSine }
+                Text { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.was; opacity: 1 - cell.k; visible: cell.k < 1 }
+                Text { id: b; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.now || cell.ch; opacity: cell.k }
             }
         }
     }

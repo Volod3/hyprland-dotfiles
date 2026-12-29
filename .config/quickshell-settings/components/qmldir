@@ -6,3 +6,4 @@ SettingSlider 1.0 SettingSlider.qml
 Bridge 1.0 Bridge.qml
 SectionTitle 1.0 SectionTitle.qml
 singleton Vals 1.0 Vals.qml
+Glass 1.0 Glass.qml
