@@ -720,6 +720,12 @@ def notify(urgency, icon, title, body):
     sh(["notify-send", "-u", urgency, "-a", "Батарея", "-i", icon, title, body])
 
 
+def full_level(bs):
+    """До якого рівня вже повідомили «заряджено» (старий стан зберігав True/False)."""
+    v = bs.get("full_notified")
+    return batt_target(bs) if v is True else int(v or 0)
+
+
 def battery_alerts(bs, ac):
     """Сповіщення як у KDE: 20% / 10% / 5% / 3% (дія), «заряджено до ліміту»."""
     cap = capacity()
@@ -727,16 +733,14 @@ def battery_alerts(bs, ac):
     if ac:
         bs["alert"] = 100                       # на зарядці — скинути, щоб наступного разу спрацювало знову
         lim = batt_target(bs)
-        if status in ("Not charging", "Full") or cap >= lim:
-            if not bs.get("full_notified"):
-                bs["full_notified"] = True
-                notify("low", "battery-full-charged", "Заряджено до %d%%" % cap,
-                       "ліміт %d%% береже батарею — можна від'єднати зарядку" % lim if lim < 100 else "можна від'єднати зарядку")
-                osd_event("battery", "Заряджено до %d%%" % cap, "можна від'єднати зарядку")
-        else:
-            bs["full_notified"] = False
+        # Один раз на зарядку. На ліміті заряд гойдається 79 ↔ 80, і раніше кожна дозарядка надсилала те саме знову;
+        # а «Not charging» одразу після підключення давало «Заряджено до 55%».
+        if (cap >= lim or (status == "Full" and cap >= lim - 2)) and full_level(bs) < lim:
+            bs["full_notified"] = lim
+            notify("low", "battery-full-charged", "Заряджено до %d%%" % min(cap, lim), "Можна від'єднати зарядку")
         return
-    bs["full_notified"] = False
+    if full_level(bs) and cap <= full_level(bs) - 10:      # справді розрядився — наступна зарядка знову повідомить
+        bs["full_notified"] = 0
     last = bs.get("alert", 100)                 # найнижчий рівень, про який уже повідомили
     for lvl, urg, icon, title, body in (
             (3, "critical", "battery-empty", "Заряд %d%% — переводжу в сон", "щоб не втратити роботу. Підключи зарядку")
@@ -748,7 +752,8 @@ def battery_alerts(bs, ac):
         if cap <= lvl and last > lvl:
             bs["alert"] = lvl
             notify(urg, icon, title % cap, body)
-            osd_event("error" if lvl <= 10 else "battery", title % cap, body)
+            if lvl <= 10:                       # 20% — досить сповіщення; те саме ще й у віконці виглядало здвоєним
+                osd_event("error", title % cap, body)
             if lvl == 3 and cfg("power.critical_action") in ("suspend", "poweroff") and not game_active():
                 critical_action(cap)
             break

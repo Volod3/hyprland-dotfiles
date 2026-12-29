@@ -1462,7 +1462,7 @@ Scope {
                     Row {
                         spacing: 8
                         Label { text: bat ? bat.pct + "%" : ""; font.pixelSize: S.px(21); font.weight: Font.DemiBold }
-                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: bat ? statusUk(bat.status) : ""; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: !bat ? "" : bat.status === "Not charging" && bat.limit < 100 && bat.pct >= bat.limit - 6 ? "Заряджено · ліміт " + bat.limit + "%" : statusUk(bat.status); color: root.cSub; font.pixelSize: S.px(12) }
                     }
                     Label {
                         width: parent.width

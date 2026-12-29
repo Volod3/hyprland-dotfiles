@@ -306,7 +306,7 @@ Scope {
                         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
                         add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 160 } }
-                        displaced: Transition { NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutQuint } }
+                        displaced: Transition { NumberAnimation { property: "opacity"; to: 1; duration: 160 } NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutQuint } }
 
                         delegate: Rectangle {
                             id: row

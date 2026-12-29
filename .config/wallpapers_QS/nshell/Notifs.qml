@@ -62,7 +62,15 @@ Scope {
             if (!n) return ""
             const m = /^(?:image:\/\/icon\/|file:\/\/)?(\/.+)$/.exec(n.image || n.appIcon || "")
             if (m) return "file://" + m[1].split("/").map(x => encodeURIComponent(decodeURIComponent(x))).join("/")
-            return n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
+            const k = /^image:\/\/icon\/([^?]+)/.exec(n.image || "")            // назва значка: якщо в темі його нема — порожньо, а не рожево-чорна шахівниця
+            return n.image && !k ? n.image : k || n.appIcon ? Quickshell.iconPath(k ? decodeURIComponent(k[1]) : n.appIcon, true) : ""
+        }
+        // батарея й живлення — значок самої оболонки в кольорі теми; так само програми, що прислали неіснуючий значок
+        readonly property bool power: !!n && /^(Батарея|Живлення)$/.test(n.appName)
+        readonly property string glyph: {
+            if (!n || (!power && (pic !== "" || !(n.image || n.appIcon)))) return ""
+            const i = n.image + " " + n.appIcon
+            return !power ? "󰂚" : /charged/.test(i) ? "󰂅" : /empty/.test(i) ? "󰂎" : /caution/.test(i) ? "󰂃" : /low/.test(i) ? "󰁻" : "󰁹"
         }
         height: col.implicitHeight + 26
         radius: S.rCard + 4
@@ -92,9 +100,10 @@ Scope {
             Row {
                 width: parent.width; spacing: 12
                 Rectangle {
-                    id: av; visible: c.pic !== "" && !c.shot
+                    id: av; visible: (c.pic !== "" || c.glyph !== "") && !c.shot
                     width: 40; height: 40; radius: 12; color: S.cardHi
-                    RoundImage { anchors.fill: parent; source: c.pic; radius: 12; maxSide: 96 }
+                    RoundImage { visible: c.glyph === ""; anchors.fill: parent; source: c.glyph === "" ? c.pic : ""; radius: 12; maxSide: 96 }
+                    Ic { visible: c.glyph !== ""; anchors.centerIn: parent; text: c.glyph; font.pixelSize: 21; color: c.crit ? S.warn : S.accent }
                 }
                 Column {
                     width: parent.width - (av.visible ? 52 : 0); spacing: 3
@@ -152,7 +161,8 @@ Scope {
                 model: ScriptModel { values: root.toasts }
                 add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 120; to: 0; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 0.7 } NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: 520; easing.type: Easing.OutQuint } }
                 remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 200 } NumberAnimation { property: "x"; to: 60; duration: 240; easing.type: Easing.InQuad } }
-                displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } }
+                // два сповіщення майже водночас: зсув обриває появу попередньої картки — доводимо її до кінця, інакше лишалась невидима діра
+                displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } NumberAnimation { property: "opacity"; to: 1; duration: S.mid } NumberAnimation { properties: "x"; to: 0; duration: 420; easing.type: Easing.OutQuint } NumberAnimation { property: "scale"; to: 1; duration: 420; easing.type: Easing.OutQuint } }
                 delegate: Card {
                     id: tc
                     required property var modelData
