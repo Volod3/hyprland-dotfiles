@@ -1211,15 +1211,26 @@ Scope {
                                 color: root.theme.card
                                 Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
                                 clip: true
+                                // палітра розкрилася нижче краю — панель плавно доїжджає до неї
+                                onHeightChanged: if (kfx.open) { const b = kbBox.mapToItem(flick.contentItem, 0, height).y + 14; if (b > flick.contentY + flick.height) flick.contentY = Math.max(0, Math.min(b - flick.height, flick.contentHeight - flick.height)) }
                                 KbdLight {
                                     id: kbl
                                     live: root.open
                                     x: 14; y: 14; width: parent.width - 28
-                                    SideSlider {
-                                        width: kbl.width; theme: root.theme; live: root.open
-                                        icon: "󰌌"; maxValue: Math.max(1, kbl.maxB); step: 1; percentOfRange: true
-                                        value: kbl.cur
-                                        onMoved: v => kbl.setLevel(v)
+                                    Column {
+                                        width: kbl.width; spacing: 10
+                                        SideSlider {
+                                            width: parent.width; theme: root.theme; live: root.open
+                                            icon: "󰌌"; maxValue: Math.max(1, kbl.maxB); step: 1; percentOfRange: true
+                                            value: kbl.cur
+                                            onMoved: v => kbl.setLevel(v)
+                                        }
+                                        KbdFx {
+                                            id: kfx
+                                            width: parent.width; kb: kbl
+                                            cAccent: root.theme.accent; cText: root.theme.text; cSub: root.theme.subtext; cTrack: root.theme.track
+                                            font: root.theme.textFont; iconFont: root.theme.iconFont; px: n => Skin.px(n)
+                                        }
                                     }
                                 }
                                 Connections { target: root; function onRefreshSections() { kbl.refresh() } }

@@ -3,9 +3,9 @@ import Quickshell.Io
 import QtQuick
 
 // ═══════════════════════════════════════════════════════════════════
-//  Яскравість підсвітки клавіатури: стан і запис. Сам повзунок вкладає той, хто показує
+//  Підсвітка клавіатури: стан і запис (яскравість; ефект і колір — asus-wmi, права дає power-perms.service). Сам повзунок вкладає той, хто показує
 //  (бокова панель — SideSlider, «Налаштування» → «Клавіатура» — SettingSlider), тож він такий самий, як сусідні.
-//  Працює на будь-якому ПК: якщо підсвітки немає — висота 0 (розділ ховається). Колір і ефект клавіатури не чіпає.
+//  Працює на будь-якому ПК: якщо підсвітки немає — висота 0 (розділ ховається). Кнопки ефектів — KbdFx.qml.
 // ═══════════════════════════════════════════════════════════════════
 Item {
     id: kb
@@ -13,6 +13,9 @@ Item {
     property string dev: ""
     property int maxB: 0
     property int cur: 0
+    property bool rgb: false                    // ноутбук уміє кольори
+    property int mode: 0                        // 0 статично · 1 дихання · 2 веселка · 3 пульс
+    property string rgbColor: "8cc8ff"
     property double setAt: 0                    // щойно змінили самі — старе прочитане значення не повертає повзунок назад
     readonly property bool present: dev.length > 0 && maxB > 0
 
@@ -29,16 +32,25 @@ Item {
         cur = n
         Quickshell.execDetached(["brightnessctl", "-q", "-d", dev, "set", String(n)])
     }
+    function setFx(m, c) {
+        mode = m; rgbColor = c; setAt = Date.now()
+        if (cur === 0) setLevel(Math.max(1, Math.round(maxB / 2)))      // вибрав ефект — значить, хоче світла
+        const n = i => parseInt(c.slice(i, i + 2), 16)
+        // asus-wmi: «1 (зберегти в прошивці) режим R G B швидкість»
+        Quickshell.execDetached(["sh", "-c", 'echo "1 $1 $2 $3 $4 1" > "/sys/class/leds/$5/kbd_rgb_mode"; printf \'{"mode": %d, "color": "%s"}\' "$1" "$6" > "$HOME/.cache/kbd-rgb.json"',
+                                 "sh", String(m), String(n(0)), String(n(2)), String(n(4)), dev, c])
+    }
     Component.onCompleted: refresh()
     onLiveChanged: if (live) refresh()
 
     Process {
         id: probe
-        command: ["sh", "-c", "d=$(ls -d /sys/class/leds/*kbd_backlight* 2>/dev/null | head -n1); [ -n \"$d\" ] && echo \"$(basename $d) $(cat $d/max_brightness)\""]
+        command: ["sh", "-c", "d=$(ls -d /sys/class/leds/*kbd_backlight* 2>/dev/null | head -n1); [ -n \"$d\" ] || exit 0; echo \"$(basename $d) $(cat $d/max_brightness) $([ -w $d/kbd_rgb_mode ] && echo rgb || echo no)\"; cat \"$HOME/.cache/kbd-rgb.json\" 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const p = text.trim().split(" ")
-                kb.maxB = p.length === 2 ? Number(p[1]) : 0; kb.dev = p.length === 2 ? p[0] : ""
+                const l = text.trim().split("\n"), p = l[0].split(" "), ok = p.length === 3
+                kb.maxB = ok ? Number(p[1]) : 0; kb.dev = ok ? p[0] : ""; kb.rgb = ok && p[2] === "rgb"
+                if (Date.now() - kb.setAt > 700) try { const st = JSON.parse(l.slice(1).join("\n")); kb.mode = st.mode; kb.rgbColor = st.color } catch (e) {}
                 lev.reload()
             }
         }

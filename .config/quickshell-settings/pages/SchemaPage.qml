@@ -574,11 +574,19 @@ Item {
                                         width: parent.width
                                         sourceComponent: KbdLight {
                                             id: kbl
-                                            SettingSlider {
-                                                width: kbl.width; label: "Яскравість підсвітки"
-                                                from: 0; to: Math.max(1, kbl.maxB); step: 1; suffix: " з " + kbl.maxB; zeroText: "вимкнено"
-                                                value: kbl.cur
-                                                onMoved: v => kbl.setLevel(v)
+                                            Column {
+                                                width: kbl.width; spacing: 14
+                                                SettingSlider {
+                                                    width: parent.width; label: "Яскравість підсвітки"
+                                                    from: 0; to: Math.max(1, kbl.maxB); step: 1; suffix: " з " + kbl.maxB; zeroText: "вимкнено"
+                                                    value: kbl.cur
+                                                    onMoved: v => kbl.setLevel(v)
+                                                }
+                                                KbdFx {
+                                                    width: parent.width; kb: kbl; expanded: true
+                                                    font: Theme.mono; px: n => Skin.px(n)
+                                                    cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute; cTrack: Theme.a(Theme.text, 0.08)
+                                                }
                                             }
                                         }
                                     }
