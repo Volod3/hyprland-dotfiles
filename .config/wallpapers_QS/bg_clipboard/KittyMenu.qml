@@ -89,7 +89,7 @@ Scope {
 
     HyprlandFocusGrab {
         windows: [mwin]
-        active: false
+        active: km.shown && grabT.ready
         onCleared: km.close()
     }
     Timer { id: grabT; property bool ready: false; interval: 120; running: km.shown; onTriggered: ready = true }
@@ -104,7 +104,7 @@ Scope {
         mask: Region { item: card }
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "kittymenu"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: km.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {
             id: card

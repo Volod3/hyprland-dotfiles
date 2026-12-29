@@ -132,7 +132,7 @@ PanelWindow {
     WlrLayershell.layer: win.alwaysOnTop ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "desktop_pet"
     // клавіатуру забираємо лише поки відкрите поле для повідомлення
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: win.chatOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -164,7 +164,7 @@ PanelWindow {
     }
     HyprlandFocusGrab {
         windows: [win]
-        active: false
+        active: (win.chatOpen || petMenu.visible) && grabDelay.ready
         onCleared: { petMenu.visible = false; win.closeChat() }
     }
     Timer {

@@ -113,7 +113,7 @@ ShellRoot {
 
     HyprlandFocusGrab {
         windows: [win]
-        active: false
+        active: root.shown && grabDelay.ready
         onCleared: root.close()
     }
     Timer { id: grabDelay; property bool ready: false; interval: 150; running: root.shown; onTriggered: ready = true }
@@ -156,7 +156,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "clipboard"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {
             id: card

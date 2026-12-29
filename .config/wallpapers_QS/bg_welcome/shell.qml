@@ -41,7 +41,7 @@ ShellRoot {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "welcome"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.film && !root.leaving ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             color: "transparent"
             mask: root.film && !root.leaving ? null : none          // вітання мишу не перехоплює
             Region { id: none }
