@@ -52,9 +52,9 @@ Item {
         mode = m; rgbColor = c; setAt = Date.now()
         if (cur === 0) setLevel(Math.max(1, Math.round(maxB / 2)))      // вибрав ефект — значить, хоче світла
         const l = led(c)
-        // asus-wmi: «1 (зберегти в прошивці) режим R G B швидкість»
-        Quickshell.execDetached(["sh", "-c", 'echo "1 $1 $2 $3 $4 1" > "/sys/class/leds/$5/kbd_rgb_mode"; printf \'{"mode": %d, "color": "%s"}\' "$1" "$6" > "$HOME/.cache/kbd-rgb.json"',
-                                 "sh", String(m), String(l[0]), String(l[1]), String(l[2]), dev, c])
+        // asus-wmi: «1 (зберегти в прошивці) режим R G B швидкість». «Пульс» у прошивці — номер 10 (3 вона мовчки ігнорує)
+        Quickshell.execDetached(["sh", "-c", 'echo "1 $1 $2 $3 $4 1" > "/sys/class/leds/$5/kbd_rgb_mode"; printf \'{"mode": %d, "color": "%s"}\' "$7" "$6" > "$HOME/.cache/kbd-rgb.json"',
+                                 "sh", String(m === 3 ? 10 : m), String(l[0]), String(l[1]), String(l[2]), dev, c, String(m)])
     }
     Component.onCompleted: refresh()
     onLiveChanged: if (live) refresh()

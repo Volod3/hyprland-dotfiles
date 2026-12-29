@@ -53,21 +53,17 @@ Item {
         // підлаштування під пристрій: якщо відеочіп не встигає за екраном, сніг малюється через кадр (або через два),
         // а щойно з'явиться запас — знову кожен. avg — згладжений час кадру.
         property real avg: 0
-        // екран швидший за 100 Гц: сніжинка за кадр проходить пів пікселя, тож малюємо через кадр (72 замість 144) — око різниці не бачить,
-        // а Hyprland удвічі рідше складає весь екран заново
-        readonly property int base: (root.Screen.refreshRate || 60) > 100 ? 2 : 1
-        property int each: base
-        onBaseChanged: each = base
+        property int each: 1                               // кожен кадр екрана (144 Гц чи скільки є)
         property int n: 0
         property real wait: 0
-        readonly property real want: 1 / Math.max(50, root.Screen.refreshRate || 60)
+        readonly property real want: 1 / 60                 // повільніше за ~41 кадр/с — отоді й малюємо рідше
         running: root.visible && !root.paused && !root.slow
         onRunningChanged: { avg = 0; wait = 0 }
         onTriggered: {
             const ft = Math.min(0.1, frameTime)
             avg = avg ? avg + (ft - avg) * 0.02 : ft; wait += ft
-            if (wait > 1.5 && avg > want * 1.45 && each < base + 2) { each++; wait = 0; avg = 0 }
-            else if (wait > 20 && avg < want * 1.12 && each > base) { each--; wait = 0; avg = 0 }
+            if (wait > 1.5 && avg > want * 1.45 && each < 3) { each++; wait = 0; avg = 0 }
+            else if (wait > 20 && avg < want * 1.12 && each > 1) { each--; wait = 0; avg = 0 }
             acc += ft
             if (++n % each) return
             if (UPower.onBattery && acc < 0.0185) return      // від мережі — кожен кадр екрана (144 Гц чи скільки є), від батареї — до ~50

@@ -57,7 +57,7 @@ Column {
         readonly property bool need: fx.kb.mode !== 2
         readonly property string mine: String(fx.cAccent).slice(-6)
         function near(a, b) { return [0, 2, 4].every(i => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) < 14) }
-        readonly property var list: [mine].concat(fx.kb.palette.map(p => p.c).filter(c => !near(c, mine)))
+        readonly property var list: [mine].concat(fx.kb.palette.map(p => p.c).filter(c => c !== mine && (c === fx.kb.rgbColor || !near(c, mine))))
         readonly property var cur: fx.kb.palette.find(p => p.c === fx.kb.rgbColor) || null
         readonly property int at: list.indexOf(fx.kb.rgbColor)
         width: parent.width; clip: true

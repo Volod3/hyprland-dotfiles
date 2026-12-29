@@ -472,7 +472,6 @@ def eco_on():
     if cfg("eco.effects"):
         hypr_set("decoration:blur:enabled", False)
         hypr_set("decoration:shadow:enabled", False)
-    hypr_set("misc:vfr", True)
     if cfg("eco.hz60") and mon and mon["refreshRate"] > 61:
         set_mode(mon["name"], "%dx%d@60" % (mon["width"], mon["height"]), mon["scale"])
     if cfg("eco.static_wallpaper") and qs_running(PARALLAX):
