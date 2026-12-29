@@ -56,10 +56,9 @@ Column {
         id: cl
         readonly property bool need: fx.kb.mode !== 2
         readonly property string mine: String(fx.cAccent).slice(-6)
-        readonly property var names: ({ "8cc8ff": "блакитний", "f2b8d4": "рожевий", "b48cff": "фіолетовий", "7ee0b8": "м'ятний", "ffcf7a": "жовтий",
-                                        "ff8a65": "помаранчевий", "ff5c7a": "червоний", "ffffff": "білий" })
-        readonly property var list: [mine].concat(Object.keys(names).filter(c => !near(c, mine)))
         function near(a, b) { return [0, 2, 4].every(i => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) < 14) }
+        readonly property var list: [mine].concat(fx.kb.palette.map(p => p.c).filter(c => !near(c, mine)))
+        readonly property var cur: fx.kb.palette.find(p => p.c === fx.kb.rgbColor) || null
         readonly property int at: list.indexOf(fx.kb.rgbColor)
         width: parent.width; clip: true
         height: need ? 26 + (fx.open ? 42 : 0) : 0
@@ -69,7 +68,7 @@ Column {
         Behavior on opacity { NumberAnimation { duration: 220 } }
         Text { x: 4; height: 26; verticalAlignment: Text.AlignVCenter; text: "Колір"; color: fx.cText; font.pixelSize: fx.px(12); font.family: fx.font }
         Text { anchors.right: parent.right; anchors.rightMargin: 26; height: 26; verticalAlignment: Text.AlignVCenter
-               text: cl.at === 0 ? "як у теми" : cl.names[fx.kb.rgbColor] || "свій"; color: fx.cSub; font.pixelSize: fx.px(11); font.family: fx.font }
+               text: cl.at === 0 ? "як у теми" : cl.cur ? cl.cur.t : "свій"; color: fx.cSub; font.pixelSize: fx.px(11); font.family: fx.font }
         Glyph { alive: false; anchors.right: parent.right; anchors.rightMargin: 4; y: (26 - height) / 2; text: "󰅀"; font.family: fx.iconFont; font.pixelSize: 14; color: hm.containsMouse ? fx.cText : fx.cSub
                 rotation: fx.open ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } } }
         MouseArea { id: hm; width: parent.width; height: 26; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fx.open = !fx.open }
