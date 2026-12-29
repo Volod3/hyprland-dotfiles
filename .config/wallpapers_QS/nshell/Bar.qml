@@ -25,7 +25,9 @@ Variants {
         color: "transparent"
         WlrLayershell.namespace: "nshell-bar"
         WlrLayershell.layer: WlrLayer.Top
-        mask: Region { Region { item: left } Region { item: mid } Region { item: right } }
+        // midHit, а не mid: бульбашка з'являється зсувом (fall), і область рахувалась, поки вона ще над краєм екрана, — кліки по столах не доходили
+        mask: Region { Region { item: left } Region { item: midHit } Region { item: right } }
+        Item { id: midHit; x: mid.x; width: mid.width; height: S.barH }
         function u(n) { return Math.round(n * S.k) }          // усі розміри — цілі пікселі
 
         component Bubble: Item {
