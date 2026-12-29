@@ -23,7 +23,7 @@ Scope {
     property real py: 0
     property int sel: -1
 
-    readonly property color cBg: S.a(S.bg, 0.98)
+    readonly property color cBg: S.a(S.bg, S.glass ? 0.86 : 1)
     readonly property color cHover: S.cardHi
     readonly property color cBorder: S.line
     readonly property color cAccent: S.accent
@@ -121,7 +121,7 @@ Scope {
             scale: km.shown ? 1 : 0.94
             transformOrigin: Item.TopLeft
             Behavior on opacity { NumberAnimation { duration: km.shown ? 120 : 90 } }
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuint } }
 
             Keys.onEscapePressed: km.close()
             Keys.onUpPressed: { let i = km.sel; do { i = (i - 1 + km.items.length) % km.items.length } while (!km.enabled(km.items[i])); km.sel = i }
@@ -164,14 +164,14 @@ Scope {
                             Text {
                                 x: 36; anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.text || ""
-                                font.pixelSize: 13; font.family: S.sans
+                                font.pixelSize: S.px(13); font.family: S.sans
                                 color: parent.parent.ok ? km.cText : km.cSub
                             }
-                            Text {
+                            Text { font.family: S.sans;
                                 anchors.right: parent.right; anchors.rightMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.key || ""
-                                font.pixelSize: 11
+                                font.pixelSize: S.px(11)
                                 color: km.cSub
                             }
                             MouseArea {

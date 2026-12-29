@@ -1,14 +1,21 @@
 import QtQuick
 
-// Крапкові цифри (Doto) з намальованою двокрапкою: рідна двокрапка шрифту схожа на «‡»
+// Годинник. Звичайний шрифт — рівні за шириною цифри; Doto — крапковий, з намальованою двокрапкою (рідна схожа на «‡»)
 Row {
     id: d
     property string text: ""
     property int size: 20
-    property int weight: Font.Black
+    property int weight: doto ? Font.Black : Font.DemiBold
     property color color: S.text
+    readonly property bool doto: S.digits === "Doto"
+    readonly property real fsize: doto ? size : S.digits === "Unbounded" ? size * 0.68 : size * 0.84
+    Text {
+        visible: !d.doto; text: d.text; color: d.color
+        font.family: S.digits; font.pixelSize: d.fsize; font.weight: d.weight; font.features: ({ "tnum": 1 })
+        height: d.size * 1.25; verticalAlignment: Text.AlignVCenter
+    }
     Repeater {
-        model: d.text.split(":")
+        model: d.doto ? d.text.split(":") : []
         Row {
             required property string modelData
             required property int index

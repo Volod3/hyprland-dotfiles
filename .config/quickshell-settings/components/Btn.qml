@@ -41,7 +41,7 @@ Item {
                 visible: btn.icon !== ""
                 text: btn.icon
                 font.family: Theme.mono
-                font.pixelSize: 14
+                font.pixelSize: Theme.px(14)
                 color: btn.accent ? Theme.bg0 : (btn.danger ? Theme.danger : Theme.accent)
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -49,7 +49,7 @@ Item {
                 id: label
                 text: btn.text
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
                 font.weight: Font.DemiBold
                 color: btn.accent ? Theme.bg0 : (btn.danger ? Theme.danger : Theme.text)
                 anchors.verticalCenter: parent.verticalCenter

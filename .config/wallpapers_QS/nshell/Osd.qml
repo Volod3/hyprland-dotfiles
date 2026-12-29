@@ -9,7 +9,7 @@ import QtQuick
 //  зарядка підключена/відключена, флешку підключено/від'єднано/можна витягати, розкладка клавіатури.
 //  Самі стежать за: зарядкою (udev), флешками (tools/devices watch), розкладкою (Hyprland), підсвіткою (sysfs).
 //  Ззовні (tools/osdctl, tools/devices):
-//    qs -p ~/.config/wallpapers_QS/bg_osd/shell.qml ipc call osd level  volume 45 0      (тип, %, вимкнено 0/1)
+//    qs -p ~/.config/wallpapers_QS/nshell/shell.qml ipc call osd level  volume 45 0      (тип, %, вимкнено 0/1)
 //    ... ipc call osd event    usb "Флешку підключено" "Kingston · 32 ГБ"
 //    ... ipc call osd progress usb "Дописую дані" 42 "залишилось 120 МБ"
 // ═══════════════════════════════════════════════════════════════════
@@ -182,26 +182,23 @@ Scope {
                 readonly property bool on: up && root.shown
                 y: on ? 6 : 22
                 width: root.value >= 0 ? 340 : Math.min(376, Math.max(110, info.x + info.implicitWidth + 28)); height: 58; radius: 29
-                color: S.bg; border.width: 1; border.color: S.line
+                color: S.panel; border.width: 1; border.color: S.line
                 opacity: on ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: S.fast } }
-                Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
                 Rectangle { x: 8; y: 8; width: 42; height: 42; radius: 21; color: S.card
                             Ic { anchors.centerIn: parent; text: root.icon; font.pixelSize: 19; color: root.iconColor } }
                 Column {
                     id: info; visible: root.value < 0; x: 62; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                    T { text: root.title; font.weight: Font.DemiBold; font.pixelSize: 14; width: Math.min(implicitWidth, 290) }
-                    T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: 11; width: Math.min(implicitWidth, 290) }
+                    T { text: root.title; font.weight: Font.DemiBold; font.pixelSize: S.px(14); width: Math.min(implicitWidth, 290) }
+                    T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: S.px(11); width: Math.min(implicitWidth, 290) }
                 }
-                Row {
-                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                    Repeater { model: 30
-                        Rectangle { required property int index
-                            readonly property bool lit: index < Math.round(root.value * 30)
-                            width: 3; radius: 1.5; height: lit ? 20 : 8; anchors.verticalCenter: parent.verticalCenter
-                            color: lit ? (root.muted ? S.sub : S.accent) : S.line } }
+                Rectangle {
+                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 8; radius: 4; color: S.cardHi
+                    Rectangle { height: 8; radius: 4; width: Math.max(8, parent.width * Math.min(1, root.value)); visible: root.value > 0; color: root.muted ? S.sub : S.accent
+                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } } }
                 }
-                Dot { visible: root.value >= 0; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100); font.pixelSize: 23; color: root.muted ? S.sub : S.text }
+                Dot { visible: root.value >= 0; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100) + "%"; font.pixelSize: S.hpx(22); color: root.muted ? S.sub : S.text }
             }
         }
     }

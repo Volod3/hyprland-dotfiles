@@ -100,7 +100,7 @@ Scope {
     }
     SequentialAnimation {
         id: fadeA
-        NumberAnimation { target: root; property: "veil"; to: 0; duration: 520; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "veil"; to: 0; duration: 520; easing.type: Easing.OutQuint }
         ScriptAction { script: { root.switching = false; root.shown = false; root.revealR = 0 } }
     }
 
@@ -138,7 +138,7 @@ Scope {
                 anchors.fill: parent
                 color: Qt.rgba(0, 0, 0, 0.82)
                 opacity: root.shown ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                 MouseArea { anchors.fill: parent; onClicked: root.close() }
                 // ледь кольорове сяйво теми, що вибрана
                 Rectangle {
@@ -154,19 +154,19 @@ Scope {
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.5 - 220 + (root.shown ? 0 : -30)
-                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
                 opacity: root.shown && !root.switching ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 250 } }
                 spacing: 6
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Теми"
-                    color: "#ffffff"; font.pixelSize: 46; font.family: S.dot; font.variableAxes: S.dotAxes
+                    color: "#ffffff"; font.pixelSize: S.hpx(46); font.family: S.dot; font.variableAxes: S.dotAxes
                 }
-                Text {
+                Text { font.family: S.sans;
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "← → вибір   ·   Enter застосувати   ·   1–" + root.themes.length + " одразу   ·   Esc закрити"
-                    color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: 13
+                    color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: S.px(13)
                 }
             }
 
@@ -203,9 +203,9 @@ Scope {
                         opacity: (root.switching ? (isTarget ? 1 : 0) : 1) * Math.min(1, enter * 1.4)
                         Behavior on opacity { enabled: root.switching; NumberAnimation { duration: 260 } }
                         transform: Translate { y: (1 - card.enter) * 70 + (card.isSel && !root.switching ? -14 : 0)
-                                               Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } } }
+                                               Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } } }
                         scale: isTarget ? 1.08 : (isSel ? 1.06 : 0.94)
-                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
 
                         // сяйво вибраної
                         Rectangle {
@@ -250,12 +250,12 @@ Scope {
                                 anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 10
                                 height: 24; radius: 12; width: curT.implicitWidth + 18
                                 color: Qt.rgba(0, 0, 0, 0.55)
-                                Text { id: curT; anchors.centerIn: parent; text: "зараз"; color: "#ffffff"; font.pixelSize: 11 }
+                                Text { font.family: S.sans; id: curT; anchors.centerIn: parent; text: "зараз"; color: "#ffffff"; font.pixelSize: S.px(11) }
                             }
-                            Text {
+                            Text { font.family: S.sans;
                                 anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 10
                                 text: String(card.index + 1)
-                                color: "#ffffff"; font.pixelSize: 13; font.bold: true
+                                color: "#ffffff"; font.pixelSize: S.px(13); font.bold: true
                                 style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.5)
                             }
                         }
@@ -267,8 +267,8 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: card.t.icon + "  " + card.t.name
                                 color: card.isSel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
-                                font.pixelSize: 15; font.bold: card.isSel
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: S.px(15); font.bold: card.isSel
+                                font.family: S.sans
                             }
                             Row {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -351,7 +351,7 @@ Scope {
                     anchors.centerIn: parent
                     text: root.target ? root.target.icon + "  " + root.target.name : ""
                     color: "#ffffff"
-                    font.pixelSize: 40; font.family: "JetBrainsMono Nerd Font"; font.bold: true
+                    font.pixelSize: S.px(40); font.family: "JetBrainsMono Nerd Font"; font.bold: true
                     style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)
                     opacity: root.revealR > 900 ? Math.min(1, (root.revealR - 900) / 400) : 0
                     scale: 0.9 + 0.1 * opacity

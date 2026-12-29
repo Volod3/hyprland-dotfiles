@@ -39,20 +39,20 @@ Item {
         return to > from ? (shown - from) / (to - from) : 0;
     }
 
-    Text {
+    Text { font.family: Theme.mono;
         id: labelText
         text: root.label
         color: root.enabled ? Theme.text : Theme.textMute
-        font.pixelSize: 13                      // той самий шрифт і розмір, що й у інших підписів налаштувань
+        font.pixelSize: Theme.px(13)                      // той самий шрифт і розмір, що й у інших підписів налаштувань
         anchors.left: parent.left
         anchors.top: parent.top
     }
 
-    Text {
+    Text { font.family: Theme.mono;
         visible: root.hint !== ""
         text: root.hint
         color: Theme.textMute
-        font.pixelSize: 11
+        font.pixelSize: Theme.px(11)
         anchors.left: parent.left
         anchors.top: labelText.bottom
         anchors.topMargin: 2
@@ -62,7 +62,7 @@ Item {
         id: chip
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: -3
+        anchors.topMargin: -2
         width: Math.max(46, valueText.implicitWidth + 16)
         height: 22
         radius: 7
@@ -76,7 +76,7 @@ Item {
             text: (root.zeroText.length && Math.abs(root.shown) < 1e-9) ? root.zeroText : root.shown.toFixed(root.decimals) + root.suffix
             color: Theme.accent
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.px(11)
             font.weight: Font.DemiBold
         }
     }
@@ -86,7 +86,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 10
+        anchors.bottomMargin: 2
         height: 18
         opacity: root.enabled ? 1 : 0.4
 
@@ -94,22 +94,18 @@ Item {
             id: groove
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            height: 4
-            radius: 2
-            color: Qt.rgba(0.35, 0.45, 0.65, 0.25)
+            height: 6
+            radius: 3
+            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
         }
 
         Rectangle {
             id: fill
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(2, trackArea.width * Math.max(0, Math.min(1, root.ratio())))
-            height: 4
-            radius: 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.accentDeep }
-                GradientStop { position: 1.0; color: Theme.accent }
-            }
+            height: 6
+            radius: 3
+            color: Theme.accent
             Behavior on width { enabled: !sliderArea.pressed; NumberAnimation { duration: 90 } }
         }
 
@@ -118,9 +114,9 @@ Item {
             x: Math.max(0, Math.min(trackArea.width - width,
                 trackArea.width * Math.max(0, Math.min(1, root.ratio())) - width / 2))
             anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
-            radius: 7
+            width: 16
+            height: 16
+            radius: 8
             color: sliderArea.containsMouse || sliderArea.pressed ? Theme.accent : Theme.text
             border.width: 2
             border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)

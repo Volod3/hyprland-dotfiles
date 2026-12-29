@@ -94,7 +94,7 @@ Item {
             text: ""
             color: Theme.textMute
             font.family: Theme.mono
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
         }
 
         TextInput {
@@ -107,7 +107,7 @@ Item {
             height: parent.height
             color: Theme.text
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: Theme.px(12)
             selectionColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
             selectedTextColor: Theme.text
             clip: true
@@ -136,7 +136,7 @@ Item {
                 text: "✕"
                 color: clearMa.containsMouse ? Theme.danger : Theme.textMute
                 font.family: Theme.mono
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
             }
             MouseArea {
                 id: clearMa
@@ -156,7 +156,7 @@ Item {
         text: page.matchCount + " " + page.plural(page.matchCount)
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: Theme.px(10)
     }
 
     Text {
@@ -166,7 +166,7 @@ Item {
         text: "Джерело: ~/.config/hypr/hyprland.lua · лише перегляд"
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: Theme.px(10)
     }
 
     // ------------------------------------------------------------- таблиця ---
@@ -183,7 +183,7 @@ Item {
             text: "КОМБІНАЦІЯ"
             color: Theme.textMute
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.px(9)
             font.letterSpacing: 1.2
         }
         Text {
@@ -192,7 +192,7 @@ Item {
             text: "ДІЯ"
             color: Theme.textMute
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.px(9)
             font.letterSpacing: 1.2
         }
         Rectangle {
@@ -239,7 +239,7 @@ Item {
                     color: Theme.accent
                     opacity: 0.85
                     font.family: Theme.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Theme.px(10)
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.4
                 }
@@ -251,7 +251,7 @@ Item {
                     text: rowItem.m.type === "group" ? String(rowItem.m.count) : ""
                     color: Theme.textMute
                     font.family: Theme.mono
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.px(9)
                 }
                 Rectangle {
                     anchors.left: parent.left
@@ -318,7 +318,7 @@ Item {
                                 text: k.key
                                 color: k.mod ? Theme.textDim : Theme.accent
                                 font.family: Theme.mono
-                                font.pixelSize: 10
+                                font.pixelSize: Theme.px(10)
                                 font.weight: k.mod ? Font.Normal : Font.DemiBold
                             }
                         }
@@ -335,7 +335,7 @@ Item {
                     color: Theme.text
                     opacity: 0.92
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.px(11)
                     elide: Text.ElideRight
                 }
 
@@ -356,7 +356,7 @@ Item {
         text: "Нічого не знайдено за запитом «" + page.query + "»"
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: 12
+        font.pixelSize: Theme.px(12)
     }
 
     // тонкий скролбар

@@ -1,5 +1,5 @@
 import QtQuick
-// Повзунок із поділок: іконка (клік), шкала, відсоток. value 0..1
+// Повзунок: іконка (клік), смуга, відсоток. value 0..1
 Item {
     id: t
     property string icon: ""
@@ -10,30 +10,33 @@ Item {
     signal moved(real v)
     signal iconClicked()
     onValueChanged: if (!drag) shown = value
-    implicitHeight: 36
-    readonly property int n: 34
-    Round { id: ib; size: 36; icon: t.icon; danger: t.muted; onClicked: t.iconClicked() }
+    implicitHeight: 40
+    readonly property real r: Math.max(0, Math.min(1, shown))
+    Round { id: ib; size: 38; anchors.verticalCenter: parent.verticalCenter; icon: t.icon; danger: t.muted; onClicked: t.iconClicked() }
     Item {
         id: track
-        anchors.left: ib.right; anchors.leftMargin: 14
-        anchors.right: pct.left; anchors.rightMargin: 8
+        anchors.left: ib.right; anchors.leftMargin: 12
+        anchors.right: pct.left; anchors.rightMargin: 6
         height: parent.height
-        Repeater {
-            model: t.n
-            Rectangle {
-                required property int index
-                readonly property bool lit: index < Math.round(Math.min(1, t.shown) * t.n)
-                x: index * (track.width - 3) / (t.n - 1)
-                anchors.verticalCenter: parent.verticalCenter
-                width: 3; radius: 1.5
-                height: lit ? 18 : 8
-                color: lit ? (t.muted ? S.sub : S.accent) : S.line
-                Behavior on height { NumberAnimation { duration: S.fast } }
-            }
+        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 8; radius: 4; color: S.cardHi }
+        Rectangle {
+            id: fill
+            anchors.verticalCenter: parent.verticalCenter; height: 8; radius: 4
+            width: knob.x + knob.width / 2; color: t.muted ? S.sub : S.accent
+        }
+        Rectangle {
+            id: knob
+            anchors.verticalCenter: parent.verticalCenter
+            x: t.r * (track.width - width)
+            Behavior on x { enabled: !t.drag; NumberAnimation { duration: S.fast; easing.type: Easing.OutQuint } }
+            width: 18; height: 18; radius: 9; color: S.text
+            scale: tma.pressed ? 1.15 : tma.containsMouse ? 1.08 : 1
+            Behavior on scale { NumberAnimation { duration: S.fast } }
         }
         MouseArea {
-            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-            function upd(x) { t.shown = Math.max(0, Math.min(1, x / width)); t.moved(t.shown) }
+            id: tma
+            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            function upd(x) { t.shown = Math.max(0, Math.min(1, (x - 9) / (width - 18))); t.moved(t.shown) }
             onPressed: m => { t.drag = true; upd(m.x) }
             onPositionChanged: m => { if (pressed) upd(m.x) }
             onReleased: t.drag = false
@@ -41,5 +44,5 @@ Item {
             onWheel: w => { t.shown = Math.max(0, Math.min(1, t.shown + (w.angleDelta.y > 0 ? 0.05 : -0.05))); t.moved(t.shown) }
         }
     }
-    Dot { id: pct; anchors.right: parent.right; width: 36; height: parent.height; horizontalAlignment: Text.AlignRight; text: Math.round(t.shown * 100); font.pixelSize: 19 }
+    T { id: pct; anchors.right: parent.right; width: 42; height: parent.height; horizontalAlignment: Text.AlignRight; text: Math.round(t.shown * 100) + "%"; font.weight: Font.DemiBold }
 }

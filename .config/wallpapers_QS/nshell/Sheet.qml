@@ -20,7 +20,7 @@ Scope {
     property bool open: Sh.active === name
     readonly property bool alive: open || hold.running
     onOpenChanged: if (!open) hold.restart()
-    Timer { id: hold; interval: 170 }
+    Timer { id: hold; interval: 230 }
 
     LazyLoader {
         active: sheet.alive
@@ -46,16 +46,20 @@ Scope {
                 width: parent.width
                 height: Math.min(parent.height, ld.implicitHeight + sheet.pad * 2)
                 radius: S.r
-                color: S.bg
+                color: S.panel
                 border.width: 1; border.color: S.line
                 clip: true
                 property bool up: false
                 Component.onCompleted: up = true
                 readonly property bool on: up && sheet.open
                 opacity: on ? 1 : 0
-                transform: Translate { y: card.on ? 0 : -10; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutCubic } } }
-                Behavior on opacity { NumberAnimation { duration: S.fast + 20 } }
-                Behavior on height { NumberAnimation { duration: S.mid; easing.type: Easing.OutCubic } }
+                transform: Translate { y: card.on ? 0 : -14; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } } }
+                scale: on ? 1 : 0.97
+                transformOrigin: sheet.side === "left" ? Item.TopLeft : sheet.side === "right" ? Item.TopRight : Item.Top
+                Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+                Behavior on opacity { NumberAnimation { duration: S.fast + 40; easing.type: Easing.OutCubic } }
+                layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
+                Behavior on height { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
                 Loader {
                     id: ld
                     x: sheet.pad; y: sheet.pad

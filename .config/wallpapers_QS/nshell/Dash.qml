@@ -28,10 +28,10 @@ Sheet {
             Item {
                 width: parent.width; height: 92
                 SystemClock { id: clk; precision: SystemClock.Minutes }
-                Digits { id: big; text: Qt.formatTime(clk.date, "HH:mm"); size: 78; y: -12 }
-                Rectangle { x: big.width + 6; y: 12; width: 9; height: 9; radius: 5; color: S.red }
+                Digits { id: big; text: Qt.formatTime(clk.date, "HH:mm"); size: 74; y: -10 }
+                Rectangle { visible: S.digits === "Doto"; x: big.width + 6; y: 12; width: 9; height: 9; radius: 5; color: S.red }
                 Dot {
-                    y: 68; font.pixelSize: 19; color: S.sub
+                    y: 68; font.pixelSize: S.hpx(19); color: S.sub
                     text: { const n = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
                             const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
                             return n[clk.date.getDay()] + ", " + clk.date.getDate() + " " + m[clk.date.getMonth()] }
@@ -43,8 +43,8 @@ Sheet {
                         Row {
                             required property var modelData
                             anchors.right: parent.right; spacing: 8
-                            Dot { text: modelData[0]; color: S.sub; font.pixelSize: 16 }
-                            Dot { text: modelData[1]; font.pixelSize: 16; width: 34; horizontalAlignment: Text.AlignRight }
+                            Dot { text: modelData[0]; color: S.sub; font.pixelSize: S.hpx(16) }
+                            Dot { text: modelData[1]; font.pixelSize: S.hpx(16); width: 46; horizontalAlignment: Text.AlignRight }
                         }
                     }
                 }
@@ -68,7 +68,7 @@ Sheet {
                     Column {
                         x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 76; spacing: 1
                         T { width: parent.width; text: t.title; font.weight: Font.DemiBold }
-                        T { width: parent.width; text: t.sub; color: S.sub; font.pixelSize: 11 }
+                        T { width: parent.width; text: t.sub; color: S.sub; font.pixelSize: S.px(11) }
                     }
                 }
                 width: parent.width
@@ -110,7 +110,7 @@ Sheet {
                 Column {
                     x: 78; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 78 - 128; spacing: 2
                     T { width: parent.width; text: mu.pl ? String(mu.pl.trackTitle || mu.pl.identity).replace(/^\(\d+\)\s*/, "") : ""; font.weight: Font.DemiBold }
-                    T { width: parent.width; text: mu.pl ? mu.pl.trackArtist || mu.pl.identity || "" : ""; color: S.sub; font.pixelSize: 11 }
+                    T { width: parent.width; text: mu.pl ? mu.pl.trackArtist || mu.pl.identity || "" : ""; color: S.sub; font.pixelSize: S.px(11) }
                 }
                 Row {
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 4

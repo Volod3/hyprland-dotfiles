@@ -58,7 +58,7 @@ Item {
     Connections {
         target: Hyprland
         function onRawEvent(ev) {
-            if (/^(openwindow|closewindow|movewindow|movewindowv2|workspace|workspacev2|changefloatingmode|fullscreen|resizewindow|activewindowv2|focusedmon)$/.test(ev.name))
+            if (/^(openwindow|closewindow|movewindow|movewindowv2|workspace|workspacev2|changefloatingmode|fullscreen|resizewindow|activewindowv2|focusedmon|openlayer|closelayer|configreloaded)$/.test(ev.name))
                 deb.restart()
         }
     }
@@ -75,10 +75,10 @@ Item {
             required seed                  // форма шапки — від адреси вікна, не «перестрибує»
             target: null
             active: true
-            depth: 11
-            radius: 14
+            depth: 7
+            radius: 18
             x: wx
-            y: wy - depth * 1.45
+            y: wy - depth * 1.15
             width: ww
         }
     }

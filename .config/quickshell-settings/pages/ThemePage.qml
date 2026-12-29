@@ -69,7 +69,7 @@ Item {
                             text: (bridge && bridge.state.theme && bridge.state.theme.label) ? bridge.state.theme.label : "…"
                             color: Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 15
+                            font.pixelSize: Theme.px(15)
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -77,7 +77,7 @@ Item {
                                   + " · шпалери: " + (bridge && bridge.state.wallpaper ? bridge.state.wallpaper : "—")
                             color: Theme.textMute
                             font.family: Theme.mono
-                            font.pixelSize: 9
+                            font.pixelSize: Theme.px(9)
                         }
                     }
                 }
@@ -96,7 +96,7 @@ Item {
                         text: "ПОТОЧНА"
                         color: Theme.accent
                         font.family: Theme.mono
-                        font.pixelSize: 8
+                        font.pixelSize: Theme.px(8)
                         font.letterSpacing: 1.0
                     }
                 }
@@ -136,7 +136,7 @@ Item {
                                 text: String(modelData.icon)
                                 color: modelData.accent !== undefined ? modelData.accent : Theme.accent
                                 font.family: Theme.mono
-                                font.pixelSize: 15
+                                font.pixelSize: Theme.px(15)
                             }
                             Text {
                                 anchors.left: parent.left
@@ -146,7 +146,7 @@ Item {
                                 text: String(modelData.label)
                                 color: Theme.text
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.px(11)
                                 width: parent.width - 44
                                 elide: Text.ElideRight
                             }
@@ -158,7 +158,7 @@ Item {
                                 text: "apply " + (modelData.id === "madara" ? "1" : "2")
                                 color: Theme.textMute
                                 font.family: Theme.mono
-                                font.pixelSize: 9
+                                font.pixelSize: Theme.px(9)
                             }
 
                             MouseArea {
@@ -200,7 +200,7 @@ Item {
                     text: "\uf11b"
                     color: page.gameOn() ? Theme.ok : Theme.textMute
                     font.family: Theme.mono
-                    font.pixelSize: 16
+                    font.pixelSize: Theme.px(16)
                 }
 
                 Column {
@@ -230,7 +230,7 @@ Item {
                             text: page.gameOn() ? "Ігровий режим УВІМКНЕНО" : "Ігровий режим вимкнено"
                             color: page.gameOn() ? Theme.ok : Theme.text
                             font.family: Theme.mono
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.px(12)
                             font.weight: Font.DemiBold
                         }
                     }
@@ -240,7 +240,7 @@ Item {
                             : "профіль швидкодії для fullscreen-ігор · game-mode"
                         color: Theme.textMute
                         font.family: Theme.mono
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.px(9)
                     }
                 }
 
@@ -302,7 +302,7 @@ Item {
                         : "spectacle -f -b -n -o /tmp/hypr-settings-*.png"
                     color: Theme.textMute
                     font.family: Theme.mono
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.px(9)
                     elide: Text.ElideMiddle
                 }
             }

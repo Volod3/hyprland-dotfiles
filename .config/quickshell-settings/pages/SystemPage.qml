@@ -55,13 +55,14 @@ Item {
 
                 Text {
                     id: rowIcon
+                    width: 22; horizontalAlignment: Text.AlignHCenter
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(modelData.icon)
                     color: Theme.accent
                     opacity: 0.75
-                    font.family: Theme.mono
-                    font.pixelSize: 13
+                    font.family: Theme.icon
+                    font.pixelSize: Theme.px(13)
                 }
 
                 Text {
@@ -69,11 +70,11 @@ Item {
                     anchors.left: rowIcon.right
                     anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 96
+                    width: 110
                     text: String(modelData.label)
                     color: Theme.textDim
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.px(13)
                 }
 
                 Text {
@@ -86,7 +87,7 @@ Item {
                         : String(modelData.value)
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.px(13)
                     elide: Text.ElideRight
                 }
             }
@@ -108,13 +109,14 @@ Item {
 
             Text {
                 id: ramIcon
+                    width: 22; horizontalAlignment: Text.AlignHCenter
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "\uf4bc"
                 color: Theme.accent
                 opacity: 0.75
-                font.family: Theme.mono
-                font.pixelSize: 13
+                font.family: Theme.icon
+                font.pixelSize: Theme.px(13)
             }
 
             Text {
@@ -122,11 +124,11 @@ Item {
                 anchors.left: ramIcon.right
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 96
+                width: 110
                 text: "Пам'ять"
                 color: Theme.textDim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.px(13)
             }
 
             Text {
@@ -139,7 +141,7 @@ Item {
                       + " GiB  ·  " + page.info("ram_percent", 0) + "%"
                 color: Theme.text
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.px(13)
             }
 
             Rectangle {
@@ -182,9 +184,9 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - fBtn.width - 48
             spacing: 3
-            Text { text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: 13; font.bold: true }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap; color: Theme.textMute; font.pixelSize: 11
+            Text { font.family: Theme.mono; text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: Theme.px(13); font.bold: true }
+            Text { font.family: Theme.mono;
+                width: parent.width; wrapMode: Text.WordWrap; color: Theme.textMute; font.pixelSize: Theme.px(13)
                 text: factory.stage === 3 ? "Готово. Резервна копія попередніх налаштувань: " + factory.backup
                     : factory.stage === 1 ? "Усі сторінки, «Оформлення», зимовий режим, звуки, кнопки миші, тема — як після встановлення. Резервна копія зробиться сама."
                     : "живлення, екран, клавіатура, миша, вікна, звук, теми, оформлення… Спарені пристрої й файли не чіпаються"
@@ -220,6 +222,6 @@ Item {
         text: "Дані: /proc/cpuinfo, /proc/meminfo, /sys/…/dmi, lspci, hyprctl version, uname"
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.px(9)
     }
 }

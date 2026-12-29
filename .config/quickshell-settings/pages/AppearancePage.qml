@@ -81,7 +81,7 @@ Item {
 
             SettingSlider {
                 width: parent.width
-                label: "Внутрішні відступи (gaps_in)"
+                label: "Внутрішні відступи"
                 from: 0; to: 30; step: 1
                 value: page.v("general:gaps_in", 5)
                 onMoved: (v) => page.onChange("general:gaps_in", v)
@@ -89,7 +89,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Зовнішні відступи (gaps_out)"
+                label: "Зовнішні відступи"
                 from: 0; to: 60; step: 1
                 value: page.v("general:gaps_out", 20)
                 onMoved: (v) => page.onChange("general:gaps_out", v)
@@ -97,7 +97,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Товщина рамки (border_size)"
+                label: "Товщина рамки"
                 suffix: " px"
                 from: 0; to: 8; step: 1
                 value: page.v("general:border_size", 2)
@@ -106,7 +106,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Скруглення кутів (rounding)"
+                label: "Скруглення кутів"
                 suffix: " px"
                 from: 0; to: 30; step: 1
                 value: page.v("decoration:rounding", 10)
@@ -140,7 +140,7 @@ Item {
             width: 291
             spacing: 6
 
-            SectionTitle { title: "Розмиття (blur)"; icon: "\uf0c2"; width: parent.width }
+            SectionTitle { title: "Розмиття"; icon: "\uf0c2"; width: parent.width }
 
             Item {
                 width: parent.width
@@ -152,7 +152,7 @@ Item {
                     text: "Увімкнено"
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.px(12)
                 }
 
                 Toggle {
@@ -169,7 +169,7 @@ Item {
 
             SettingSlider {
                 width: parent.width
-                label: "Радіус (blur:size)"
+                label: "Радіус"
                 from: 1; to: 16; step: 1
                 enabled: page.v("decoration:blur:enabled", true)
                 value: page.v("decoration:blur:size", 6)
@@ -178,7 +178,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Проходи (blur:passes)"
+                label: "Проходи"
                 from: 1; to: 6; step: 1
                 enabled: page.v("decoration:blur:enabled", true)
                 value: page.v("decoration:blur:passes", 3)
@@ -200,7 +200,7 @@ Item {
                     text: "Увімкнено"
                     color: Theme.text
                     font.family: Theme.mono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.px(12)
                 }
 
                 Toggle {
@@ -220,7 +220,7 @@ Item {
                 text: "Вимкнення анімацій і блюру також робить ігровий режим — окремі профілі не конфліктують."
                 color: Theme.textMute
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.px(9)
                 wrapMode: Text.WordWrap
                 lineHeight: 1.3
             }
@@ -247,10 +247,10 @@ Item {
             anchors.right: buttonsRow.left
             anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            text: "Зміни летять у Hyprland одразу · перевірка hyprctl getoption"
+            text: "Зміни діють одразу"
             color: Theme.textMute
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.px(9)
             elide: Text.ElideRight
         }
 

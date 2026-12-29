@@ -83,9 +83,9 @@ Sheet {
                     id: inp
                     anchors.fill: parent; anchors.leftMargin: 52; anchors.rightMargin: 18
                     verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
-                    color: S.text; font.family: S.sans; font.pixelSize: 17; selectionColor: S.accent; selectedTextColor: S.onAccent
+                    color: S.text; font.family: S.sans; font.pixelSize: S.px(17); selectionColor: S.accent; selectedTextColor: S.onAccent
                     Component.onCompleted: forceActiveFocus()
-                    Dot { visible: !inp.text; height: parent.height; text: "Програми, налаштування, 2+2, ?пошук"; color: S.sub; font.pixelSize: 20 }
+                    Dot { visible: !inp.text; height: parent.height; text: "Програми, налаштування, 2+2, ?пошук"; color: S.sub; font.pixelSize: S.hpx(20) }
                     Keys.onPressed: e => {
                         const n = l.results.length
                         e.accepted = true
@@ -108,16 +108,17 @@ Sheet {
                         readonly property bool on: l.sel === index
                         width: parent.width; height: 52; radius: 16
                         color: on ? S.cardHi : "transparent"
-                        Rectangle { visible: row.on; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 5; height: 5; radius: 3; color: S.red }
+                        Behavior on color { ColorAnimation { duration: S.fast } }
+                        Rectangle { visible: row.on; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 22; radius: 2; color: S.accent }
                         Image { visible: !!row.modelData.app; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; sourceSize: Qt.size(60, 60); asynchronous: true
                                 source: row.modelData.app ? Quickshell.iconPath(row.modelData.app.icon, "application-x-executable") : "" }
                         Ic { visible: !row.modelData.app; x: 18; width: 30; height: parent.height; text: row.modelData.i || ""; font.pixelSize: 20 }
                         Column {
                             x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 62 - 130; spacing: 1
-                            T { width: parent.width; text: row.modelData.t; font.pixelSize: 14; font.weight: Font.DemiBold }
-                            T { width: parent.width; visible: text !== ""; text: row.modelData.s || ""; color: S.sub; font.pixelSize: 11 }
+                            T { width: parent.width; text: row.modelData.t; font.pixelSize: S.px(14); font.weight: Font.DemiBold }
+                            T { width: parent.width; visible: text !== ""; text: row.modelData.s || ""; color: S.sub; font.pixelSize: S.px(11) }
                         }
-                        Dot { anchors.right: parent.right; anchors.rightMargin: 16; height: parent.height; text: row.modelData.kind; color: S.sub; font.pixelSize: 16 }
+                        Dot { anchors.right: parent.right; anchors.rightMargin: 16; height: parent.height; text: row.modelData.kind; color: S.sub; font.pixelSize: S.hpx(16) }
                         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: l.sel = row.index; onClicked: l.go(row.modelData) }
                         Ic {
                             visible: !!row.modelData.app && (row.on || Apps.isFav(row.modelData.app))

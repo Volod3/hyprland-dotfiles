@@ -54,7 +54,7 @@ Scope {
         readonly property string pic: n ? n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "") : ""
         height: col.implicitHeight + 26
         radius: S.rCard + 4
-        color: toast ? S.bg : S.card
+        color: toast ? S.panel : S.card
         border.width: toast ? 1 : 0; border.color: crit ? S.red : S.line
         HoverHandler { id: hov }
         readonly property bool hovered: hov.hovered
@@ -84,14 +84,14 @@ Scope {
                     Item {
                         width: parent.width; height: 16
                         Rectangle { id: rd; visible: c.crit; width: 7; height: 7; radius: 4; color: S.red; anchors.verticalCenter: parent.verticalCenter }
-                        T { x: rd.visible ? 14 : 0; width: parent.width - 60 - x; height: parent.height; text: c.n ? c.n.appName : ""; color: S.sub; font.pixelSize: 11 }
+                        T { x: rd.visible ? 14 : 0; width: parent.width - 60 - x; height: parent.height; text: c.n ? c.n.appName : ""; color: S.sub; font.pixelSize: S.px(11) }
                         T {
-                            anchors.right: parent.right; height: parent.height; color: S.sub; font.pixelSize: 11
+                            anchors.right: parent.right; height: parent.height; color: S.sub; font.pixelSize: S.px(11)
                             text: { const s = Math.floor((mins.date.getTime() - (c.n ? root.times[c.n.id] || Date.now() : 0)) / 60000)
                                     return s < 1 ? "щойно" : s < 60 ? s + " хв" : s < 1440 ? Math.floor(s / 60) + " год" : Math.floor(s / 1440) + " дн" }
                         }
                     }
-                    T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.Bold; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2 }
+                    T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.Bold; font.pixelSize: S.px(14); wrapMode: Text.Wrap; maximumLineCount: 2 }
                     T { width: parent.width; visible: text !== ""; text: c.n ? c.n.body : ""; textFormat: Text.StyledText; color: S.text; opacity: 0.8; wrapMode: Text.Wrap
                         maximumLineCount: c.hovered ? 12 : 3; onLinkActivated: u => Quickshell.execDetached(["xdg-open", u]) }
                 }
@@ -106,7 +106,7 @@ Scope {
                         required property var modelData
                         height: 32; radius: 16; width: Math.min(170, at.implicitWidth + 28)
                         color: am.containsMouse ? S.accent : S.cardHi
-                        T { id: at; anchors.centerIn: parent; width: Math.min(implicitWidth, 146); text: modelData.text; font.pixelSize: 12; font.weight: Font.DemiBold; color: am.containsMouse ? S.onAccent : S.text }
+                        T { id: at; anchors.centerIn: parent; width: Math.min(implicitWidth, 146); text: modelData.text; font.pixelSize: S.px(12); font.weight: Font.DemiBold; color: am.containsMouse ? S.onAccent : S.text }
                         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { modelData.invoke(); c.gone() } }
                     }
                 }
@@ -133,8 +133,8 @@ Scope {
                 id: tl
                 width: parent.width; height: Math.min(contentHeight, parent.height); spacing: 8; interactive: false
                 model: ScriptModel { values: root.toasts }
-                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 40; to: 0; duration: S.mid; easing.type: Easing.OutCubic } }
-                displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutCubic } }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 40; to: 0; duration: S.mid; easing.type: Easing.OutQuint } }
+                displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } }
                 delegate: Card {
                     id: tc
                     required property var modelData
@@ -160,7 +160,7 @@ Scope {
                 Component.onCompleted: forceActiveFocus()
                 Item {
                     width: parent.width; height: 40
-                    Dot { height: parent.height; text: "Сповіщення"; font.pixelSize: 27 }
+                    Dot { height: parent.height; text: "Сповіщення"; font.pixelSize: S.hpx(27) }
                     Row {
                         anchors.right: parent.right; spacing: 8
                         Round { icon: Sh.dnd ? "󰂛" : "󰂚"; on: Sh.dnd; onClicked: Sh.dnd = !Sh.dnd }
@@ -170,14 +170,14 @@ Scope {
                 Item {
                     visible: root.all.length === 0
                     width: parent.width; height: 170
-                    Dot { anchors.centerIn: parent; text: "Тут порожньо"; color: S.sub; font.pixelSize: 21 }
+                    Dot { anchors.centerIn: parent; text: "Тут порожньо"; color: S.sub; font.pixelSize: S.hpx(21) }
                 }
                 ListView {
                     visible: root.all.length > 0
                     width: parent.width; height: Math.min(contentHeight, 860); spacing: 8; clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: ScriptModel { values: root.all }
-                    displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutCubic } }
+                    displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } }
                     delegate: Card { required property var modelData; n: modelData; width: ListView.view.width }
                 }
             }

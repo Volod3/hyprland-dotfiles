@@ -30,28 +30,35 @@ Singleton {
     readonly property color good: p.good || "#f4f4f4"
     readonly property color onAccent: p.onAccent || "#000000"
     readonly property color border: p.border || "#ffffff"
-    readonly property color red: p.signal || "#d71921"          // сигнальна крапка — одна на весь інтерфейс
+    readonly property color red: p.signal || accent2            // сигнальна крапка (нове сповіщення, вибраний режим)
     readonly property color accentSoft: accent                  // без градієнтів: обидва кінці однакові
     readonly property color accent2Soft: accent
     // поверхні: тло → картка → наведення (непрозорі — блюр під ними не потрібен)
-    readonly property color card: Qt.tint(bg, a(border, 0.075))
-    readonly property color cardHi: Qt.tint(bg, a(border, 0.14))
-    readonly property color line: Qt.tint(bg, a(border, 0.13))
+    readonly property bool glass: user["ui.glass"] !== false    // напівпрозорі панелі, розмиття під ними робить Hyprland
+    readonly property color panel: a(bg, glass ? 0.80 : 1)
+    readonly property color card: glass ? a(text, 0.065) : Qt.tint(bg, a(text, 0.075))
+    readonly property color cardHi: glass ? a(text, 0.13) : Qt.tint(bg, a(text, 0.14))
+    readonly property color line: glass ? a(text, 0.12) : Qt.tint(bg, a(text, 0.13))
     function a(c, k) { return Qt.rgba(c.r, c.g, c.b, k) }
 
     // ── шрифти ──
-    readonly property string sans: "Inter"
-    readonly property string dot: "Handjet"                     // крапковий, з кирилицею
-    readonly property string digits: "Doto"                     // крапковий для цифр
+    // вибір — Win+I → «Шрифти й панель» (ui.* у user-settings.json)
+    readonly property string sans: user["ui.font"] || "Onest"
+    readonly property string dot: user["ui.font_head"] || sans          // заголовки
+    readonly property string digits: user["ui.font_digits"] || sans     // годинник
+    readonly property real textK: (Number(user["ui.text"]) || 100) / 100
+    function px(n) { return Math.round(n * textK) }
+    function hpx(n) { return Math.round(n * textK * (dot === "Handjet" ? 1 : dot === "Unbounded" ? 0.66 : 0.78)) }     // Handjet вузький і дрібний — йому більший кегль
     readonly property string icon: "JetBrainsMono Nerd Font"
-    readonly property var dotAxes: ({ "ELSH": 2, "ELGR": 1 })   // елемент — кружечок
+    readonly property var dotAxes: dot === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
 
     // ── розміри й рух ──
     readonly property int r: 26
     readonly property int rCard: 18
     readonly property int gap: 10
-    readonly property int barH: 34
-    readonly property int top: 46                               // відступ вікон від верху (під панеллю)
-    readonly property int fast: 110
-    readonly property int mid: 190
+    readonly property int barH: Math.max(30, Math.min(60, Number(user["ui.bar"]) || 42))
+    readonly property real k: barH / 42                         // масштаб усього на панелі
+    readonly property int top: barH + 16                        // вікна під панеллю: 6 зверху + 10 проміжок
+    readonly property int fast: 140
+    readonly property int mid: 280
 }

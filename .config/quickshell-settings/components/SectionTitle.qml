@@ -15,7 +15,7 @@ Item {
         text: icon
         color: Theme.accent
         font.family: Theme.mono
-        font.pixelSize: 13
+        font.pixelSize: Theme.px(13)
         width: 16                               // однакова ширина значка — заголовки розділів рівні
         horizontalAlignment: Text.AlignHCenter
         anchors.left: parent.left
@@ -27,7 +27,7 @@ Item {
         text: title.toUpperCase()
         color: Theme.textDim
         font.family: Theme.mono
-        font.pixelSize: 10
+        font.pixelSize: Theme.px(10)
         font.weight: Font.DemiBold
         font.letterSpacing: 1.4
         anchors.left: iconText.visible ? iconText.right : parent.left
@@ -40,7 +40,7 @@ Item {
         text: note
         color: Theme.textMute
         font.family: Theme.mono
-        font.pixelSize: 9
+        font.pixelSize: Theme.px(9)
         anchors.left: titleText.right
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter

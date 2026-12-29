@@ -237,7 +237,7 @@ ShellRoot {
             { type: "note", label: "Що робить", hint: "вимикає розмиття й анімації, звільняє пам'ять (модель пета), профіль «Потужність», не засинає" }
         ]},
         { title: "Шпалери й теми", icon: "\uf03e", items: [
-            { type: "button", label: "Теми та шпалери", hint: "5 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
+            { type: "button", label: "Теми та шпалери", hint: "6 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
               cmd: "qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 11" },
             { type: "button", label: "Перезапустити шпалери", hint: "якщо шпалери зависли або зникли", text: "Перезапустити",
               cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f qs -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }

@@ -21,7 +21,7 @@ Item {
         Image { visible: m.image !== ""; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; source: m.image; sourceSize: Qt.size(32, 32) }
         Ic { visible: m.icon !== ""; x: 10; width: 20; height: parent.height; text: m.icon; color: m.off ? S.sub : S.text }
         T { x: m.icon !== "" || m.image !== "" ? 42 : 12; height: parent.height; width: parent.width - x - hintT.width - 24; text: m.text; color: m.off ? S.sub : S.text }
-        Text { id: hintT; anchors.right: parent.right; anchors.rightMargin: 12; height: parent.height; text: m.hint; color: S.sub; font.family: S.icon; font.pixelSize: 11; verticalAlignment: Text.AlignVCenter }
+        Text { id: hintT; anchors.right: parent.right; anchors.rightMargin: 12; height: parent.height; text: m.hint; color: S.sub; font.family: S.sans; font.pixelSize: S.px(12); verticalAlignment: Text.AlignVCenter }
         Rectangle { visible: m.on; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: S.red }
         MouseArea { id: ma; anchors.fill: parent; enabled: !m.off && !m.sep; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.clicked(); onEntered: m.entered() }
     }

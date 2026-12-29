@@ -25,7 +25,7 @@ Scope {
     property string lastJson: ""
     Component.onCompleted: refresh()          // історія готова ще до першого відкриття
 
-    readonly property color cBg: S.a(S.bg, 1)
+    readonly property color cBg: S.panel
     readonly property color cCard: S.card
     readonly property color cCardHover: S.cardHi
     readonly property color cBorder: S.line
@@ -123,14 +123,14 @@ Scope {
 
     component Icon: Text {
         font.family: root.iconFont
-        font.pixelSize: 16
+        font.pixelSize: S.px(16)
         color: root.cText
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
     }
-    component Label: Text {
+    component Label: Text { font.family: S.sans;
         color: root.cText
-        font.pixelSize: 13
+        font.pixelSize: S.px(13)
         verticalAlignment: Text.AlignVCenter
     }
     component IconBtn: Rectangle {
@@ -152,7 +152,7 @@ Scope {
         visible: root.shown || card.opacity > 0.01
         color: "transparent"
         anchors { top: true; left: true }          // позицію задає ручка (DragHandle); типово — праворуч під значком буфера
-        margins { top: 46; left: (screen ? screen.width : 1920) - 480 - 14 }
+        margins { top: S.top; left: (screen ? screen.width : 1920) - 480 - 10 }
         implicitWidth: 480
         implicitHeight: 620
         mask: Region { item: card }
@@ -175,13 +175,13 @@ Scope {
             x: root.shown ? 0 : 18
             transformOrigin: Item.TopRight
             Behavior on opacity { NumberAnimation { duration: 170 } }
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
             layer.enabled: true
             layer.smooth: true
 
             // ручка: перетягнути вікно куди зручно (подвійний клік — на місце)
-            DragHandle { win: win; key: "clipboard"; defX: (win.screen ? win.screen.width : 1920) - 480 - 14; defY: 46
+            DragHandle { win: win; key: "clipboard"; defX: (win.screen ? win.screen.width : 1920) - 480 - 10; defY: S.top
                          color: root.cText; accent: S.accent }
 
 
@@ -209,8 +209,8 @@ Scope {
                             color: S.card
                             Icon { anchors.centerIn: parent; text: "󰅌"; font.pixelSize: 16 }
                         }
-                        Dot { anchors.verticalCenter: parent.verticalCenter; text: "Буфер обміну"; font.pixelSize: 26 }
-                        Label { anchors.verticalCenter: parent.verticalCenter; text: root.items.length ? root.items.length + "" : ""; color: root.cSub; font.pixelSize: 12 }
+                        Dot { anchors.verticalCenter: parent.verticalCenter; text: "Буфер обміну"; font.pixelSize: S.hpx(26) }
+                        Label { anchors.verticalCenter: parent.verticalCenter; text: root.items.length ? root.items.length + "" : ""; color: root.cSub; font.pixelSize: S.px(12) }
                     }
                     Rectangle {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -223,7 +223,7 @@ Scope {
                         Label {
                             id: clr; anchors.centerIn: parent
                             text: root.confirmClear ? "󰆴  Точно очистити?" : "󰆴  Очистити"
-                            font.family: root.iconFont; font.pixelSize: 12
+                            font.family: S.sans; font.pixelSize: S.px(12)
                             color: root.confirmClear || cma.containsMouse ? root.cWarn : root.cSub
                         }
                         MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clearAll() }
@@ -237,11 +237,11 @@ Scope {
                     border.width: search.activeFocus ? 2 : 1
                     border.color: search.activeFocus ? root.cAccent : root.cBorder
                     Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; text: "󰍉"; color: root.cSub; font.pixelSize: 15 }
-                    TextInput {
+                    TextInput { font.family: S.sans;
                         id: search
                         anchors.fill: parent; anchors.leftMargin: 38; anchors.rightMargin: 12
                         verticalAlignment: TextInput.AlignVCenter
-                        color: root.cText; font.pixelSize: 14
+                        color: root.cText; font.pixelSize: S.px(14)
                         selectionColor: root.cAccent; selectedTextColor: root.cOnAccent
                         clip: true
                         text: root.query
@@ -265,11 +265,11 @@ Scope {
                             else if (e.key === Qt.Key_Tab) { root.filter = (root.filter + 1) % 4; root.sel = 0; e.accepted = true }
                             else if (e.key === Qt.Key_Backtab) { root.filter = (root.filter + 3) % 4; root.sel = 0; e.accepted = true }
                         }
-                        Text {
+                        Text { font.family: S.sans;
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !search.text.length
                             text: "Шукати в історії…"
-                            color: S.a(S.sub, 0.75); font.pixelSize: 14
+                            color: S.a(S.sub, 0.75); font.pixelSize: S.px(14)
                         }
                     }
                 }
@@ -296,7 +296,7 @@ Scope {
                             Label {
                                 id: chip; anchors.centerIn: parent
                                 text: modelData.icon + "  " + modelData.name
-                                font.family: root.iconFont; font.pixelSize: 12
+                                font.family: S.sans; font.pixelSize: S.px(12)
                                 color: parent.on ? root.cOnAccent : root.cText
                             }
                             MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.filter = index; root.sel = 0 } }
@@ -321,7 +321,7 @@ Scope {
                         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
                         add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 160 } }
-                        displaced: Transition { NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutCubic } }
+                        displaced: Transition { NumberAnimation { properties: "y"; duration: 180; easing.type: Easing.OutQuint } }
 
                         delegate: Rectangle {
                             id: row
@@ -354,7 +354,7 @@ Scope {
                                 x: 14; y: 10
                                 width: parent.width - 28 - (rma.containsMouse || row.isSel ? 66 : 0)
                                 text: row.isImg ? "" : row.modelData.preview.replace(/\t/g, "    ").replace(/\n{3,}/g, "\n\n")
-                                color: root.cText; font.pixelSize: 13; font.family: S.sans
+                                color: root.cText; font.pixelSize: S.px(13); font.family: S.sans
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 3
                                 elide: Text.ElideRight
@@ -378,8 +378,8 @@ Scope {
                             Label {
                                 x: 14
                                 anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                                font.pixelSize: 11; color: root.cSub
-                                font.family: root.iconFont
+                                font.pixelSize: S.px(11); color: root.cSub
+                                font.family: S.sans
                                 text: (row.modelData.pinned ? "󰐃 " : "") + root.ago(row.modelData.time) + " · " +
                                       (row.modelData.thumb ? "файл · " + row.modelData.thumb.split("/").pop()
                                        : row.isImg ? "зображення · " + root.sizeText(row.modelData.size)
@@ -419,7 +419,7 @@ Scope {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Enter — вставити в буфер · Del — видалити · Ctrl+P — закріпити · Tab — фільтр"
-                color: S.a(S.sub, 0.75); font.pixelSize: 11
+                color: S.a(S.sub, 0.75); font.pixelSize: S.px(11)
             }
         }
     }

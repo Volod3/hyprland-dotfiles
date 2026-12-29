@@ -21,7 +21,7 @@ Sheet {
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) pick(sel)
                 else e.accepted = false
             }
-            Dot { x: 12; height: 32; text: Sh.menuTitle; font.pixelSize: 21 }
+            Dot { x: 12; height: 32; text: Sh.menuTitle; font.pixelSize: S.hpx(21) }
             Repeater {
                 model: Sh.menuItems
                 MenuRow {

@@ -18,9 +18,7 @@ Rectangle {
     readonly property color cLine: Qt.tint(cBg, Qt.rgba(1, 1, 1, 0.16))
     readonly property string icon: "JetBrainsMono Nerd Font"
     color: cBg
-    FontLoader { id: fDoto; source: "assets/Doto.ttf" }
-    FontLoader { id: fDot; source: "assets/Handjet.ttf" }
-    FontLoader { id: fSans; source: "assets/Inter.ttf" }
+    FontLoader { id: fSans; source: "assets/Onest.ttf" }
 
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
@@ -49,18 +47,16 @@ Rectangle {
 
     // ── годинник ──
     Column {
-        x: 90; y: 70; spacing: -14
+        x: 90; y: 70; spacing: -4
         property date now: new Date()
         id: clk
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clk.now = new Date() }
-        Row {
-            Text { text: Qt.formatTime(clk.now, "HH"); color: root.cText; font.family: fDoto.name; font.pixelSize: 200; font.weight: Font.Black }
-            Item { width: 62; height: 240; Repeater { model: 2; Rectangle { required property int index; x: 20; y: 100 + index * 58; width: 20; height: 20; radius: 5; color: root.cText } } }
-            Text { text: Qt.formatTime(clk.now, "mm"); color: root.cText; font.family: fDoto.name; font.pixelSize: 200; font.weight: Font.Black }
-            Rectangle { y: 60; width: 18; height: 18; radius: 9; color: root.cRed }
+        Text {
+            text: Qt.formatTime(clk.now, "HH:mm"); color: root.cText; font.family: fSans.name; font.features: ({ "tnum": 1 })
+            font.pixelSize: 164; font.weight: Font.DemiBold; font.letterSpacing: -3
         }
         Text {
-            x: 8; color: root.cText; font.family: fDot.name; font.variableAxes: ({ "ELSH": 2, "ELGR": 1 }); font.pixelSize: 38
+            x: 8; color: root.cText; font.family: fSans.name; font.pixelSize: 29; font.weight: Font.Medium
             text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
                     const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
                     return d[clk.now.getDay()] + ", " + clk.now.getDate() + " " + m[clk.now.getMonth()] }

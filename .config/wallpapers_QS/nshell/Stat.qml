@@ -6,6 +6,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Hyprland
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.Mpris
 import QtQuick
 
 // Стан системи з подій (D-Bus, PipeWire, Hyprland) — без опитувань і зайвих процесів.
@@ -49,6 +50,16 @@ Singleton {
     readonly property bool btOn: !!bt && bt.enabled
     readonly property var btDev: Bluetooth.devices.values.find(d => d.connected) || null
     readonly property string btIcon: !btOn ? "󰂲" : btDev ? "󰂱" : "󰂯"
+
+    // ── хвилька звуку на панелі: cava працює, лише поки щось грає ──
+    property var wave: []
+    readonly property bool waveOn: S.user["ui.wave"] !== false && profile !== "power-saver" && Mpris.players.values.some(p => p.isPlaying)
+    onWaveOnChanged: if (!waveOn) wave = []
+    Process {
+        running: st.waveOn && Quickshell.env("NSHELL_NOBAR") !== "1"
+        command: ["sh", "-c", 'f="${XDG_RUNTIME_DIR:-/tmp}/nshell-cava.conf"; printf "[general]\\nbars = 14\\nframerate = 40\\n[input]\\nmethod = pulse\\nsource = auto\\n[smoothing]\\nnoise_reduction = 72\\n[output]\\nchannels = mono\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n" > "$f"; exec cava -p "$f"']
+        stdout: SplitParser { onRead: d => { if (st.waveOn) st.wave = d.split(";").filter(x => x.length).map(Number) } }
+    }
 
     // ── розкладка ──
     property string lang: "EN"

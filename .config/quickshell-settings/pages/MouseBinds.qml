@@ -49,17 +49,17 @@ Column {
         color: on ? Theme.accent : (cm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
         border.width: on ? 0 : 1; border.color: Theme.stroke
         Behavior on color { ColorAnimation { duration: 140 } }
-        Text { id: ct; anchors.centerIn: parent; text: ch.text; font.pixelSize: 12; font.bold: ch.on
+        Text { font.family: Theme.mono; id: ct; anchors.centerIn: parent; text: ch.text; font.pixelSize: Theme.px(12); font.bold: ch.on
                color: ch.on ? Theme.bg0 : (ch.danger ? "#ff9db0" : Theme.text) }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.pick() }
     }
 
     // ── уже прив'язані ──
-    Text { text: "Прив'язані кнопки"; color: Theme.text; font.pixelSize: 13 }
-    Text {
+    Text { font.family: Theme.mono; text: "Прив'язані кнопки"; color: Theme.text; font.pixelSize: Theme.px(13) }
+    Text { font.family: Theme.mono;
         visible: mb.binds.length === 0
         text: "поки нічого — бічні кнопки працюють як звичайно («назад» / «вперед» у браузері)"
-        color: Theme.textMute; font.pixelSize: 11; width: parent.width; wrapMode: Text.WordWrap
+        color: Theme.textMute; font.pixelSize: Theme.px(11); width: parent.width; wrapMode: Text.WordWrap
     }
     Repeater {
         model: mb.binds
@@ -69,11 +69,11 @@ Column {
             width: mb.width; height: 44; radius: 12
             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07)
             border.width: 1; border.color: Theme.strokeSoft
-            Text {
+            Text { font.family: Theme.mono;
                 x: 14; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 120; elide: Text.ElideRight
                 text: "  " + mb.describe(modelData) + "   →   " + (modelData.act === "custom" ? (modelData.cmd || "") : mb.nameOf(mb.actions, modelData.act))
-                color: Theme.text; font.pixelSize: 13
+                color: Theme.text; font.pixelSize: Theme.px(13)
             }
             Chip { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                    text: "Прибрати"; danger: true
@@ -84,12 +84,12 @@ Column {
     Rectangle { width: parent.width; height: 1; color: Theme.strokeSoft }
 
     // ── додати ──
-    Text { text: "Додати"; color: Theme.text; font.pixelSize: 13 }
+    Text { font.family: Theme.mono; text: "Додати"; color: Theme.text; font.pixelSize: Theme.px(13) }
     Rectangle {      // «натисни тут потрібну кнопку»
         width: parent.width; height: 46; radius: 12
         color: cap.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(0, 0, 0, 0.22)
         border.width: 1; border.color: cap.containsMouse ? Theme.accent : Theme.strokeSoft
-        Text { anchors.centerIn: parent; color: Theme.textMute; font.pixelSize: 12
+        Text { font.family: Theme.mono; anchors.centerIn: parent; color: Theme.textMute; font.pixelSize: Theme.px(12)
                text: "Наведи сюди і натисни потрібну кнопку миші — вона вибереться сама  ·  зараз: " + mb.nameOf(mb.buttons, mb.selBtn) }
         MouseArea {
             id: cap; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons
@@ -103,22 +103,22 @@ Column {
     }
     Flow {
         width: parent.width; spacing: 6
-        Text { text: "Кнопка:"; color: Theme.textMute; font.pixelSize: 12; height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
+        Text { font.family: Theme.mono; text: "Кнопка:"; color: Theme.textMute; font.pixelSize: Theme.px(12); height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
         Repeater { model: mb.buttons
             Chip { required property var modelData; text: modelData.t; on: mb.selBtn === modelData.v; onPick: mb.selBtn = modelData.v } }
     }
     Flow {
         width: parent.width; spacing: 6
-        Text { text: "Разом з:"; color: Theme.textMute; font.pixelSize: 12; height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
+        Text { font.family: Theme.mono; text: "Разом з:"; color: Theme.textMute; font.pixelSize: Theme.px(12); height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
         Repeater { model: mb.mods
             Chip { required property var modelData; text: modelData.t; on: mb.selMods.indexOf(modelData.v) >= 0
                    onPick: { const l = mb.selMods.slice(); const i = l.indexOf(modelData.v); if (i >= 0) l.splice(i, 1); else l.push(modelData.v); mb.selMods = l } } }
-        Text { text: mb.needMod ? "ліва / права — лише разом з клавішею" : "(можна нічого)"; color: mb.needMod ? "#ff9db0" : Theme.textMute
-               font.pixelSize: 11; height: 28; verticalAlignment: Text.AlignVCenter }
+        Text { font.family: Theme.mono; text: mb.needMod ? "ліва / права — лише разом з клавішею" : "(можна нічого)"; color: mb.needMod ? "#ff9db0" : Theme.textMute
+               font.pixelSize: Theme.px(11); height: 28; verticalAlignment: Text.AlignVCenter }
     }
     Flow {
         width: parent.width; spacing: 6
-        Text { text: "Дія:"; color: Theme.textMute; font.pixelSize: 12; height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
+        Text { font.family: Theme.mono; text: "Дія:"; color: Theme.textMute; font.pixelSize: Theme.px(12); height: 28; verticalAlignment: Text.AlignVCenter; width: 70 }
         Repeater { model: mb.actions
             Chip { required property var modelData; text: modelData.t; on: mb.selAct === modelData.v; onPick: mb.selAct = modelData.v } }
     }
@@ -130,9 +130,9 @@ Column {
             id: cmd
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
             verticalAlignment: TextInput.AlignVCenter; clip: true
-            color: Theme.text; font.pixelSize: 13; font.family: Theme.mono
+            color: Theme.text; font.pixelSize: Theme.px(13); font.family: Theme.mono
             selectByMouse: true
-            Text { visible: !cmd.text.length; anchors.verticalCenter: parent.verticalCenter; color: Theme.textMute; font.pixelSize: 12
+            Text { font.family: Theme.mono; visible: !cmd.text.length; anchors.verticalCenter: parent.verticalCenter; color: Theme.textMute; font.pixelSize: Theme.px(12)
                    text: "команда або шлях до скрипта, напр.  ~/scripts/my.sh   або   firefox --new-window" }
         }
     }
@@ -149,7 +149,7 @@ Column {
                 l.push(e); mb.save(l); cmd.text = ""
             }
         }
-        Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.textMute; font.pixelSize: 11; width: mb.width - 200; wrapMode: Text.WordWrap
+        Text { font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter; color: Theme.textMute; font.pixelSize: Theme.px(11); width: mb.width - 200; wrapMode: Text.WordWrap
                text: "прив'язана бічна кнопка перестає працювати як «назад» / «вперед» у браузері — прибери прив'язку, щоб повернути" }
     }
 }

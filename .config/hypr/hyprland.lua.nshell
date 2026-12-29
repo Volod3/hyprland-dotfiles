@@ -103,7 +103,7 @@ hl.env("HYPRCURSOR_SIZE", "24")
 hl.config({
     general = {
         gaps_in  = 4,
-        gaps_out = { top = 6, right = 10, bottom = 10, left = 10 },
+        gaps_out = { top = 10, right = 10, bottom = 10, left = 10 },
 
         border_size = 1,
 
@@ -599,6 +599,7 @@ hl.window_rule({
 -- waybar, бокова панель, пошук програм, вікна мережі/Bluetooth/системи/звуку, налаштування, сповіщення
 -- вікна nshell непрозорі: розмиття під ними не потрібне (і не навантажує відеокарту); анімацію вони малюють самі
 hl.layer_rule({ name = "nshell-noanim", match = { namespace = "^nshell.*$" }, no_anim = true })
+hl.layer_rule({ name = "nshell-blur", match = { namespace = "^nshell.*$" }, blur = true, ignore_alpha = 0.35 })
 
 -------------------------------------------------
 ---- НАЛАШТУВАННЯ З ЗАСТОСУНКУ (Win+I) ----

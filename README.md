@@ -28,7 +28,13 @@
 | **Меню живлення (Win+M)** | **OSD гучності** |
 | ![](screenshots/ui/panel-power.png) | ![](screenshots/ui/osd.png) |
 
-## Нова оболонка nshell (стиль Nothing)
+## Оболонка nshell
+
+![](screenshots/ui/nshell-bar.png)
+
+**Вигляд під себе:** `Win+I` → «Шрифти й панель» — шрифт інтерфейсу, заголовків і годинника (Onest, Manrope, Rubik, Nunito, Unbounded, крапковий…), розмір тексту, висота панелі, скло з розмиттям, хвилька звуку. Шрифти лежать у `.local/share/fonts/nshell` (усі вільні, OFL, з українськими літерами).
+
+![](screenshots/ui/nshell-fonts.png)
 
 Один процес Quickshell замість waybar, swaync, wofi і п'яти окремих вікон: панель, бокова панель, пошук
 (програми, налаштування, калькулятор), сповіщення, OSD, буфер, теми, налаштування з пошуком.

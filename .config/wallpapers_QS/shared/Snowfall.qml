@@ -2,14 +2,13 @@ import QtQuick
 import QtQuick.Particles
 
 // ═══════════════════════════════════════════════════════════════════
-//  Снігопад (зимовий режим): три шари глибини — дрібний далекий, середній, великий близький, легкий вітер.
+//  Снігопад (зимовий режим): три шари глибини — дрібний далекий, середній, великий близький, легке гойдання.
 //  Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow }   GPU-частинки, мишу не чіпає.
 // ═══════════════════════════════════════════════════════════════════
 Item {
     id: root
     property bool active: false
     property real amount: 0.6          // 0..1
-    property real wind: 18             // px/с вбік
     property bool drift: true          // замет унизу
     property bool paused: false        // шпалери закриті вікнами / повноекранна програма — сніг замирає
     enabled: false
@@ -19,45 +18,51 @@ Item {
 
     ParticleSystem { id: ps; running: root.visible; paused: root.paused }
 
+    // дрібні м'які — фон; середні; кристали — небагато й помітні; розмиті великі — зовсім близько (глибина різкості)
     component Flakes: ImageParticle {
         system: ps
         source: Qt.resolvedUrl("flake_soft.png")
-        color: "#ffffff"
-        colorVariation: 0.04
-        alpha: 0.9
+        color: "#ffffff"; colorVariation: 0
         entryEffect: ImageParticle.Fade
     }
-    Flakes { groups: ["far"];  alpha: 0.6 }
-    Flakes { groups: ["mid"];  alpha: 0.85 }
-    Flakes { groups: ["near"]; alpha: 0.95; source: Qt.resolvedUrl("flake_star.png")
-             rotationVariation: 180; rotationVelocity: 25; rotationVelocityVariation: 30 }
+    component Crystal: Flakes { alpha: 0.92; rotation: 0; rotationVariation: 180; rotationVelocity: 0; rotationVelocityVariation: 28 }
+    Flakes { groups: ["far"]; alpha: 0.5; alphaVariation: 0.2 }
+    Flakes { groups: ["mid"]; alpha: 0.8; alphaVariation: 0.15 }
+    Crystal { groups: ["c1"]; source: Qt.resolvedUrl("flake_c1.png") }
+    Crystal { groups: ["c2"]; source: Qt.resolvedUrl("flake_c2.png") }
+    Crystal { groups: ["c3"]; source: Qt.resolvedUrl("flake_c3.png") }
+    Flakes { groups: ["blur"]; source: Qt.resolvedUrl("flake_blur.png"); alpha: 1; alphaVariation: 0.3 }
 
+    readonly property real k: root.amount * root.width / 1920
     component Fall: Emitter {
         system: ps
-        width: root.width + 200; x: -100; y: -30; height: 1
+        width: root.width + 300; x: -200; y: -50; height: 1
         enabled: root.visible
+    }
+    component FallC: Fall {
+        emitRate: 1.5 * root.k; lifeSpan: 15000; size: 24; sizeVariation: 7
+        velocity: AngleDirection { angle: 88; angleVariation: 6; magnitude: 88; magnitudeVariation: 18 }
     }
     Fall {
         group: "far"
-        emitRate: 22 * root.amount * root.width / 1920
-        lifeSpan: 16000; size: 7; sizeVariation: 3
-        velocity: AngleDirection { angle: 90; angleVariation: 8; magnitude: 70; magnitudeVariation: 20 }
+        emitRate: 30 * root.k; lifeSpan: 26000; size: 4; sizeVariation: 1.5
+        velocity: AngleDirection { angle: 88; angleVariation: 4; magnitude: 48; magnitudeVariation: 10 }
     }
     Fall {
         group: "mid"
-        emitRate: 14 * root.amount * root.width / 1920
-        lifeSpan: 12000; size: 13; sizeVariation: 4
-        velocity: AngleDirection { angle: 90; angleVariation: 10; magnitude: 105; magnitudeVariation: 30 }
+        emitRate: 13 * root.k; lifeSpan: 18000; size: 8; sizeVariation: 2.5
+        velocity: AngleDirection { angle: 88; angleVariation: 6; magnitude: 70; magnitudeVariation: 14 }
     }
+    FallC { group: "c1" }
+    FallC { group: "c2" }
+    FallC { group: "c3" }
     Fall {
-        group: "near"
-        emitRate: 5 * root.amount * root.width / 1920
-        lifeSpan: 9000; size: 20; sizeVariation: 6
-        velocity: AngleDirection { angle: 90; angleVariation: 12; magnitude: 150; magnitudeVariation: 40 }
+        group: "blur"
+        emitRate: 0.7 * root.k; lifeSpan: 11000; size: 58; sizeVariation: 22
+        velocity: AngleDirection { angle: 87; angleVariation: 6; magnitude: 125; magnitudeVariation: 25 }
     }
-    // гойдання й вітер
-    Wander { system: ps; xVariance: 60; pace: 40; affectedParameter: Wander.Position }
-    Gravity { system: ps; angle: 0; magnitude: root.wind * 0.3 }
+    // плавне гойдання: повільна зміна швидкості, а не позиції — без тремтіння
+    Wander { system: ps; xVariance: 26; pace: 14; affectedParameter: Wander.Velocity }
     // зникають біля замету, а не за краєм екрана.
     // once + advancePosition:false — обов'язково: інакше Age щокадру скидав вік (сніжинка «застигала»
     // в зоні й не вмирала), а Wander її смикав — за години внизу накопичувались сотні тремтячих сніжинок.

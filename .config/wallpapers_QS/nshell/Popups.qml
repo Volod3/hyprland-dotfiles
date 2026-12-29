@@ -15,12 +15,13 @@ import QtQuick
 Scope {
     id: root
 
+    property bool lastSide: false            // звук відкривається ліворуч (під своєю кнопкою); сторона тримається й під час закриття
     property string mode: ""                 // "" | "audio" | "net" | "bt" | "sys" | "power"
     readonly property bool open: mode !== ""
     readonly property string ctl: S.qs + "/bg_popups/popctl"
 
     // ── палітра: світле синє скло (під ним блюр Hyprland) ──
-    readonly property color cBg: S.a(S.bg, 1)
+    readonly property color cBg: S.panel
     readonly property color cCard: S.card
     readonly property color cCardHover: S.cardHi
     readonly property color cBorder: S.line
@@ -100,6 +101,7 @@ Scope {
     }
 
     onModeChanged: {
+        if (root.mode !== "") root.lastSide = root.mode === "audio"
         if (root.mode !== "") Sh.close()
         root.confirm = ""
         root.status = ""
@@ -225,7 +227,8 @@ Scope {
         root.sh(it.cmd)
     }
 
-    Timer { id: armT; property bool done: false; interval: 220; readonly property bool on: root.open; onOnChanged: { done = false; if (on) restart(); else stop() } onTriggered: done = true }
+    // «Живлення» — інше вікно, тож при переході захоплення фокуса беремо наново
+    Timer { id: armT; property bool done: false; interval: 220; readonly property string on: root.mode === "power" ? "p" : root.open ? "w" : ""; onOnChanged: { done = false; if (on !== "") restart(); else stop() } onTriggered: done = true }
     HyprlandFocusGrab {
         windows: [win, pwin]
         active: root.open && armT.done
@@ -235,7 +238,7 @@ Scope {
     // ════════════════════ компоненти ════════════════════
     component Icon: Text {
         font.family: root.iconFont
-        font.pixelSize: 18
+        font.pixelSize: S.px(18)
         color: root.cText
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
@@ -243,11 +246,11 @@ Scope {
     component Label: Text {
         font.family: S.sans
         color: root.cText
-        font.pixelSize: 13
+        font.pixelSize: S.px(13)
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }
-    component SectionTitle: Dot { font.pixelSize: 17; color: S.sub; topPadding: 4 }
+    component SectionTitle: Dot { font.pixelSize: S.hpx(17); color: S.sub; topPadding: 4 }
 
     component Switch: Rectangle {
         id: sw
@@ -276,7 +279,7 @@ Scope {
         property bool active: false
         signal clicked()
         implicitWidth: row.implicitWidth + 24
-        height: 32; radius: 16
+        height: 34; radius: 17
         color: primary || active ? root.cAccent : (ma.containsMouse ? root.cCardHover : root.cCard)
         border.width: 0
         border.color: root.cBorder
@@ -287,8 +290,8 @@ Scope {
             id: row
             anchors.centerIn: parent
             spacing: 6
-            Icon { visible: b.icon.length > 0; text: b.icon; font.pixelSize: 14; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
-            Label { visible: b.text.length > 0; text: b.text; font.pixelSize: 12; font.bold: true; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
+            Icon { visible: b.icon.length > 0; anchors.verticalCenter: parent.verticalCenter; text: b.icon; font.pixelSize: 14; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
+            Label { visible: b.text.length > 0; anchors.verticalCenter: parent.verticalCenter; text: b.text; font.pixelSize: S.px(12); font.bold: true; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
         // підказка: що робить кнопка (з'являється, якщо потримати мишу ~0,4 с)
@@ -310,8 +313,8 @@ Scope {
             radius: 8
             color: S.a(S.bg, 0.97)
             border.width: 1; border.color: root.cBorder
-            Text { id: tipTxt; x: 9; y: 5; width: Math.min(242, implicitWidth); text: b.hint; wrapMode: Text.WordWrap
-                   color: root.cText; font.pixelSize: 11 }
+            Text { font.family: S.sans; id: tipTxt; x: 9; y: 5; width: Math.min(242, implicitWidth); text: b.hint; wrapMode: Text.WordWrap
+                   color: root.cText; font.pixelSize: S.px(11) }
         }
     }
 
@@ -346,8 +349,8 @@ Scope {
             width: parent.width - 54 - (ir.buttonsBelow ? 12 : trail.width + 12)
             spacing: 1
             Label { width: parent.width - (ir.battery >= 0 ? 86 : 0); text: ir.title; font.bold: true }
-            Label { width: parent.width; text: ir.sub; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
-            Label { width: parent.width; text: ir.sub2; visible: text.length > 0; font.pixelSize: 11; color: root.cSub }
+            Label { width: parent.width; text: ir.sub; visible: text.length > 0; font.pixelSize: S.px(11); color: root.cSub }
+            Label { width: parent.width; text: ir.sub2; visible: text.length > 0; font.pixelSize: S.px(11); color: root.cSub }
         }
         // ── заряд пристрою: батарейка з рівнем + відсоток, праворуч угорі ──
         Rectangle {
@@ -374,7 +377,7 @@ Scope {
                         Behavior on width { NumberAnimation { duration: 300 } }
                     }
                 }
-                Label { text: ir.battery + "%"; font.pixelSize: 12; font.bold: true; color: parent.parent.lvl; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: ir.battery + "%"; font.pixelSize: S.px(12); font.bold: true; color: parent.parent.lvl; anchors.verticalCenter: parent.verticalCenter }
             }
         }
         Row {
@@ -401,7 +404,7 @@ Scope {
         width: parent ? parent.width : 300
         height: label.length ? 50 : 36
 
-        Label { visible: vs.label.length > 0; x: 44; width: parent.width - 100; text: vs.label; font.pixelSize: 11; color: root.cSub }
+        Label { visible: vs.label.length > 0; x: 44; width: parent.width - 100; text: vs.label; font.pixelSize: S.px(11); color: root.cSub }
         Rectangle {
             id: ib
             y: vs.label.length ? 14 : 0
@@ -423,7 +426,7 @@ Scope {
                     width: Math.max(6, parent.width * Math.min(1, vs.shown / vs.max))
                     height: parent.height; radius: 3
                     color: vs.muted ? root.cSub : root.cAccent
-                    Behavior on width { enabled: !vs.drag; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    Behavior on width { enabled: !vs.drag; NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
                 }
             }
             Rectangle {
@@ -446,7 +449,7 @@ Scope {
                 onWheel: (w) => { vs.shown = Math.max(0, Math.min(vs.max, vs.shown + (w.angleDelta.y > 0 ? 5 : -5))); vs.moved(vs.shown) }
             }
         }
-        Label { x: parent.width - 44; y: ib.y; width: 44; height: 34; horizontalAlignment: Text.AlignRight; text: Math.round(vs.shown) + "%"; font.bold: true; font.pixelSize: 12 }
+        Label { x: parent.width - 44; y: ib.y; width: 44; height: 34; horizontalAlignment: Text.AlignRight; text: Math.round(vs.shown) + "%"; font.bold: true; font.pixelSize: S.px(12) }
     }
 
     // вибір зі списку: кнопка з поточним варіантом і ▾, клік — список з галочкою, вибір — згорнути
@@ -467,14 +470,14 @@ Scope {
             Column {
                 x: 40; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 40 - 36
-                Label { width: parent.width; text: pk.cur ? pk.cur.label : "—"; font.bold: true; font.pixelSize: 12 }
-                Label { width: parent.width; visible: !!(pk.cur && pk.cur.sub); text: pk.cur ? (pk.cur.sub || "") : ""; font.pixelSize: 10; color: root.cSub }
+                Label { width: parent.width; text: pk.cur ? pk.cur.label : "—"; font.bold: true; font.pixelSize: S.px(12) }
+                Label { width: parent.width; visible: !!(pk.cur && pk.cur.sub); text: pk.cur ? (pk.cur.sub || "") : ""; font.pixelSize: S.px(10); color: root.cSub }
             }
             Icon {
                 anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                text: "󰅀"; font.pixelSize: 16; color: root.cSub
+                text: "󰅀"; font.pixelSize: S.px(16); color: root.cSub
                 rotation: pk.expanded ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
             }
             MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pk.expanded = !pk.expanded }
         }
@@ -501,8 +504,8 @@ Scope {
                         Column {
                             x: 60; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 70
-                            Label { width: parent.width; text: modelData.label; font.pixelSize: 12; font.bold: modelData.selected; opacity: modelData.off ? 0.5 : 1 }
-                            Label { width: parent.width; visible: !!modelData.sub; text: modelData.sub || ""; font.pixelSize: 10; color: root.cSub }
+                            Label { width: parent.width; text: modelData.label; font.pixelSize: S.px(12); font.bold: modelData.selected; opacity: modelData.off ? 0.5 : 1 }
+                            Label { width: parent.width; visible: !!modelData.sub; text: modelData.sub || ""; font.pixelSize: S.px(10); color: root.cSub }
                         }
                         MouseArea {
                             id: om; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -527,9 +530,9 @@ Scope {
             width: bar.width - rlab.implicitWidth - 10
             clip: true
             Icon { text: bar.icon; font.pixelSize: 13; color: root.cSub; width: 16 }
-            Label { text: bar.label; font.pixelSize: 12; color: root.cSub; width: parent.width - 22; elide: Text.ElideRight }
+            Label { text: bar.label; font.pixelSize: S.px(12); color: root.cSub; width: parent.width - 22; elide: Text.ElideRight }
         }
-        Label { id: rlab; anchors.right: parent.right; text: bar.rtext; font.pixelSize: 12; font.bold: true }
+        Label { id: rlab; anchors.right: parent.right; text: bar.rtext; font.pixelSize: S.px(12); font.bold: true }
         Rectangle {
             y: 24; width: parent.width; height: 6; radius: 3
             color: Qt.rgba(1, 1, 1, 0.10)
@@ -537,7 +540,7 @@ Scope {
                 width: Math.max(6, parent.width * Math.min(1, Math.max(0, bar.value)))
                 height: parent.height; radius: 3
                 color: bar.value > 0.85 ? root.cWarn : root.cAccent
-                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
             }
         }
     }
@@ -550,7 +553,7 @@ Scope {
         default property alias rightItems: rr.data
         width: parent ? parent.width : 300
         height: 30
-        Dot { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: 26 }
+        Dot { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: S.hpx(26) }
         Row { id: rr; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8 }
     }
 
@@ -560,8 +563,8 @@ Scope {
         visible: root.open && root.mode !== "power"
         screen: root.screenNow()
         color: "transparent"
-        anchors { top: true; right: true }
-        margins { top: 46; left: 14; right: 14 }
+        anchors { top: true; left: root.lastSide; right: !root.lastSide }
+        margins { top: S.top; left: 10; right: 10 }
         // вікно сталої висоти (до низу екрана), анімується лише картка всередині — без зміни розміру
         // поверхні Wayland на кожному кадрі (саме це давало ривки при розгортанні списків)
         implicitWidth: 420
@@ -592,8 +595,8 @@ Scope {
             scale: root.open ? 1 : 0.97
             transformOrigin: Item.Top
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
             Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
             layer.enabled: true          // картка малюється як текстура — рівні 60+ кадрів при анімаціях
             layer.smooth: true
@@ -617,7 +620,7 @@ Scope {
                     text: root.status
                     color: root.cWarn
                     wrapMode: Text.Wrap
-                    font.pixelSize: 11
+                    font.pixelSize: S.px(11)
                 }
             }
         }
@@ -747,7 +750,7 @@ Scope {
                         width: parent.width - 74 - 120
                         spacing: 2
                         Label { width: parent.width; text: String(p.trackTitle || p.identity || "").replace(/^\(\d+\)\s*/, "").replace(/\s+[-–—]\s+YouTube$/i, ""); font.bold: true; elide: Text.ElideRight }
-                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (root.isPlasma(p) ? "Браузер" : (p.identity || "")); font.pixelSize: 11; color: root.cSub; elide: Text.ElideRight }
+                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (root.isPlasma(p) ? "Браузер" : (p.identity || "")); font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight }
                     }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
@@ -774,9 +777,9 @@ Scope {
             Header {
                 icon: "󰛳"; title: "Мережа"
                 Label {
-                    text: root.net.active ? "● Підключено" : "● Немає з'єднання"
+                    text: root.net.ethernet === undefined ? "" : root.net.active ? "● Підключено" : "● Немає з'єднання"
                     color: root.net.active ? root.cGood : root.cWarn
-                    font.pixelSize: 12
+                    font.pixelSize: S.px(12)
                 }
             }
 
@@ -795,7 +798,7 @@ Scope {
                         Icon { text: "󰈀"; font.pixelSize: 22; color: root.cAccent }
                         Column {
                             Label { text: act ? act.name : ""; font.bold: true }
-                            Label { text: act ? ("Дротове · " + act.speed + " Мбіт/с · " + act.dev) : ""; font.pixelSize: 11; color: root.cSub }
+                            Label { text: act ? ("Дротове · " + (act.speed > 0 ? act.speed + " Мбіт/с · " : "") + act.dev) : ""; font.pixelSize: S.px(11); color: root.cSub }
                         }
                     }
                     Row {
@@ -805,14 +808,14 @@ Scope {
                     }
                     Grid {
                         columns: 2; columnSpacing: 16; rowSpacing: 3
-                        Label { text: "IP"; color: root.cSub; font.pixelSize: 12 }
-                        Label { text: act ? act.ip : ""; font.pixelSize: 12 }
-                        Label { text: "Шлюз"; color: root.cSub; font.pixelSize: 12 }
-                        Label { text: act ? act.gateway : ""; font.pixelSize: 12 }
-                        Label { text: "DNS"; color: root.cSub; font.pixelSize: 12 }
-                        Label { text: act ? (act.dns || []).join(", ") : ""; font.pixelSize: 12 }
-                        Label { text: "MAC"; color: root.cSub; font.pixelSize: 12 }
-                        Label { text: act ? act.mac : ""; font.pixelSize: 12 }
+                        Label { text: "IP"; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { text: act ? act.ip : ""; font.pixelSize: S.px(12) }
+                        Label { text: "Шлюз"; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { text: act ? act.gateway : ""; font.pixelSize: S.px(12) }
+                        Label { text: "DNS"; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { text: act ? (act.dns || []).join(", ") : ""; font.pixelSize: S.px(12) }
+                        Label { text: "MAC"; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { text: act ? act.mac : ""; font.pixelSize: S.px(12) }
                     }
                     Row {
                         spacing: 8
@@ -850,7 +853,7 @@ Scope {
                     id: noWifi
                     x: 12; y: 10; width: parent.width - 24
                     wrapMode: Text.Wrap; elide: Text.ElideNone
-                    color: root.cSub; font.pixelSize: 12
+                    color: root.cSub; font.pixelSize: S.px(12)
                     text: root.net.wifiNote || "Wi-Fi-адаптер не знайдено"
                 }
             }
@@ -896,15 +899,15 @@ Scope {
                                     Rectangle {
                                         width: netCol.width - 54 - okBtn.width - 6; height: 30; radius: 10
                                         color: Qt.rgba(1, 1, 1, 0.08); border.width: 1; border.color: root.cBorder
-                                        TextInput {
+                                        TextInput { font.family: S.sans;
                                             id: pw
                                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                                             verticalAlignment: TextInput.AlignVCenter
-                                            color: root.cText; font.pixelSize: 13
+                                            color: root.cText; font.pixelSize: S.px(13)
                                             echoMode: TextInput.Password
                                             focus: root.pwFor === modelData.ssid
                                             onAccepted: okBtn.clicked()
-                                            Text { anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: "Пароль"; color: root.cSub; font.pixelSize: 13 }
+                                            Text { font.family: S.sans; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: "Пароль"; color: root.cSub; font.pixelSize: S.px(13) }
                                         }
                                     }
                                     Btn {
@@ -995,7 +998,7 @@ Scope {
                 Column {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
                     Label { text: "Видимий для інших"; font.bold: true }
-                    Label { text: "ім'я: " + (root.bt.alias || ""); font.pixelSize: 11; color: root.cSub }
+                    Label { text: "ім'я: " + (root.bt.alias || ""); font.pixelSize: S.px(11); color: root.cSub }
                 }
                 Switch {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
@@ -1049,7 +1052,7 @@ Scope {
                 visible: scanning && found.length === 0
                 width: parent.width; wrapMode: Text.Wrap; elide: Text.ElideNone
                 text: "Переведи пристрій у режим створення пари (зазвичай — затиснути кнопку живлення / Bluetooth)."
-                color: root.cSub; font.pixelSize: 11
+                color: root.cSub; font.pixelSize: S.px(11)
             }
 
             SectionTitle { text: "ЗНАЙДЕНІ ПОРУЧ"; visible: found.length > 0 }
@@ -1115,7 +1118,7 @@ Scope {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 topPadding: 14; bottomPadding: 14
                 text: "Знімних дисків немає\nпідключи флешку — вона змонтується сама"
-                color: root.cSub; font.pixelSize: 13
+                color: root.cSub; font.pixelSize: S.px(13)
             }
 
             Repeater {
@@ -1154,7 +1157,7 @@ Scope {
                                 width: parent.width - 48 - ejectBtn.width - 8
                                 Label { width: parent.width; text: d.label; font.bold: true; elide: Text.ElideRight }
                                 Label {
-                                    width: parent.width; font.pixelSize: 11; color: root.cSub; elide: Text.ElideRight
+                                    width: parent.width; font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight
                                     text: root.human(d.size) + (d.tran ? " · " + d.tran.toUpperCase() : "")
                                           + (d.read > 1024 || d.write > 1024 ? "  ·  ↓ " + root.fmtRate(d.read) + "  ↑ " + root.fmtRate(d.write) : "")
                                 }
@@ -1176,7 +1179,7 @@ Scope {
                         }
                         Label {
                             visible: d.parts.length === 0 && !dcard.fmtOpen && !dcard.ejecting
-                            width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 12; color: root.cWarn
+                            width: parent.width; wrapMode: Text.Wrap; font.pixelSize: S.px(12); color: root.cWarn
                             text: "На диску немає розділу з файлами — натисни «Форматувати», щоб ним користуватися"
                         }
 
@@ -1199,14 +1202,14 @@ Scope {
                                         color: on ? root.cAccent : (fm.containsMouse ? root.cCardHover : root.cCard)
                                         border.width: on ? 0 : 1; border.color: root.cBorder
                                         Behavior on color { ColorAnimation { duration: 130 } }
-                                        Label { id: ft; anchors.centerIn: parent; text: modelData.t; font.pixelSize: 12; font.bold: parent.on; color: parent.on ? root.cOnAccent : root.cText }
+                                        Label { id: ft; anchors.centerIn: parent; text: modelData.t; font.pixelSize: S.px(12); font.bold: parent.on; color: parent.on ? root.cOnAccent : root.cText }
                                         MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: { dcard.fmtFs = modelData.v; dcard.fmtConfirm = false } }
                                     }
                                 }
                             }
                             Label {
-                                width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 11; color: root.cSub
+                                width: parent.width; wrapMode: Text.Wrap; font.pixelSize: S.px(11); color: root.cSub
                                 text: ({ exfat: "рекомендовано: великі файли, Windows, Mac, ТВ, телефони", vfat: "старі пристрої, магнітоли; файли до 4 ГБ",
                                          ntfs: "для Windows", ext4: "лише для Linux" })[dcard.fmtFs]
                             }
@@ -1215,14 +1218,14 @@ Scope {
                                 color: Qt.rgba(1, 1, 1, 0.05)
                                 border.width: lbl.activeFocus ? 1 : 1
                                 border.color: lbl.activeFocus ? root.cAccent : root.cBorder
-                                TextInput {
+                                TextInput { font.family: S.sans;
                                     id: lbl
                                     anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                                     verticalAlignment: TextInput.AlignVCenter
-                                    color: root.cText; font.pixelSize: 13
+                                    color: root.cText; font.pixelSize: S.px(13)
                                     maximumLength: dcard.fmtFs === "vfat" ? 11 : 32
                                     clip: true
-                                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !lbl.text.length; text: "Назва флешки (необов'язково)"; color: root.cSub; font.pixelSize: 12 }
+                                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !lbl.text.length; text: "Назва флешки (необов'язково)"; color: root.cSub; font.pixelSize: S.px(12) }
                                 }
                             }
                             Item {
@@ -1231,7 +1234,7 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - fbtn.width - 10; wrapMode: Text.Wrap
                                     text: "Усі файли на «" + d.label + "» буде знищено"
-                                    color: root.cWarn; font.pixelSize: 11
+                                    color: root.cWarn; font.pixelSize: S.px(11)
                                 }
                                 Btn {
                                     id: fbtn
@@ -1255,7 +1258,7 @@ Scope {
                             width: parent.width
                             spacing: 5
                             Label {
-                                width: parent.width; font.pixelSize: 12
+                                width: parent.width; font.pixelSize: S.px(12)
                                 color: dcard.ej.stage === "error" ? root.cWarn : root.cText
                                 text: dcard.ej.stage === "error" ? (dcard.ej.msg || "Не вдалося від'єднати")
                                     : dcard.ej.stage === "sync" ? "Дописую дані перед від'єднанням… " + (dcard.ej.pct || 0) + "%  (ще " + root.human(dcard.ej.left) + ")"
@@ -1296,7 +1299,7 @@ Scope {
                                     width: parent.width - pbtns.width - 10
                                     spacing: 4
                                     Label {
-                                        width: parent.width; elide: Text.ElideRight; font.pixelSize: 12
+                                        width: parent.width; elide: Text.ElideRight; font.pixelSize: S.px(12)
                                         text: p.label + "  ·  " + (p.fs || "") + (p.mount ? "" : "  ·  не змонтовано")
                                     }
                                     Rectangle {
@@ -1310,7 +1313,7 @@ Scope {
                                         }
                                     }
                                     Label {
-                                        font.pixelSize: 10; color: root.cSub
+                                        font.pixelSize: S.px(10); color: root.cSub
                                         text: p.mount ? "зайнято " + root.human(p.used) + " з " + root.human(p.size) + " · вільно " + root.human(p.size - p.used) : root.human(p.size)
                                     }
                                 }
@@ -1349,7 +1352,7 @@ Scope {
 
             Header {
                 icon: "󰍛"; title: "Система"
-                Label { text: root.sys.uptime ? "працює " + root.sys.uptime : ""; color: root.cSub; font.pixelSize: 11 }
+                Label { text: root.sys.uptime ? "працює " + root.sys.uptime : ""; color: root.cSub; font.pixelSize: S.px(11) }
             }
 
             Rectangle {
@@ -1363,12 +1366,12 @@ Scope {
                     spacing: 2
                     Row {
                         spacing: 8
-                        Label { text: bat ? bat.pct + "%" : ""; font.pixelSize: 21; font.bold: true }
-                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: bat ? statusUk(bat.status) : ""; color: root.cSub; font.pixelSize: 12 }
+                        Label { text: bat ? bat.pct + "%" : ""; font.pixelSize: S.px(21); font.bold: true }
+                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: bat ? statusUk(bat.status) : ""; color: root.cSub; font.pixelSize: S.px(12) }
                     }
                     Label {
                         width: parent.width
-                        color: root.cSub; font.pixelSize: 11
+                        color: root.cSub; font.pixelSize: S.px(11)
                         text: bat ? [bat.eta ? "залишилось " + bat.eta : "", bat.watts > 0 ? bat.watts + " Вт" : "",
                                      bat.health > 0 ? "стан батареї " + bat.health + "%" : "", bat.ac ? "від мережі 󰚥" : ""].filter(x => x).join(" · ") : ""
                     }
@@ -1437,8 +1440,8 @@ Scope {
                             spacing: 4
                             Item {
                                 width: parent.width; height: 16
-                                Label { text: m.mount === "/" ? "Система (/)" : m.mount; font.pixelSize: 12; width: parent.width - 150; elide: Text.ElideMiddle }
-                                Label { anchors.right: parent.right; text: root.human(m.used) + " / " + root.human(m.size); font.pixelSize: 12; font.bold: true }
+                                Label { text: m.mount === "/" ? "Система (/)" : m.mount; font.pixelSize: S.px(12); width: parent.width - 150; elide: Text.ElideMiddle }
+                                Label { anchors.right: parent.right; text: root.human(m.used) + " / " + root.human(m.size); font.pixelSize: S.px(12); font.bold: true }
                             }
                             Rectangle {
                                 width: parent.width; height: 5; radius: 2.5
@@ -1456,7 +1459,7 @@ Scope {
                         }
                     }
                 }
-                Label { text: "клік по диску — що займає місце (Filelight)"; font.pixelSize: 10; color: root.cSub; leftPadding: 8 }
+                Label { text: "клік по диску — що займає місце (Filelight)"; font.pixelSize: S.px(10); color: root.cSub; leftPadding: 8 }
             }
 
             SectionTitle { text: "ВІДЕОКАРТИ" }
@@ -1506,13 +1509,13 @@ Scope {
                         width: procCol.width; height: 28; radius: 8
                         color: pma.containsMouse ? root.cCardHover : "transparent"
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true }
-                        Label { x: 8; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: 12 }
-                        Label { x: parent.width - 180; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: 12; color: modelData.cpu > 50 ? root.cWarn : root.cText }
-                        Label { x: parent.width - 112; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + " МБ"; font.pixelSize: 12; color: root.cSub }
+                        Label { x: 8; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: S.px(12) }
+                        Label { x: parent.width - 180; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: S.px(12); color: modelData.cpu > 50 ? root.cWarn : root.cText }
+                        Label { x: parent.width - 112; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + " МБ"; font.pixelSize: S.px(12); color: root.cSub }
                         Icon {
                             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                             visible: pma.containsMouse || kma.containsMouse
-                            text: "󰅖"; font.pixelSize: 14; color: root.cWarn
+                            text: "󰅖"; font.pixelSize: S.px(14); color: root.cWarn
                             MouseArea { id: kma; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.act("kill", ["kill", String(modelData.pid)]) }
                         }
                     }
@@ -1564,20 +1567,20 @@ Scope {
                 height: prow.implicitHeight + 74
                 radius: 24
                 // мінімалістичне темне скло (без кольорових градієнтів)
-                color: S.a(S.bg, 0.93)
+                color: S.a(S.bg, 0.88)
                 border.width: 1
                 border.color: Qt.rgba(1, 1, 1, 0.07)
                 opacity: pwin.visible ? 1 : 0
                 scale: pwin.visible ? 1 : 0.96
-                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                 MouseArea { anchors.fill: parent }       // клік по картці не закриває меню
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 18
                     text: root.confirm.length ? "Натисни ще раз, щоб підтвердити" : "Живлення"
-                    font.pixelSize: 13
+                    font.pixelSize: S.px(13)
                     font.letterSpacing: 0.5
                     color: root.confirm.length ? S.warn : root.cSub
                     Behavior on color { ColorAnimation { duration: 160 } }
@@ -1615,8 +1618,8 @@ Scope {
                                 id: pin
                                 PauseAnimation { duration: 40 + pbtn.index * 35 }
                                 ParallelAnimation {
-                                    NumberAnimation { target: pbtn; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
-                                    NumberAnimation { target: ptr; property: "y"; to: 0; duration: 260; easing.type: Easing.OutCubic }
+                                    NumberAnimation { target: pbtn; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutQuint }
+                                    NumberAnimation { target: ptr; property: "y"; to: 0; duration: 260; easing.type: Easing.OutQuint }
                                 }
                             }
 
@@ -1624,18 +1627,18 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 18
                                 text: modelData.icon
-                                font.pixelSize: 30
+                                font.pixelSize: S.px(30)
                                 color: pm.containsMouse || pbtn.armed ? pbtn.tint : Qt.lighter(pbtn.tint, 1.0)
                                 opacity: pm.containsMouse || pbtn.armed ? 1 : 0.8
                                 scale: pm.pressed ? 0.9 : (pm.containsMouse ? 1.08 : 1)
-                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutQuint } }
                                 Behavior on opacity { NumberAnimation { duration: 140 } }
                             }
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 60
                                 text: modelData.text
-                                font.pixelSize: 12
+                                font.pixelSize: S.px(12)
                                 color: pm.containsMouse || pbtn.armed ? root.cText : root.cSub
                                 Behavior on color { ColorAnimation { duration: 140 } }
                             }
@@ -1643,7 +1646,7 @@ Scope {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 78
                                 text: modelData.key
-                                font.pixelSize: 9
+                                font.pixelSize: S.px(9)
                                 color: Qt.rgba(1, 1, 1, 0.28)
                             }
                             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.power(modelData) }
@@ -1693,21 +1696,21 @@ Scope {
             Item {
                 width: parent.width; height: 74
                 Column {
-                    Label { text: Qt.formatTime(clk.date, "HH:mm"); font.pixelSize: 40; font.bold: true }
+                    Label { text: Qt.formatTime(clk.date, "HH:mm"); font.pixelSize: S.px(40); font.bold: true }
                     Label {
                         text: cal.daysUk[clk.date.getDay()] + ", " + clk.date.getDate() + " " + cal.monthsGen[clk.date.getMonth()] + " " + clk.date.getFullYear()
-                        color: root.cSub; font.pixelSize: 13
+                        color: root.cSub; font.pixelSize: S.px(13)
                     }
                 }
                 Label {
                     anchors.right: parent.right; anchors.top: parent.top; anchors.topMargin: 14
-                    text: Qt.formatTime(clk.date, ":ss"); color: S.accent2; font.pixelSize: 20; font.bold: true
+                    text: Qt.formatTime(clk.date, ":ss"); color: S.accent2; font.pixelSize: S.px(20); font.bold: true
                 }
             }
 
             Item {
                 width: parent.width; height: 32
-                Label { anchors.verticalCenter: parent.verticalCenter; text: cal.monthsUk[cal.month] + " " + cal.year; font.pixelSize: 15; font.bold: true }
+                Label { anchors.verticalCenter: parent.verticalCenter; text: cal.monthsUk[cal.month] + " " + cal.year; font.pixelSize: S.px(15); font.bold: true }
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
@@ -1724,7 +1727,7 @@ Scope {
                         required property string modelData
                         required property int index
                         width: cal.width / 7; horizontalAlignment: Text.AlignHCenter
-                        text: modelData; font.pixelSize: 11; font.bold: true
+                        text: modelData; font.pixelSize: S.px(11); font.bold: true
                         color: index >= 5 ? S.accent2 : root.cSub
                     }
                 }
@@ -1740,7 +1743,7 @@ Scope {
                     ParallelAnimation {
                         id: slideIn
                         NumberAnimation { target: grid; property: "x"; from: cal.dir * 36; to: 0; duration: 240; easing.type: Easing.OutQuint }
-                        NumberAnimation { target: grid; property: "opacity"; from: cal.dir === 0 ? 0.4 : 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: grid; property: "opacity"; from: cal.dir === 0 ? 0.4 : 0; to: 1; duration: 200; easing.type: Easing.OutQuint }
                     }
                     Repeater {
                         model: cal.cells

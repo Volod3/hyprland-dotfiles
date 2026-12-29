@@ -184,12 +184,12 @@ Item {
             Text {
                 id: spinIcon
                 text: "\uf021"                    // стрілочка «оновити»
-                font.family: Theme.mono; font.pixelSize: 14
+                font.family: Theme.mono; font.pixelSize: Theme.px(14)
                 color: Theme.accent
                 anchors.verticalCenter: parent.verticalCenter
                 RotationAnimation on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: loadBadge.visible }
             }
-            Text { text: "Завантаження…"; color: Theme.text; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+            Text { font.family: Theme.mono; text: "Завантаження…"; color: Theme.text; font.pixelSize: Theme.px(12); anchors.verticalCenter: parent.verticalCenter }
         }
     }
     Process {
@@ -224,12 +224,12 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 200 } }
         visible: opacity > 0
         z: 50
-        Text {
+        Text { font.family: Theme.mono;
             id: toastText
             anchors.centerIn: parent
             text: page.note
             color: page.note.indexOf("Помилка") === 0 ? "#ff9db0" : Theme.text
-            font.pixelSize: 12; font.bold: true
+            font.pixelSize: Theme.px(12); font.bold: true
         }
     }
 
@@ -286,6 +286,7 @@ Item {
                                     height: it.type === "slider" ? 62
                                           : it.type === "layouts" ? 58 + (open ? 250 : 0)
                                           : it.type === "cursors" ? 62 + Math.ceil(Math.max(1, page.cursorThemes.length) / 4) * 98
+                                          : it.type === "fonts" ? 50 + Math.ceil(it.options.length / 3) * 72
                                           : it.type === "displays" ? 50 + dispCol.implicitHeight
                                           : it.type === "themes" ? 62 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
@@ -303,7 +304,7 @@ Item {
 
                                     Column {
                                         visible: row.it.type !== "slider"
-                                        y: row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" || row.it.type === "list" ? 10 : (row.height - height) / 2
+                                        y: row.it.type === "fonts" || row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" || row.it.type === "list" ? 10 : (row.height - height) / 2
                                         // ширина підпису = усе місце зліва від елемента керування (раніше фіксовані 170/300 px
                                         // обрізали текст трикрапкою, хоча місця вистачало)
                                         width: Math.max(120, parent.width - 16 - (
@@ -313,16 +314,16 @@ Item {
                                                  : row.it.type === "time" ? timeRow.width
                                                  : row.it.type === "text" ? (row.it.width || 240)
                                                  : row.it.type === "button" ? buttonCtl.width
-                                                 : row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
+                                                 : row.it.type === "fonts" || row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
                                                  : 300))
                                         spacing: 2
                                         // labelKey — напис під конкретне залізо (напр. «60 Гц замість 144» — частота з монітора)
-                                        Text { text: row.it.labelKey ? String(page.val(row.it.labelKey, row.it.label)) : row.it.label; color: Theme.text; font.pixelSize: 13; width: parent.width; elide: Text.ElideRight }
-                                        Text {
+                                        Text { font.family: Theme.mono; text: row.it.labelKey ? String(page.val(row.it.labelKey, row.it.label)) : row.it.label; color: Theme.text; font.pixelSize: Theme.px(13); width: parent.width; elide: Text.ElideRight }
+                                        Text { font.family: Theme.mono;
                                             // hintKey — підказка береться зі значень бекенда (живий стан: ліміт заряду, відеокарта…)
                                             readonly property string t: row.it.hintKey ? String(page.val(row.it.hintKey, "")) : (row.it.hint || "")
                                             visible: t.length > 0; text: t
-                                            color: Theme.textMute; font.pixelSize: 11; width: parent.width; elide: Text.ElideRight
+                                            color: Theme.textMute; font.pixelSize: Theme.px(11); width: parent.width; elide: Text.ElideRight
                                         }
                                     }
 
@@ -341,9 +342,9 @@ Item {
                                         x: 0; y: row.it.label ? 38 : 6
                                         width: parent.width
                                         spacing: 4
-                                        Text {
+                                        Text { font.family: Theme.mono;
                                             visible: page.listOf(row.it).length === 0
-                                            text: row.it.empty || "нічого не знайдено"; color: Theme.textMute; font.pixelSize: 12
+                                            text: row.it.empty || "нічого не знайдено"; color: Theme.textMute; font.pixelSize: Theme.px(12)
                                             height: 44; verticalAlignment: Text.AlignVCenter; leftPadding: 6
                                         }
                                         Repeater {
@@ -365,15 +366,15 @@ Item {
                                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                                     width: 32; height: 32; radius: 10
                                                     color: li.e.on ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.mono; font.pixelSize: 15
+                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.mono; font.pixelSize: Theme.px(15)
                                                            color: li.e.on ? Theme.bg0 : Theme.text }
                                                 }
                                                 Column {
                                                     x: 50; anchors.verticalCenter: parent.verticalCenter
                                                     width: parent.width - 58 - btns.width - 8
                                                     spacing: 1
-                                                    Text { width: parent.width; text: li.e.t || ""; color: Theme.text; font.pixelSize: 13; font.bold: li.e.on === true; elide: Text.ElideRight }
-                                                    Text { width: parent.width; text: li.e.sub || ""; visible: text.length > 0; color: Theme.textMute; font.pixelSize: 11; elide: Text.ElideRight }
+                                                    Text { font.family: Theme.mono; width: parent.width; text: li.e.t || ""; color: Theme.text; font.pixelSize: Theme.px(13); font.bold: li.e.on === true; elide: Text.ElideRight }
+                                                    Text { font.family: Theme.mono; width: parent.width; text: li.e.sub || ""; visible: text.length > 0; color: Theme.textMute; font.pixelSize: Theme.px(11); elide: Text.ElideRight }
                                                 }
                                                 Row {
                                                     id: btns
@@ -388,7 +389,7 @@ Item {
                                                             width: btxt.implicitWidth + 20; height: 28; radius: 9
                                                             color: b.on ? Theme.accent : (bma.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                             border.width: b.on ? 0 : 1; border.color: Theme.stroke
-                                                            Text { id: btxt; anchors.centerIn: parent; text: b.t; font.pixelSize: 12; font.bold: b.on === true
+                                                            Text { font.family: Theme.mono; id: btxt; anchors.centerIn: parent; text: b.t; font.pixelSize: Theme.px(12); font.bold: b.on === true
                                                                    color: b.on ? Theme.bg0 : (b.danger ? "#ff9db0" : Theme.text) }
                                                             MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                                         onClicked: page.act(row.it.actKey || "list.action", b.act) }
@@ -416,8 +417,8 @@ Item {
                                                 border.width: on ? 0 : 1
                                                 border.color: Theme.stroke
                                                 Behavior on color { ColorAnimation { duration: 140 } }
-                                                Text { id: lbl; anchors.centerIn: parent; text: modelData.tKey ? String(page.val(modelData.tKey, modelData.t)) : modelData.t
-                                                       font.pixelSize: 12; font.bold: on; color: on ? Theme.bg0 : Theme.text }
+                                                Text { font.family: Theme.mono; id: lbl; anchors.centerIn: parent; text: modelData.tKey ? String(page.val(modelData.tKey, modelData.t)) : modelData.t
+                                                       font.pixelSize: Theme.px(12); font.bold: on; color: on ? Theme.bg0 : Theme.text }
                                                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, modelData.v) }
                                             }
                                         }
@@ -439,10 +440,10 @@ Item {
                                                 width: lt.implicitWidth + 44
                                                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
                                                 border.width: 1; border.color: Theme.stroke
-                                                Text { id: lt; x: 10; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + ". " + page.layoutName(modelData); color: Theme.text; font.pixelSize: 12 }
-                                                Text {
+                                                Text { font.family: Theme.mono; id: lt; x: 10; anchors.verticalCenter: parent.verticalCenter; text: (index + 1) + ". " + page.layoutName(modelData); color: Theme.text; font.pixelSize: Theme.px(12) }
+                                                Text { font.family: Theme.mono;
                                                     anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
-                                                    text: "✕"; font.pixelSize: 12
+                                                    text: "✕"; font.pixelSize: Theme.px(12)
                                                     color: xm.containsMouse ? Theme.danger : Theme.textMute
                                                     visible: page.curLayouts(row.it.key).length > 1
                                                     MouseArea { id: xm; anchors.fill: parent; anchors.margins: -5; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -454,7 +455,7 @@ Item {
                                             height: 30; radius: 10; width: addT.implicitWidth + 22
                                             color: row.open ? Theme.accent : (am.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                             border.width: row.open ? 0 : 1; border.color: Theme.stroke
-                                            Text { id: addT; anchors.centerIn: parent; text: row.open ? "Готово" : "+ Додати"; font.pixelSize: 12; font.bold: true; color: row.open ? Theme.bg0 : Theme.text }
+                                            Text { font.family: Theme.mono; id: addT; anchors.centerIn: parent; text: row.open ? "Готово" : "+ Додати"; font.pixelSize: Theme.px(12); font.bold: true; color: row.open ? Theme.bg0 : Theme.text }
                                             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { row.open = !row.open; if (row.open) { lsearch.text = ""; lsearch.forceActiveFocus() } } }
                                         }
                                     }
@@ -467,12 +468,12 @@ Item {
                                         Rectangle {
                                             x: 8; y: 8; width: parent.width - 16; height: 30; radius: 9
                                             color: Qt.rgba(1, 1, 1, 0.05); border.width: 1; border.color: lsearch.activeFocus ? Theme.accent : Theme.stroke
-                                            TextInput {
+                                            TextInput { font.family: Theme.mono;
                                                 id: lsearch
                                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                                                 verticalAlignment: TextInput.AlignVCenter
-                                                color: Theme.text; font.pixelSize: 13
-                                                Text { anchors.verticalCenter: parent.verticalCenter; visible: !lsearch.text.length; text: "Пошук розкладки…"; color: Theme.textMute; font.pixelSize: 13 }
+                                                color: Theme.text; font.pixelSize: Theme.px(13)
+                                                Text { font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter; visible: !lsearch.text.length; text: "Пошук розкладки…"; color: Theme.textMute; font.pixelSize: Theme.px(13) }
                                             }
                                         }
                                         ListView {
@@ -488,9 +489,9 @@ Item {
                                                 readonly property bool has: page.curLayouts(row.it.key).indexOf(modelData.code) >= 0
                                                 width: ListView.view.width; height: 32; radius: 8
                                                 color: lm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.10) : "transparent"
-                                                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: has ? "✓" : ""; color: Theme.accent; font.bold: true }
-                                                Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: has ? Theme.accent : Theme.text; font.pixelSize: 13 }
-                                                Text { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.code; color: Theme.textMute; font.pixelSize: 11 }
+                                                Text { font.family: Theme.mono; x: 10; anchors.verticalCenter: parent.verticalCenter; text: has ? "✓" : ""; color: Theme.accent; font.bold: true }
+                                                Text { font.family: Theme.mono; x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: has ? Theme.accent : Theme.text; font.pixelSize: Theme.px(13) }
+                                                Text { font.family: Theme.mono; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: modelData.code; color: Theme.textMute; font.pixelSize: Theme.px(11) }
                                                 MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: { if (!has) page.setLayouts(row.it.key, page.curLayouts(row.it.key).concat([modelData.code])) } }
                                             }
@@ -512,7 +513,7 @@ Item {
                                                 width: 52; height: 28; radius: 9
                                                 color: on ? Theme.accent : (pm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                 border.width: on ? 0 : 1; border.color: Theme.stroke
-                                                Text { anchors.centerIn: parent; text: modelData; font.pixelSize: 11; color: on ? Theme.bg0 : Theme.textDim }
+                                                Text { font.family: Theme.mono; anchors.centerIn: parent; text: modelData; font.pixelSize: Theme.px(11); color: on ? Theme.bg0 : Theme.textDim }
                                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, modelData) }
                                             }
                                         }
@@ -532,7 +533,7 @@ Item {
                                                         Text {
                                                             anchors.centerIn: parent
                                                             text: modelData.part === "sep" ? ":" : (modelData.part === "h" ? t.split(":")[0] : t.split(":")[1])
-                                                            color: Theme.text; font.pixelSize: 16; font.bold: true; font.family: Theme.mono
+                                                            color: Theme.text; font.pixelSize: Theme.px(16); font.bold: true; font.family: Theme.mono
                                                         }
                                                         MouseArea {
                                                             visible: modelData.part !== "sep"
@@ -558,11 +559,11 @@ Item {
                                         color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.06)
                                         border.width: ti.activeFocus ? 1 : 1
                                         border.color: ti.activeFocus ? Theme.accent : Theme.stroke
-                                        TextInput {
+                                        TextInput { font.family: Theme.mono;
                                             id: ti
                                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                                             verticalAlignment: TextInput.AlignVCenter
-                                            color: Theme.text; font.pixelSize: 13; selectByMouse: true
+                                            color: Theme.text; font.pixelSize: Theme.px(13); selectByMouse: true
                                             text: row.it.type === "text" ? String(page.val(row.it.key, "")) : ""
                                             onAccepted: page.setVal(row.it.key, text)
                                         }
@@ -594,15 +595,37 @@ Item {
                                         x: 0; y: 12
                                         width: parent.width
                                         sourceComponent: KbdLight {
+                                            font: Theme.mono
                                             cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute
                                             cTrack: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07); cHover: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13); cOnAccent: Theme.bg0
                                         }
                                     }
-                                    Text {
+                                    Text { font.family: Theme.mono;
                                         visible: row.it.type === "kbdlight" && !(kbLoader.item && kbLoader.item.present)
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "У цього ноутбука немає керованої підсвітки клавіатури"
-                                        color: Theme.textMute; font.pixelSize: 12
+                                        color: Theme.textMute; font.pixelSize: Theme.px(12)
+                                    }
+
+                                    // ── шрифти: картки зі зразком ──
+                                    Flow {
+                                        visible: row.it.type === "fonts"
+                                        x: 0; y: 50; width: parent.width; spacing: 8
+                                        Repeater {
+                                            model: row.it.type === "fonts" ? row.it.options : []
+                                            Rectangle {
+                                                required property var modelData
+                                                readonly property bool on: String(page.val(row.it.key, "")) === modelData.v
+                                                width: Math.floor((parent.width - 16) / 3); height: 64; radius: 14
+                                                color: on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : fma.containsMouse ? Theme.panelHi : "transparent"
+                                                border.width: on ? 2 : 1; border.color: on ? Theme.accent : Theme.stroke
+                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                Text { x: 14; y: 9; width: parent.width - 24; elide: Text.ElideRight; text: row.it.sample; color: Theme.text
+                                                       font.family: parent.modelData.v || Theme.mono; font.pixelSize: 18; font.weight: parent.modelData.v === "Doto" ? Font.Black : Font.DemiBold }
+                                                Text { x: 14; y: 38; text: parent.modelData.t; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: 12 }
+                                                MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, parent.modelData.v) }
+                                            }
+                                        }
                                     }
 
                                     // ── галерея тем ──
@@ -664,7 +687,7 @@ Item {
                                                         anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
                                                         height: 22; radius: 11; width: ctxt.implicitWidth + 16
                                                         color: Qt.rgba(0, 0, 0, 0.55)
-                                                        Text { id: ctxt; anchors.centerIn: parent; text: "зараз"; color: "#ffffff"; font.pixelSize: 11 }
+                                                        Text { font.family: Theme.mono; id: ctxt; anchors.centerIn: parent; text: "зараз"; color: "#ffffff"; font.pixelSize: Theme.px(11) }
                                                     }
                                                 }
                                                 Row {
@@ -672,7 +695,7 @@ Item {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     spacing: 8
                                                     Text { text: tcard.t.icon + "  " + tcard.t.name; color: tcard.t.current ? Theme.accent : Theme.text
-                                                           font.pixelSize: 13; font.bold: tcard.t.current; font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter }
+                                                           font.pixelSize: Theme.px(13); font.bold: tcard.t.current; font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter }
                                                     Repeater {
                                                         model: [tcard.t.palette.accent, tcard.t.palette.accent2]
                                                         Rectangle { required property string modelData; width: 10; height: 10; radius: 5; color: modelData; anchors.verticalCenter: parent.verticalCenter }
@@ -716,7 +739,7 @@ Item {
                                                     color: on ? Theme.accent : (chm.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
                                                     border.width: on ? 0 : 1; border.color: Theme.stroke
                                                     Behavior on color { ColorAnimation { duration: 140 } }
-                                                    Text { id: ctx; anchors.centerIn: parent; text: ch.t; font.pixelSize: 12; font.bold: ch.on; color: ch.on ? Theme.bg0 : Theme.text }
+                                                    Text { font.family: Theme.mono; id: ctx; anchors.centerIn: parent; text: ch.t; font.pixelSize: Theme.px(12); font.bold: ch.on; color: ch.on ? Theme.bg0 : Theme.text }
                                                     MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.pick() }
                                                 }
                                                 Column {
@@ -729,10 +752,10 @@ Item {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             Row {        // значок окремо (шрифт значків) — інакше він налазив на назву
                                                                 spacing: 8
-                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.mono; color: Theme.accent; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
-                                                                Text { text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: 14; font.bold: true }
+                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.mono; color: Theme.accent; font.pixelSize: Theme.px(15); anchors.verticalCenter: parent.verticalCenter }
+                                                                Text { font.family: Theme.mono; text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: Theme.px(14); font.bold: true }
                                                             }
-                                                            Text { text: m.desc + "  ·  " + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: 11 }
+                                                            Text { font.family: Theme.mono; text: m.desc + "  ·  " + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: Theme.px(11) }
                                                         }
                                                         Toggle {
                                                             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -744,7 +767,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { text: "Режим"; color: Theme.textDim; font.pixelSize: 12; width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Режим"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: m.modes.slice(0, 8)
                                                             Chip { required property string modelData; t: modelData.replace("@", " · ") + " Гц"; on: modelData === m.mode
@@ -754,7 +777,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { text: "Масштаб"; color: Theme.textDim; font.pixelSize: 12; width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Масштаб"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [1, 1.25, 1.5, 1.75, 2]
                                                             Chip { required property var modelData; t: Math.round(modelData * 100) + "%"; on: Math.abs(m.scale - modelData) < 0.01
@@ -764,7 +787,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled && page.monitors.length > 1 && !m.builtin
-                                                        Text { text: "Розташування"; color: Theme.textDim; font.pixelSize: 12; width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Розташування"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [ { v: "auto-right", t: "Праворуч" }, { v: "auto-left", t: "Ліворуч" }, { v: "auto-up", t: "Зверху" },
                                                                      { v: "auto-down", t: "Знизу" }, { v: "mirror", t: "Дзеркало" } ]
@@ -775,7 +798,7 @@ Item {
                                                     Flow {
                                                         width: parent.width; spacing: 6
                                                         visible: m.enabled
-                                                        Text { text: "Поворот"; color: Theme.textDim; font.pixelSize: 12; width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
+                                                        Text { font.family: Theme.mono; text: "Поворот"; color: Theme.textDim; font.pixelSize: Theme.px(12); width: 110; height: 28; verticalAlignment: Text.AlignVCenter }
                                                         Repeater {
                                                             model: [ { v: 0, t: "Звичайно" }, { v: 1, t: "90°" }, { v: 2, t: "180°" }, { v: 3, t: "270°" } ]
                                                             Chip { required property var modelData; t: modelData.t; on: m.transform === modelData.v
@@ -785,11 +808,11 @@ Item {
                                                 }
                                             }
                                         }
-                                        Text {
+                                        Text { font.family: Theme.mono;
                                             visible: page.monitors.length < 2
                                             width: parent.width; wrapMode: Text.Wrap
                                             text: "Підключи другий монітор (HDMI / USB-C) — тут з'являться його налаштування: увімкнення, роздільність, розташування, дзеркало."
-                                            color: Theme.textMute; font.pixelSize: 11
+                                            color: Theme.textMute; font.pixelSize: Theme.px(11)
                                         }
                                     }
 
@@ -821,7 +844,7 @@ Item {
                                                     mipmap: true
                                                     cache: false
                                                 }
-                                                Text {
+                                                Text { font.family: Theme.mono;
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                                                     width: parent.width - 12
@@ -829,7 +852,7 @@ Item {
                                                     elide: Text.ElideRight
                                                     text: modelData.name
                                                     color: parent.on ? Theme.accent : Theme.text
-                                                    font.pixelSize: 12; font.bold: parent.on
+                                                    font.pixelSize: Theme.px(12); font.bold: parent.on
                                                 }
                                                 MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: page.setVal(row.it.key, modelData.id) }
@@ -883,11 +906,11 @@ Item {
                     }
                     Timer { id: disarm; interval: 4000; onTriggered: resetBtn.armed = false }
                 }
-                Text {
+                Text { font.family: Theme.mono;
                     anchors.left: parent.left; anchors.verticalCenter: resetBtn.verticalCenter
                     width: parent.width - resetBtn.width - 16; elide: Text.ElideRight
                     text: "усі налаштування цієї сторінки — як після встановлення"
-                    color: Theme.textMute; font.pixelSize: 11
+                    color: Theme.textMute; font.pixelSize: Theme.px(11)
                 }
             }
         }

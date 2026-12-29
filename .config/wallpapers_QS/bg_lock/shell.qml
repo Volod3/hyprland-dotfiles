@@ -23,6 +23,14 @@ ShellRoot {
     readonly property string avatar: "file://" + home + "/.config/wallpapers_QS/bg_parallax_MDRG/assets/gifs/mimi_spining.gif"
     readonly property string userName: Quickshell.env("USER") || home.split("/").pop()
 
+    // шрифти — ті самі, що й у всьому інтерфейсі (Win+I → «Шрифти й панель»)
+    FileView { id: uf; path: root.home + "/.config/hypr/user-settings.json"; blockLoading: true; printErrors: false }
+    readonly property var ui: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
+    readonly property string fSans: ui["ui.font"] || "Onest"
+    readonly property string fHead: ui["ui.font_head"] || fSans
+    readonly property string fClock: ui["ui.font_digits"] || fSans
+    readonly property bool doto: fClock === "Doto"
+
     property string pw: ""
     property string msg: ""
     property bool busy: false
@@ -100,7 +108,7 @@ ShellRoot {
         id: v
         focus: true
         property real shownT: 0
-        NumberAnimation on shownT { id: appear; running: false; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation on shownT { id: appear; running: false; from: 0; to: 1; duration: 380; easing.type: Easing.OutQuint }
         Component.onCompleted: { appear.start(); field.forceActiveFocus(); if (!root.preview) Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "lock"]) }
         Timer { interval: 120; repeat: true; running: true; property int n: 0; onTriggered: { field.forceActiveFocus(); if (++n >= 8) stop() } }
         function kp(e) {
@@ -126,15 +134,21 @@ ShellRoot {
             Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow * 0.8; drift: false }
 
             Column {
-                x: 90; y: 70; spacing: -14
+                x: 90; y: 70; spacing: root.doto ? -14 : -4
+                Text {
+                    visible: !root.doto
+                    text: Qt.formatTime(clk.date, "HH:mm"); color: tc.text; font.family: root.fClock; font.features: ({ "tnum": 1 })
+                    font.pixelSize: root.fClock === "Unbounded" ? 130 : 164; font.weight: Font.DemiBold; font.letterSpacing: -3
+                }
                 Row {
+                    visible: root.doto
                     Text { text: Qt.formatTime(clk.date, "HH"); color: tc.text; font.family: "Doto"; font.pixelSize: 200; font.weight: Font.Black }
                     Item { width: 62; height: 240; Repeater { model: 2; Rectangle { required property int index; x: 20; y: 100 + index * 58; width: 20; height: 20; radius: 5; color: tc.text } } }
                     Text { text: Qt.formatTime(clk.date, "mm"); color: tc.text; font.family: "Doto"; font.pixelSize: 200; font.weight: Font.Black }
                     Rectangle { y: 60; width: 18; height: 18; radius: 9; color: tc.p.signal || "#d71921" }
                 }
                 Text {
-                    x: 8; color: tc.text; font.family: "Handjet"; font.variableAxes: ({ "ELSH": 2, "ELGR": 1 }); font.pixelSize: 38
+                    x: 8; color: tc.text; font.family: root.fHead; font.variableAxes: root.fHead === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({}); font.pixelSize: root.fHead === "Handjet" ? 38 : 29; font.weight: Font.Medium
                     text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
                             const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
                             return d[clk.date.getDay()] + ", " + clk.date.getDate() + " " + m[clk.date.getMonth()] }
@@ -160,7 +174,7 @@ ShellRoot {
                     Rectangle { id: avM; anchors.fill: parent; radius: 44; visible: false; layer.enabled: true }
                     MultiEffect { anchors.fill: parent; source: av; maskEnabled: true; maskSource: avM }
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.userName; color: tc.text; font.family: "Inter"; font.pixelSize: 20; font.weight: Font.DemiBold }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.userName; color: tc.text; font.family: root.fSans; font.pixelSize: 20; font.weight: Font.DemiBold }
                 Rectangle {
                     width: parent.width; height: 58; radius: 29; color: tc.bg
                     border.width: 1; border.color: root.msg.length && !root.busy ? tc.warn : field.activeFocus ? tc.accent : root.cLine
@@ -168,7 +182,7 @@ ShellRoot {
                         id: field
                         anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 66
                         verticalAlignment: TextInput.AlignVCenter; echoMode: TextInput.Password; passwordCharacter: "●"; clip: true; focus: true
-                        color: tc.text; font.family: "Inter"; font.pixelSize: 18; enabled: !root.busy
+                        color: tc.text; font.family: root.fSans; font.pixelSize: 18; enabled: !root.busy
                         onAccepted: root.submit(text)
                         Keys.onEscapePressed: { if (root.preview) Qt.quit(); else text = "" }
                         Keys.onPressed: e => { const k = v.kp(e); if (k !== undefined) { field.insert(field.cursorPosition, k); e.accepted = true } }
@@ -181,7 +195,7 @@ ShellRoot {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submit(field.text) }
                     }
                 }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; height: 18; text: root.msg; color: tc.warn; font.family: "Inter"; font.pixelSize: 13 }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; height: 18; text: root.msg; color: tc.warn; font.family: root.fSans; font.pixelSize: 13 }
             }
             Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 36
                    text: (root.preview ? "Esc — закрити    " : "") + (root.battery.length ? "󰁹  " + root.battery + "%" : ""); color: tc.text; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }

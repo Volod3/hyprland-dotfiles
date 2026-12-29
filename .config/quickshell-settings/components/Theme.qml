@@ -33,9 +33,13 @@ QtObject {
     readonly property color stroke: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.14))
     readonly property color strokeSoft: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.09))
 
-    readonly property string mono: "Inter"            // текст (назва лишилась історична)
+    property FileView _u: FileView { path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
+    readonly property var _ui: { try { return JSON.parse(_u.text()) } catch (e) { return ({}) } }
+    readonly property string mono: _ui["ui.font"] || "Onest"        // текст (назва лишилась історична)
+    readonly property real textK: (Number(_ui["ui.text"]) || 100) / 100
+    function px(n) { return Math.round(n * textK) }
     readonly property string icon: "JetBrainsMono Nerd Font"
-    readonly property string dot: "Handjet"
+    readonly property string dot: _ui["ui.font_head"] || mono       // заголовки
     readonly property int radius: 18
     readonly property int radiusSm: 10
 }

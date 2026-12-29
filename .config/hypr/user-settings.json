@@ -42,5 +42,6 @@
   "perf.wall_pause": false,
   "remote.tailscale": false,
   "eco.ambilight": false,
-  "perf.ambilight_battery": false
+  "perf.ambilight_battery": false,
+  "ui.font": "Onest"
 }

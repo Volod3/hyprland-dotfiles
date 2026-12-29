@@ -16,10 +16,10 @@ Scope {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ"]
+                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ", "Шрифти й панель"]
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
-        "живі зміни через hyprctl eval + перевірка getoption",
+        "відступи, рамка, заокруглення, прозорість, розмиття",
         "ігровий режим, шпалери, знімки екрана",
         "залізо, версії Hyprland і ядра",
         "затемнення, вимкнення екрана, блокування, сон, режим живлення",
@@ -34,7 +34,8 @@ Scope {
         "дротове з'єднання, Wi-Fi, збережені мережі",
         "пристрої, автопідключення, видимість для телефона",
         "синхронізація з інтернетом, часовий пояс, годинник на панелі",
-        "Tailscale, автовхід, керування з телефона"
+        "Tailscale, автовхід, керування з телефона",
+        "шрифти, розмір тексту й панелі, скло, хвилька звуку"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -119,6 +120,23 @@ Scope {
             { type: "note", label: "Навіщо", hint: "батарея, що стоїть на 100%, старіє швидше; 80% — запас на відключення світла і довге життя батареї" },
             { type: "button", label: "Потрібна повна батарея в дорогу?", hint: "до 100% лише цього разу — після відключення зарядки ліміт повернеться",
               text: "Зарядити до 100% один раз", cmd: "~/.config/wallpapers_QS/tools/powerd full-once" }
+        ]}
+    ]
+    readonly property var fontList: [ { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
+                                      { v: "Montserrat", t: "Montserrat" }, { v: "Inter", t: "Inter" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ]
+    readonly property var lookSchema: [
+        { title: "Шрифти", icon: "\uf031", items: [
+            { type: "fonts", key: "ui.font", label: "Основний шрифт", hint: "панель, меню, налаштування, сповіщення", sample: "Привіт, їжаче", options: fontList },
+            { type: "fonts", key: "ui.font_head", label: "Заголовки", sample: "Налаштування",
+              options: [ { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" }, { v: "Handjet", t: "Крапковий" } ] },
+            { type: "fonts", key: "ui.font_digits", label: "Годинник", sample: "12:45",
+              options: [ { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Doto", t: "Крапковий" } ] },
+            { type: "slider", key: "ui.text", label: "Розмір тексту", from: 90, to: 115, step: 5, suffix: "%" }
+        ]},
+        { title: "Панель", icon: "\uf0c9", items: [
+            { type: "slider", key: "ui.bar", label: "Висота панелі", from: 32, to: 56, step: 2, suffix: " px" },
+            { type: "toggle", key: "ui.wave", label: "Хвилька звуку", hint: "на панелі, поки щось грає" },
+            { type: "toggle", key: "ui.glass", label: "Напівпрозоре скло", hint: "крізь панелі й вікна видно розмиті шпалери; вимкнено — трохи легше для відеокарти" }
         ]}
     ]
     readonly property var themesSchema: [
@@ -239,7 +257,7 @@ Scope {
             { type: "note", label: "Що робить", hint: "вимикає розмиття й анімації, звільняє пам'ять (модель пета), профіль «Потужність», не засинає" }
         ]},
         { title: "Шпалери й теми", icon: "\uf03e", items: [
-            { type: "button", label: "Теми та шпалери", hint: "5 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
+            { type: "button", label: "Теми та шпалери", hint: "6 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
               cmd: "~/.config/theme-switch/bin/hypr-settings page 11" },
             { type: "button", label: "Перезапустити шпалери", hint: "якщо шпалери зависли або зникли", text: "Перезапустити",
               cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f qs -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }
@@ -350,7 +368,7 @@ Scope {
     // ── пошук: індекс з описів сторінок (той самий файл читає лаунчер) ──
     readonly property var index: {
         const pages = [[2, effectsSchema], [4, powerSchema], [5, displaySchema], [6, keyboardSchema], [7, mouseSchema], [8, windowsSchema], [9, notifySchema],
-                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema]]
+                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema]]
         const out = titles.map((t, i) => ({ n: i, t: t, p: "Розділ", h: subtitles[i] }))
         for (const [n, sc] of pages) for (const sec of sc) for (const it of sec.items || [])
             if (it.label) out.push({ n: n, t: it.label, p: titles[n] + " · " + sec.title, h: (it.hint || "") + " " + sec.title })
@@ -446,7 +464,7 @@ Scope {
                 }
 
                 // напівпрозоре скло: крізь нього видно розмиті шпалери (layer_rule blur)
-                color: Theme.bg1
+                color: Qt.rgba(Theme.bg1.r, Theme.bg1.g, Theme.bg1.b, Theme._ui["ui.glass"] !== false ? 0.88 : 1)
 
                 // ================================================= сайдбар ===
                 Item {
@@ -471,12 +489,12 @@ Scope {
                         x: 10; y: 14; width: parent.width - 20; height: 40; radius: 20
                         color: Theme.panel
                         border.width: 1; border.color: searchF.activeFocus ? Theme.accent : "transparent"
-                        Text { x: 15; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "\uf002"; color: Theme.textMute; font.family: Theme.icon; font.pixelSize: 13 }
+                        Text { x: 15; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "\uf002"; color: Theme.textMute; font.family: Theme.icon; font.pixelSize: Theme.px(13) }
                         TextInput {
                             id: searchF
                             anchors.fill: parent; anchors.leftMargin: 40; anchors.rightMargin: 12
                             verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
-                            color: Theme.text; font.family: Theme.mono; font.pixelSize: 13
+                            color: Theme.text; font.family: Theme.mono; font.pixelSize: Theme.px(13)
                             selectionColor: Theme.accent; selectedTextColor: Theme.bg0
                             Component.onCompleted: forceActiveFocus()
                             onTextChanged: root.hit = 0
@@ -493,7 +511,7 @@ Scope {
                         contentHeight: hitCol.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
                         Column {
                             id: hitCol; width: parent.width; spacing: 2
-                            Text { visible: root.hits.length === 0; text: "Нічого не знайдено"; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: 12; padding: 12 }
+                            Text { visible: root.hits.length === 0; text: "Нічого не знайдено"; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(12); padding: 12 }
                             Repeater {
                                 model: root.hits
                                 Rectangle {
@@ -503,8 +521,8 @@ Scope {
                                     color: root.hit === index || hma.containsMouse ? Theme.panelHi : "transparent"
                                     Column {
                                         x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; spacing: 2
-                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.t; color: Theme.text; font.family: Theme.mono; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.p; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: 10 }
+                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.t; color: Theme.text; font.family: Theme.mono; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
+                                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.p; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(10) }
                                     }
                                     MouseArea { id: hma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.goHit(modelData) }
                                 }
@@ -544,6 +562,7 @@ Scope {
                                 { "p": 10, "icon": "\uf0a0", "label": "Диски" },
                                 { "p": 11, "icon": "\uf03e", "label": "Теми" },
                                 { "p": 1, "icon": "\uf1fc", "label": "Оформлення" },
+                                { "p": 17, "icon": "\uf031", "label": "Шрифти й панель" },
                                 { "p": 2, "icon": "\uf11b", "label": "Ефекти та ігри" },
                                 { "p": 9, "icon": "\uf0f3", "label": "Сповіщення" },
                                 { "p": 0, "icon": "\uf084", "label": "Комбінації клавіш" },
@@ -590,7 +609,7 @@ Scope {
                                     text: modelData.icon
                                     color: root.page === modelData.p ? Theme.accent : Theme.textMute
                                     font.family: Theme.icon
-                                    font.pixelSize: 14
+                                    font.pixelSize: Theme.px(14)
                                 }
 
                                 Text {
@@ -602,7 +621,7 @@ Scope {
                                     text: modelData.label
                                     color: root.page === modelData.p ? Theme.text : Theme.textDim
                                     font.family: Theme.mono
-                                    font.pixelSize: 13
+                                    font.pixelSize: Theme.px(13)
                                     elide: Text.ElideRight
                                 }
 
@@ -653,7 +672,7 @@ Scope {
                                 text: Theme.name.length ? Theme.name + " · Pause — змінити" : "Тема"
                                 color: Theme.textDim
                                 font.family: Theme.mono
-                                font.pixelSize: 11
+                                font.pixelSize: Theme.px(11)
                                 elide: Text.ElideRight
                             }
                         }
@@ -662,7 +681,7 @@ Scope {
                             text: "Esc — закрити · Win+I"
                             color: Theme.textMute
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.px(11)
                         }
                     }
                 }
@@ -693,8 +712,9 @@ Scope {
                             text: root.titles[root.page]
                             color: Theme.text
                             font.family: Theme.dot
-                            font.variableAxes: ({ "ELSH": 2, "ELGR": 1 })
-                            font.pixelSize: 30
+                            font.variableAxes: Theme.dot === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
+                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.px(Theme.dot === "Handjet" ? 30 : 23)
                         }
                         Text {
                             anchors.left: parent.left
@@ -703,7 +723,7 @@ Scope {
                             text: root.subtitles[root.page]
                             color: Theme.textMute
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.px(11)
                         }
 
                         Rectangle {
@@ -723,7 +743,7 @@ Scope {
                                 text: "\u2715"
                                 color: closeMa.containsMouse ? Theme.danger : Theme.textMute
                                 font.family: Theme.mono
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.px(12)
                             }
 
                             MouseArea {
@@ -769,6 +789,7 @@ Scope {
                         Loader { anchors.fill: parent; active: root.page === 14; visible: active; sourceComponent: Component { SchemaPage { schema: root.btSchema; find: root.find; live: true } } }
                         Loader { anchors.fill: parent; active: root.page === 15; visible: active; sourceComponent: Component { SchemaPage { schema: root.timeSchema; find: root.find; live: true } } }
                         Loader { anchors.fill: parent; active: root.page === 16; visible: active; sourceComponent: Component { SchemaPage { schema: root.remoteSchema; find: root.find; live: true } } }
+                        Loader { anchors.fill: parent; active: root.page === 17; visible: active; sourceComponent: Component { SchemaPage { schema: root.lookSchema; find: root.find } } }
                         Loader { anchors.fill: parent; active: root.page === 3; visible: active; sourceComponent: Component { SystemPage { bridge: root.br } } }
                     }
 
@@ -809,7 +830,7 @@ Scope {
                                 ? Theme.textMute
                                 : (bridge.statusOk ? Theme.textDim : Theme.danger)
                             font.family: Theme.mono
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.px(11)
                             elide: Text.ElideRight
                         }
                     }
