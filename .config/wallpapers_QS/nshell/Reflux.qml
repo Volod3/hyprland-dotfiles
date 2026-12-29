@@ -298,7 +298,7 @@ Gizmo {
         Page {
             page: "coin"
             Row { x: 18; y: 102; spacing: 8; Coin { anchors.verticalCenter: parent.verticalCenter } Num { text: rx.coins; font.pixelSize: 34; style: Text.Outline; styleColor: "#a0100810" } }
-            Num { id: resT; x: 262; width: 90; y: 102; text: rx.res; font.pixelSize: 38; color: rx.res.startsWith("+") ? "#d9ff66" : S.accent; style: Text.Outline; styleColor: "#a0100810"; onTextChanged: if (text) popN.restart()
+            Num { id: resT; x: 262; width: 90; y: 102; text: rx.res; font.pixelSize: 38; color: rx.res.startsWith("+") ? "#d9ff66" : S.accent; style: Text.Outline; styleColor: "#a0100810"; onTextChanged: if (rx.res) popN.restart()
                   NumberAnimation { id: popN; target: resT; property: "scale"; from: 0.2; to: 1; duration: 520; easing.type: Easing.OutBack } }
         }
         Page {

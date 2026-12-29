@@ -9,17 +9,19 @@ Item {
     property real value: 0          // поточне значення, minValue..maxValue
     property real minValue: 0
     property real maxValue: 1.0
+    property real step: 0           // > 0 — кілька рівнів: повзунок плавно переїжджає від рівня до рівня
     property bool percentOfRange: false   // true = відсоток від діапазону (для custom), false = value × 100 (150% гучності)
     property bool dragging: false
     property real dragValue: 0
     readonly property real range: Math.max(1e-9, maxValue - minValue)
-    readonly property real shown: dragging ? dragValue : value
+    readonly property real shown: dragging ? snap(dragValue) : value
     readonly property real frac: Math.max(0, Math.min(1, (shown - minValue) / range))
 
     signal moved(real v)            // користувач змінив значення
 
     height: 38
 
+    function snap(v) { return step > 0 ? clampV(minValue + Math.round((v - minValue) / step) * step) : v }
     function clampV(v) { return Math.max(minValue, Math.min(maxValue, v)) }
 
     property bool live: true
@@ -28,7 +30,7 @@ Item {
     readonly property bool lightInk: st === 2                    // неон: заливки немає — значок світлий
     Surf {
         anchors.fill: parent; kind: 1; r: s.st === 4 ? 10 : s.height / 2
-        value: s.frac; instant: s.dragging; base: s.theme.track; ink: s.theme.text; live: s.live
+        value: s.frac; instant: s.dragging && s.step <= 0; base: s.theme.track; ink: s.theme.text; live: s.live
         hot: sma.containsMouse || s.dragging; at: Qt.point(sma.mouseX, sma.mouseY); seed: 3
     }
     Glass { visible: s.st === 0 || s.st === 3 || s.st === 5; r: s.height / 2; rim: 0.5; lens: 6 }
@@ -36,6 +38,7 @@ Item {
         visible: s.st !== 1 && s.st !== 4
         x: s.fillW - 13; anchors.verticalCenter: parent.verticalCenter
         width: 4; radius: 2; color: s.lightInk ? "#ffffff" : s.theme.onAccent
+        Behavior on x { enabled: s.step > 0; NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
         height: s.dragging ? 20 : sma.containsMouse ? 14 : 6
         opacity: s.fillW < 64 ? 0 : s.dragging ? 0.85 : sma.containsMouse ? 0.55 : 0
         Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
@@ -83,7 +86,7 @@ Item {
 
         function setFrom(x) {
             s.dragValue = s.minValue + Math.max(0, Math.min(1, x / width)) * s.range
-            s.moved(s.dragValue)
+            s.moved(s.snap(s.dragValue))
         }
 
         onPressed: (m) => { s.dragging = true; setFrom(m.x) }
@@ -101,7 +104,7 @@ Item {
             const steps = wheelAcc > 0 ? Math.floor(wheelAcc / 120) : Math.ceil(wheelAcc / 120)
             if (steps === 0) return
             wheelAcc -= steps * 120
-            s.moved(s.clampV(s.value + steps * 0.05 * s.range))
+            s.moved(s.clampV(s.value + steps * (s.step > 0 ? s.step : 0.05 * s.range)))
         }
     }
 }

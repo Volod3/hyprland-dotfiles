@@ -24,7 +24,10 @@ Scope {
     property real px: hx; property real py: hy; property real rot: -14            // де літачок, координати екрана
     property bool air: false; property bool held: false; property bool over: false
     property real vx: 0; property real vy: 0; property real age: 0
-    readonly property bool flying: air || held || back.running
+    readonly property bool moving: air || held || back.running
+    property bool flying: false                                                  // окремо від moving: поява вікна посеред обчислення зациклювала прив'язку
+    function sync() { flying = moving }
+    onMovingChanged: Qt.callLater(sync)
     property bool swapped: false                                                 // велике вікно вже на екрані — маленьке ховає свою копію
     onFlyingChanged: if (flying) swapT.restart(); else { swapT.stop(); swapped = false }
     Timer { id: swapT; interval: 90; onTriggered: pp.swapped = true }

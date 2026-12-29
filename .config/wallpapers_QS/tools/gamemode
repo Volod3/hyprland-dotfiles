@@ -325,9 +325,9 @@ def off():
     # шпалери: повертаємо паралакс лише якщо гра його вимикала (у «Економії» лишаються статичні)
     if st.get("parallax", True) and not pgrep(PARALLAX):
         sh(["pkill", "-x", "hyprpaper"])
-        spawn(["qs", "-p", PARALLAX])
+        spawn([os.path.join(HOME, ".config/wallpapers_QS/tools/qsrun"), PARALLAX])
     if st.get("pet", True) and not pgrep(PET):
-        spawn(["qs", "-p", PET])
+        spawn([os.path.join(HOME, ".config/wallpapers_QS/tools/qsrun"), PET])
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])     # щоб хвилька відновилась одразу, а не через 20 с
     save({"active": False})
     if st.get("hermes"):

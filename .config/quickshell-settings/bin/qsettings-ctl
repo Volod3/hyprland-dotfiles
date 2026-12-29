@@ -909,7 +909,7 @@ def cmd_wallpaper():
     shell = str(Path.home() / ".config/wallpapers_QS/bg_parallax_MDRG/shell.qml")
     subprocess.run(["pkill", "-f", "^qs -p " + re.escape(shell) + "$"], capture_output=True)
     time.sleep(0.5)
-    subprocess.Popen(["setsid", "-f", "qs", "-p", shell], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.Popen(["setsid", "-f", str(Path.home() / ".config/wallpapers_QS/tools/qsrun"), shell], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     emit({"ok": True, "rc": 0, "output": "Шпалери перезапущено", "theme": theme_info(current_theme())})
 
 

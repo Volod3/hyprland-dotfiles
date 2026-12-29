@@ -573,10 +573,13 @@ Item {
                                         x: 0; y: 12
                                         width: parent.width
                                         sourceComponent: KbdLight {
-                                            preview: true
-                                            font: Theme.mono; px: n => Skin.px(n)
-                                            cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute
-                                            cTrack: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07); cHover: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13); cOnAccent: Theme.bg0
+                                            id: kbl
+                                            SettingSlider {
+                                                width: kbl.width; label: "Яскравість підсвітки"
+                                                from: 0; to: Math.max(1, kbl.maxB); step: 1; suffix: " з " + kbl.maxB; zeroText: "вимкнено"
+                                                value: kbl.cur
+                                                onMoved: v => kbl.setLevel(v)
+                                            }
                                         }
                                     }
                                     Text { font.family: Theme.mono;

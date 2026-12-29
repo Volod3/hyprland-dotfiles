@@ -122,7 +122,7 @@ Scope {
         onLoaded: {
             const k = Number(text())
             if (isNaN(k) || root.kbdMax <= 0) return
-            if (root.kbdLast !== -1 && k !== root.kbdLast)
+            if (root.kbdLast !== -1 && k !== root.kbdLast && Sh.active !== "dash")      // у бічній панелі повзунок і так на очах
                 root.show("󰌌", k > 0 ? S.accent : S.sub, "Підсвітка клавіатури", "", k / root.kbdMax, k === 0, 1500)
             root.kbdLast = k
         }

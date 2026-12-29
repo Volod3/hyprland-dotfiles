@@ -54,7 +54,9 @@ Scope {
     readonly property alias k: fx.k
     readonly property alias pulse: fx.act
 
-    IpcHandler { target: "toy"; function pick(id: string): void { g.show(id) } function next(): void { g.go(1) } function act(): void { g.act() } function shake(): void { g.shake(0.8) } }
+    property bool ipc: false                    // після зміни теми старий прилад ще мить живий — ім'я «toy» беремо, коли воно вільне
+    Timer { interval: 1500; running: true; onTriggered: g.ipc = true }
+    IpcHandler { enabled: g.ipc; target: "toy"; function pick(id: string): void { g.show(id) } function next(): void { g.go(1) } function act(): void { g.act() } function shake(): void { g.shake(0.8) } }
     // ── таймер (спільний): коліщатко — хвилини, дія — старт / стоп ──
     property int mins: 5
     property double end: 0

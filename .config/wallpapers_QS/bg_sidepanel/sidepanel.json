@@ -143,7 +143,7 @@
       ]},
       "toggleCmd": { "sh": [
         "if pgrep -f 'qs -p .*bg_pet/shell.qml' >/dev/null; then qs -p ~/.config/wallpapers_QS/bg_pet/shell.qml ipc call pet toggle",
-        "else setsid -f qs -p ~/.config/wallpapers_QS/bg_pet/shell.qml; fi"
+        "else setsid -f ~/.config/wallpapers_QS/tools/qsrun ~/.config/wallpapers_QS/bg_pet/shell.qml; fi"
       ]}
     },
     "settings": {
@@ -183,6 +183,6 @@
       "volume": false                // повзунок гучності плеєра прибрано (браузери ним не керуються)
     },
     { "type": "transfers" },                // запис на флешку: прогрес (лише під час копіювання)
-    { "type": "keyboard" }                  // підсвітка клавіатури + RGB-ефекти (лише якщо є)
+    { "type": "keyboard" }                  // яскравість підсвітки клавіатури (лише якщо є)
   ]
 }

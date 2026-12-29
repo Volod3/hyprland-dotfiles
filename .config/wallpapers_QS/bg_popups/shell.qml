@@ -221,7 +221,7 @@ ShellRoot {
 
     HyprlandFocusGrab {
         windows: [win, pwin]
-        active: root.open
+        active: false
         onCleared: { root.lastClosed = root.mode; root.lastClosedAt = Date.now(); root.mode = "" }
     }
 
@@ -582,7 +582,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "popups"
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Rectangle {
             id: card
@@ -1572,7 +1572,7 @@ ShellRoot {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "popups"
-        WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Rectangle {
             id: dim

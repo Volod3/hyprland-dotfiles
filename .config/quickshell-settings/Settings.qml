@@ -312,7 +312,7 @@ Scope {
             { type: "button", label: "Теми та шпалери", hint: "6 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
               cmd: "~/.config/theme-switch/bin/hypr-settings page 11" },
             { type: "button", label: "Перезапустити шпалери", hint: "якщо шпалери зависли або зникли", text: "Перезапустити",
-              cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f qs -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }
+              cmd: "kill $(ps -eo pid=,args= | awk '$2==\"qs\" && $4 ~ /bg_parallax_MDRG\\/shell.qml$/ {print $1}') 2>/dev/null; sleep 0.6; setsid -f ~/.config/wallpapers_QS/tools/qsrun ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml >/dev/null 2>&1" }
         ]},
         { title: "Знімки екрана", icon: "\uf030", items: [
             { type: "button", label: "Знімок частини екрана", hint: "клік по вікну або своя рамка · Win+Shift+S чи Shift+Print", text: "Зняти",

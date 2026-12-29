@@ -49,5 +49,6 @@
   "led.brightness": 100,
   "led.saturation": 100,
   "led.border": false,
-  "led.smooth": 150
+  "led.smooth": 150,
+  "gpu.apps": "igpu"
 }

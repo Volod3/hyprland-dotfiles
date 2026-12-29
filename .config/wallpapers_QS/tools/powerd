@@ -587,9 +587,9 @@ def eco_off():
     restore_brightness(st.get("bright"))
     if st.get("parallax") and not qs_running(PARALLAX):
         sh(["pkill", "-x", "hyprpaper"])
-        spawn(["qs", "-p", PARALLAX])
+        spawn([os.path.join(HOME, ".config/wallpapers_QS/tools/qsrun"), PARALLAX])
     if st.get("pet") and not qs_running(PET):
-        spawn(["qs", "-p", PET])
+        spawn([os.path.join(HOME, ".config/wallpapers_QS/tools/qsrun"), PET])
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])          # хвилька повернеться за кілька секунд
     gpu_apply()
     perf_apply()

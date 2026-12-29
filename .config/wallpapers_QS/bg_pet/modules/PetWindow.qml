@@ -132,7 +132,7 @@ PanelWindow {
     WlrLayershell.layer: win.alwaysOnTop ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "desktop_pet"
     // клавіатуру забираємо лише поки відкрите поле для повідомлення
-    WlrLayershell.keyboardFocus: win.chatOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -164,7 +164,7 @@ PanelWindow {
     }
     HyprlandFocusGrab {
         windows: [win]
-        active: (win.chatOpen || petMenu.visible) && grabDelay.ready
+        active: false
         onCleared: { petMenu.visible = false; win.closeChat() }
     }
     Timer {
@@ -412,7 +412,7 @@ PanelWindow {
         hiddenReady = false          // перезапуск — не «сховати»
         Quickshell.execDetached([
             "sh", "-c",
-            "sleep 0.15; exec qs -p \"$1\"", "sh",
+            "sleep 0.15; exec \"$HOME/.config/wallpapers_QS/tools/qsrun\" \"$1\"", "sh",
             Quickshell.shellPath("shell.qml")
         ])
         Qt.quit()
