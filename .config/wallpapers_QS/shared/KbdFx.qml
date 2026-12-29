@@ -1,7 +1,7 @@
 import QtQuick
 
 // Ефекти й колір підсвітки клавіатури (лише якщо ноутбук уміє — asus-wmi). Самі кнопки — у кольорах теми, а не клавіатури;
-// палітра згорнута в рядок «Колір» і розкривається кліком (expanded — показана одразу, у «Налаштуваннях»).
+// палітра згорнута в рядок «Колір» і розкривається кліком.
 Column {
     id: fx
     required property var kb                    // KbdLight
@@ -12,8 +12,7 @@ Column {
     property string font: ""
     property string iconFont: "JetBrainsMono Nerd Font"
     property var px: n => n
-    property bool expanded: false
-    property bool open: expanded
+    property bool open: false
     spacing: 10
     visible: kb.rgb
 
@@ -69,11 +68,11 @@ Column {
         Behavior on height { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
         Behavior on opacity { NumberAnimation { duration: 220 } }
         Text { x: 4; height: 26; verticalAlignment: Text.AlignVCenter; text: "Колір"; color: fx.cText; font.pixelSize: fx.px(12); font.family: fx.font }
-        Text { anchors.right: parent.right; anchors.rightMargin: fx.expanded ? 4 : 26; height: 26; verticalAlignment: Text.AlignVCenter
+        Text { anchors.right: parent.right; anchors.rightMargin: 26; height: 26; verticalAlignment: Text.AlignVCenter
                text: cl.at === 0 ? "як у теми" : cl.names[fx.kb.rgbColor] || "свій"; color: fx.cSub; font.pixelSize: fx.px(11); font.family: fx.font }
-        Glyph { visible: !fx.expanded; alive: false; anchors.right: parent.right; anchors.rightMargin: 4; y: (26 - height) / 2; text: "󰅀"; font.family: fx.iconFont; font.pixelSize: 14; color: hm.containsMouse ? fx.cText : fx.cSub
+        Glyph { alive: false; anchors.right: parent.right; anchors.rightMargin: 4; y: (26 - height) / 2; text: "󰅀"; font.family: fx.iconFont; font.pixelSize: 14; color: hm.containsMouse ? fx.cText : fx.cSub
                 rotation: fx.open ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } } }
-        MouseArea { id: hm; enabled: !fx.expanded; width: parent.width; height: 26; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fx.open = !fx.open }
+        MouseArea { id: hm; width: parent.width; height: 26; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fx.open = !fx.open }
         Item {
             id: dots
             y: 32; width: parent.width; height: 34

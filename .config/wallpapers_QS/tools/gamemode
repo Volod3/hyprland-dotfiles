@@ -212,21 +212,59 @@ def pgrep(path):
     return sh(["pgrep", "-f", "^qs -p " + re.escape(path) + "$"]).split()
 
 
+def mem_kb(pid):
+    """скільки пам'яті процес займає сам (PSS: спільне з іншими ділиться порівну), КБ; чужий процес — його власна частина RSS"""
+    for path, keys in (("/proc/%s/smaps_rollup" % pid, ("Pss:",)), ("/proc/%s/status" % pid, ("RssAnon:", "RssShmem:"))):
+        try:
+            with open(path) as f:
+                return sum(int(l.split()[1]) for l in f if l.startswith(keys))
+        except (OSError, ValueError):
+            continue
+    return 0
+
+
+def alive(pid):
+    """чи процес ще працює (зомбі пам'яті вже не займає)"""
+    try:
+        with open("/proc/%s/stat" % pid) as f:
+            s = f.read()
+        return s[s.rindex(")") + 2] not in "ZX"
+    except (OSError, ValueError):
+        return False
+
+
+def weigh(pids):
+    """{pid: КБ} — програми, які зараз закриємо, разом з усіма їхніми нащадками"""
+    _, par = tree([])
+    all_, grow = set(), {int(p) for p in pids if str(p).isdigit() and int(p) > 1}
+    while grow:
+        all_ |= grow
+        grow = {c for c, p in par.items() if p in grow} - all_
+    return {p: mem_kb(p) for p in all_}
+
+
+def freed_mb(before, instead=()):
+    """скільки МБ звільнилося насправді: лише ті, що справді закрилися, мінус те, що запустили замість них"""
+    end = time.time() + 3
+    while time.time() < end and any(alive(p) for p in before):
+        time.sleep(0.1)
+    if instead:
+        time.sleep(0.6)                           # hyprpaper ще вантажить картинку
+    return max(0, round((sum(kb for p, kb in before.items() if not alive(p)) - sum(mem_kb(p) for p in instead)) / 1024))
+
+
 def drop_ollama_cache():
-    """Викинути з оперативної пам'яті кеш файлів моделі Ollama (~3 ГБ) — без root, через posix_fadvise.
-    Модель просто довше завантажиться при наступній розмові з петом."""
-    freed = 0
+    """Викинути з оперативної пам'яті кеш файлів моделі Ollama — без root, через posix_fadvise. Модель просто довше
+    завантажиться при наступній розмові з петом. Це кеш, а не зайнята пам'ять, тож у «звільнено» він не рахується."""
     for f in glob.glob("/var/lib/ollama/blobs/*") + glob.glob(os.path.join(HOME, ".ollama/models/blobs/*")):
         try:
             fd = os.open(f, os.O_RDONLY)
             try:
                 os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)
-                freed += os.path.getsize(f)
             finally:
                 os.close(fd)
         except OSError:
             pass
-    return freed
 
 
 def register_games(pids):
@@ -258,6 +296,15 @@ def on(manual=False, pids=None):
           }
     save(st)
     register_games(pids)
+    # скільки пам'яті займає те, що зараз закриємо (щоб потім сказати, скільки справді звільнилося)
+    # Mission Center лишається у фоні після закриття вікна й їсть 5–7% процесора — гасимо, якщо вікна немає
+    mission = "missioncenter" not in sh(["hyprctl", "clients", "-j"]).lower()
+    models = [l.split()[0] for l in sh(["ollama", "ps"]).splitlines()[1:] if l.split()]
+    before = weigh((pgrep(PET) if st["pet"] else []) + (pgrep(PARALLAX) if st["parallax"] else [])
+                   + (sh(["systemctl", "--user", "show", "-P", "MainPID", "hermes-gateway.service"]).split() if st["hermes"] else [])
+                   + (sh(["pgrep", "-f", "ollama runner"]).split() if models else [])
+                   + sh(["pgrep", "-x", "missioncenter|missioncenter-m|hypridle" if mission else "hypridle"]).split())
+    paper = set(sh(["pgrep", "-x", "hyprpaper"]).split())
     # бот hermes у грі не потрібен (~270 МБ і фонові запити) — повернеться після гри
     if st["hermes"]:
         sh(["systemctl", "--user", "stop", "--no-block", "hermes-gateway.service"])
@@ -275,8 +322,7 @@ def on(manual=False, pids=None):
         hypr_set(o, o == "misc:vfr")        # vfr лишаємо увімкненим (менше зайвих кадрів робочого столу)
     sh(["powerprofilesctl", "set", "performance"])
     sh([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-dn"])                       # «Не турбувати»
-    # Mission Center лишається у фоні після закриття вікна й їсть 5–7% процесора — гасимо, якщо вікна немає
-    if "missioncenter" not in sh(["hyprctl", "clients", "-j"]).lower():
+    if mission:
         sh(["pkill", "-x", "missioncenter"])
         sh(["pkill", "-x", "missioncenter-m"])
     sh(["pkill", "-x", "hypridle"])                    # не засинати й не гасити екран посеред гри
@@ -288,15 +334,15 @@ def on(manual=False, pids=None):
         if os.path.exists(STATIC) and not sh(["pgrep", "-x", "hyprpaper"]).strip():
             spawn(["hyprpaper"])
     # вивантажити моделі з відеопам'яті (пет усе одно вимкнений)
-    for line in sh(["ollama", "ps"]).splitlines()[1:]:
-        if line.split():
-            sh(["ollama", "stop", line.split()[0]], timeout=10)
+    for m in models:
+        sh(["ollama", "stop", m], timeout=10)
     time.sleep(0.5)
-    freed = drop_ollama_cache() // (1024 * 1024)
+    drop_ollama_cache()
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])     # хвилька в waybar (cava.sh побачить гру й засне)
-    log("звільнено кеш моделі ~%d МБ" % freed)
+    freed = freed_mb(before, set(sh(["pgrep", "-x", "hyprpaper"]).split()) - paper)
+    log("звільнено %d МБ" % freed)
     sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
-        "Ігровий режим", "звільнено %d МБ · ефекти вимкнено · «Потужність»" % freed])
+        "Ігровий режим", ("звільнено %d МБ · " % freed if freed else "") + "ефекти вимкнено · «Потужність»"])
     log("ON" + (" (вручну)" if manual else "") + " · притишено програм: %d" % len(st.get("quiet") or {}))
     if on_nvidia(pids) is False and cfg("gpu.games", True):
         log("гра працює на вбудованій відеокарті")
@@ -454,7 +500,7 @@ def main():
     elif a == "watch":
         watch()
     elif a == "dropcache":
-        print(drop_ollama_cache() // (1024 * 1024), "МБ")
+        drop_ollama_cache()
     elif a == "check":
         print([c.get("class") for c in (games() or [])])
     else:

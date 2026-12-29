@@ -583,7 +583,7 @@ Item {
                                                     onMoved: v => kbl.setLevel(v)
                                                 }
                                                 KbdFx {
-                                                    width: parent.width; kb: kbl; expanded: true
+                                                    width: parent.width; kb: kbl
                                                     font: Theme.mono; px: n => Skin.px(n)
                                                     cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute; cTrack: Theme.a(Theme.text, 0.08)
                                                 }
