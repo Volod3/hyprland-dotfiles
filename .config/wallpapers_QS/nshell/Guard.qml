@@ -14,10 +14,12 @@ PanelWindow {
     property bool up: false
     onWantChanged: if (want) { gone.stop(); up = true } else gone.restart()
     Timer { id: gone; interval: 450; onTriggered: g.up = false }          // решта вікон ще зникає
-    visible: up
+    // у спокої — смужка в 1 піксель: вікна, що відкриваються, завжди лягають вище, і чекати на неї не треба (під повноекранною програмою зникає зовсім)
+    visible: up || Sh.keep
+    implicitHeight: 1
     onBackingWindowVisibleChanged: Sh.guarded = backingWindowVisible
     screen: Sh.screen
-    anchors { top: true; bottom: true; left: true; right: true }
+    anchors { top: true; bottom: g.up; left: true; right: true }
     margins.top: S.barH
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

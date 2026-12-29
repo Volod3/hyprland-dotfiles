@@ -123,12 +123,17 @@ Item {
 
                 Image {
                     required property int index
-                    x: lay.scroll - index * lay.width
-                    width: lay.width
-                    height: lay.height
+                    // "size" і "box" (tools/themes/trim_layers.py): малюємо лише ту частину картинки, де щось є
+                    readonly property var bx: lay.opts.crop && lay.opts.box && lay.opts.size ? lay.opts.box : null
+                    readonly property real k: bx ? Math.max(lay.width / lay.opts.size[0], lay.height / lay.opts.size[1]) : 1
+                    x: lay.scroll - index * lay.width + (bx ? (lay.width - lay.opts.size[0] * k) / 2 + bx[0] * k : 0)
+                    y: bx ? (lay.height - lay.opts.size[1] * k) / 2 + bx[1] * k : 0
+                    width: bx ? bx[2] * k : lay.width
+                    height: bx ? bx[3] * k : lay.height
+                    sourceClipRect: bx ? Qt.rect(bx[0], bx[1], bx[2], bx[3]) : undefined
 
                     source: root.url(lay.opts.file)
-                    fillMode: lay.opts.crop ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                    fillMode: bx ? Image.Stretch : lay.opts.crop ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                     smooth: true
                     asynchronous: true
                     cache: true

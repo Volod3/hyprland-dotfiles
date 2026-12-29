@@ -40,11 +40,11 @@ Scope {
     readonly property bool down: ma.pressed
     FileView { id: mem; path: S.home + "/.cache/nshell-" + g.key; blockLoading: true; printErrors: false }
     Component.onCompleted: { const i = toys.findIndex(t => t.id === mem.text().trim()); if (i > 0) { idx = i; was = i } }
-    function go(d) { show(toys[(idx + d + toys.length) % toys.length].id); Sh.tool(["sfx", "toy"]) }
+    function go(d) { show(toys[(idx + d + toys.length) % toys.length].id); Sh.tool(["sfx", "tab:toy"]) }
     function show(id) { const i = toys.findIndex(t => t.id === id); if (i < 0 || i === idx) return; was = idx; idx = i; note = ""; fx.seed = Math.random(); mix.restart(); mem.setText(id) }
     function flash() { fx.seed = Math.random(); actA.restart() }
     function act() {
-        if (toy === "timer") { if (end > 0) { end = 0; note = ""; Sh.tool(["sfx", "usb-out"]) } else { len = mins * 60000; end = Date.now() + len; Sh.tool(["sfx", "usb-in"]) } return }
+        if (toy === "timer") { if (end > 0) { end = 0; note = ""; Sh.tool(["sfx", "timer-off:toy"]) } else { len = mins * 60000; end = Date.now() + len; Sh.tool(["sfx", "timer-on:toy"]) } return }
         if (toy === "music" && !clickAct) { const p = Stat.player; if (p && p.canTogglePlaying) p.togglePlaying(); return }
         acted(toy)
     }

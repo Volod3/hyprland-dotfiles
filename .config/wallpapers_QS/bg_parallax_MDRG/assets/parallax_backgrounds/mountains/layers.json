@@ -1,45 +1,125 @@
 {
-  "layers": [
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer00.png",
-      "crop": true,
-      "depth": 0.002
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer00m.png",
-      "crop": true,
-      "depth": 0.002
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer01.png",
-      "crop": true,
-      "depth": 0.141
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer02.png",
-      "crop": true,
-      "depth": 0.217
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer03.png",
-      "crop": true,
-      "depth": 0.3
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer04.png",
-      "crop": true,
-      "depth": 0.425
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer05.png",
-      "crop": true,
-      "depth": 0.541
-    },
-    {
-      "file": "./assets/parallax_backgrounds/mountains/layer06.png",
-      "crop": true,
-      "depth": 0.826
-    }
-  ],
-  "strength": 60
+ "layers": [
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer00.png",
+   "crop": true,
+   "depth": 0.002,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    0,
+    2040,
+    1200
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer00m.png",
+   "crop": true,
+   "depth": 0.002,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    529,
+    2040,
+    671
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer01.png",
+   "crop": true,
+   "depth": 0.141,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    533,
+    2018,
+    529
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer02.png",
+   "crop": true,
+   "depth": 0.217,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    718,
+    2040,
+    455
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer03.png",
+   "crop": true,
+   "depth": 0.3,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    206,
+    924,
+    1834,
+    276
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer04.png",
+   "crop": true,
+   "depth": 0.425,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    131,
+    1047,
+    1909,
+    153
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer05.png",
+   "crop": true,
+   "depth": 0.541,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    216,
+    1158,
+    146,
+    42
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/mountains/layer06.png",
+   "crop": true,
+   "depth": 0.826,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    905,
+    2040,
+    295
+   ]
+  }
+ ],
+ "strength": 60
 }

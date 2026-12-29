@@ -3,49 +3,139 @@
   {
    "file": "./assets/parallax_backgrounds/neon/layer00.png",
    "crop": true,
-   "depth": 0.02
+   "depth": 0.02,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    0,
+    1960,
+    1120
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer01.png",
    "crop": true,
    "depth": 0.12,
-   "speed": 9
+   "speed": 9,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    12,
+    1960,
+    1041
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer02.png",
    "crop": true,
    "depth": 0.2,
-   "speed": 14
+   "speed": 14,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    111,
+    1960,
+    896
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer03.png",
    "crop": true,
-   "depth": 0.3
+   "depth": 0.3,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    259,
+    1960,
+    803
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer04.png",
    "crop": true,
-   "depth": 0.38
+   "depth": 0.38,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    408,
+    1960,
+    643
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer05.png",
    "crop": true,
-   "depth": 0.5
+   "depth": 0.5,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    56,
+    1960,
+    1064
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer06.png",
    "crop": true,
-   "depth": 0.62
+   "depth": 0.62,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    132,
+    1960,
+    988
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer07.png",
    "crop": true,
-   "depth": 0.78
+   "depth": 0.78,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    589,
+    1960,
+    531
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/neon/layer08.png",
    "crop": true,
-   "depth": 0.95
+   "depth": 0.95,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    760,
+    1960,
+    360
+   ]
   }
  ],
  "strength": 20

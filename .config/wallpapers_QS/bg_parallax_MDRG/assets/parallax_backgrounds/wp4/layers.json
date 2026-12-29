@@ -1,65 +1,185 @@
 {
-  "layers": [
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer00.png",
-      "crop": true,
-      "depth": 0.009
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer01.png",
-      "crop": true,
-      "depth": 0.135
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer02.png",
-      "crop": true,
-      "depth": 0.222
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer03.png",
-      "crop": true,
-      "depth": 0.309
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer04.png",
-      "crop": true,
-      "depth": 0.377
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer05.png",
-      "crop": true,
-      "depth": 0.444
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer06.png",
-      "crop": true,
-      "depth": 0.517
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer07.png",
-      "crop": true,
-      "depth": 0.612
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer08.png",
-      "crop": true,
-      "depth": 0.681
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer09.png",
-      "crop": true,
-      "depth": 0.788
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer10.png",
-      "crop": true,
-      "depth": 0.875
-    },
-    {
-      "file": "./assets/parallax_backgrounds/wp4/layer11.png",
-      "crop": true,
-      "depth": 0.966
-    }
-  ],
-  "strength": 60
+ "layers": [
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer00.png",
+   "crop": true,
+   "depth": 0.009,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    0,
+    2040,
+    1200
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer01.png",
+   "crop": true,
+   "depth": 0.135,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    511,
+    406,
+    1529,
+    642
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer02.png",
+   "crop": true,
+   "depth": 0.222,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    891,
+    869,
+    950,
+    269
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer03.png",
+   "crop": true,
+   "depth": 0.309,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    640,
+    868,
+    1332,
+    274
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer04.png",
+   "crop": true,
+   "depth": 0.377,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    619,
+    879,
+    854,
+    321
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer05.png",
+   "crop": true,
+   "depth": 0.444,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    446,
+    688,
+    1047,
+    484
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer06.png",
+   "crop": true,
+   "depth": 0.517,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    303,
+    532,
+    1737,
+    643
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer07.png",
+   "crop": true,
+   "depth": 0.612,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    184,
+    598,
+    1410,
+    602
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer08.png",
+   "crop": true,
+   "depth": 0.681,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    348,
+    2040,
+    852
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer09.png",
+   "crop": true,
+   "depth": 0.788,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    543,
+    2040,
+    657
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer10.png",
+   "crop": true,
+   "depth": 0.875,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    670,
+    2040,
+    530
+   ]
+  },
+  {
+   "file": "./assets/parallax_backgrounds/wp4/layer11.png",
+   "crop": true,
+   "depth": 0.966,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    783,
+    2040,
+    417
+   ]
+  }
+ ],
+ "strength": 60
 }

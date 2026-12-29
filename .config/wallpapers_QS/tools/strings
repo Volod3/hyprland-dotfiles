@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# strings — голос «струни-хребта» (nshell/Strings.qml, тема «Зоряні гори»): читає ноти зі stdin і грає їх без затримки.
+#   рядок:  <нота 0…17> <сила 0…1> <панорама -1…1> <тембр 0 синт / 1 арфа / 2 дзвін>
+# Ноти рахуються один раз і лежать у ~/.cache/nshell-strings.npy; процес живе, лише поки на хребті грають.
+P="$HOME/.local/share/parallax-venv/bin/python"; [ -x "$P" ] || P=python3        # потрібен лише numpy
+exec "$P" -B "$(dirname "$(readlink -f "$0")")/themes/strings.py" "$@"

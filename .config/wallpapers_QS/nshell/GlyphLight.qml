@@ -14,8 +14,10 @@ Scope {
     readonly property bool on: S.user["nothing.lights"] !== false
     readonly property var mon: Hyprland.focusedMonitor
     readonly property bool full: !!mon && !!mon.activeWorkspace && mon.activeWorkspace.hasFullscreen
+    // оригінальні звуки (tools/themes/sfx_nothing.py) мають власну партитуру світла
+    FileView { id: go_; path: S.qs + "/sounds/original/nothing/glyph.json"; blockLoading: true; printErrors: false }
     FileView { id: gf; path: S.qs + "/sounds/nothing/glyph.json"; blockLoading: true; printErrors: false }
-    readonly property var book: { try { return JSON.parse(gf.text()) } catch (e) { return ({}) } }
+    readonly property var book: { for (const f of [go_, gf]) try { return JSON.parse(f.text()) } catch (e) {} return ({}) }
 
     property var z: [0, 0, 0, 0, 0]
     property real level: -1

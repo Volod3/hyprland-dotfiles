@@ -38,19 +38,19 @@ Gizmo {
     function drink(i) {
         if (phase === "over") { again(); return }
         if (phase !== "you" || gone[i]) return
-        gone = put(gone, i, "you"); you += abv[i]; phase = "wait"; Sh.tool(["sfx", "toy"])
+        gone = put(gone, i, "you"); you += abv[i]; phase = "wait"; Sh.tool(["sfx", "drink:toy"])
         if (you >= limit) finish(false); else femT.start()
     }
     // Femme теж не знає міцності — але іноді «відчуває» найслабшу
     Timer { id: femT; interval: 1100; onTriggered: {
         const l = [0, 1, 2].filter(i => !rx.gone[i]); l.sort((a, b) => rx.abv[a] - rx.abv[b]); const i = Math.random() < 0.42 ? l[0] : l[Math.floor(Math.random() * l.length)]
-        rx.gone = rx.put(rx.gone, i, "fem"); rx.fem += rx.abv[i]; Sh.tool(["sfx", "toy"])
+        rx.gone = rx.put(rx.gone, i, "fem"); rx.fem += rx.abv[i]; Sh.tool(["sfx", Math.random() < 0.4 ? "femme:toy" : "drink:toy"])
         if (rx.fem >= rx.limit) rx.finish(true); else nextT.start() } }
-    Timer { id: nextT; interval: 1500; onTriggered: { rx.turn++; rx.coins++; rx.save(); rx.pour() } }
+    Timer { id: nextT; interval: 1500; onTriggered: { rx.turn++; rx.coins++; rx.save(); rx.pour(); Sh.tool(["sfx", "pour:toy"]) } }
     function finish(win) {
         phase = "over"
-        if (win) { coins += 16; wins++; Sh.tool(["sfx", "toy2"]); say("No one's ever done this to me before... Ahh, you're incredible, darling.") }
-        else { Sh.tool(["sfx", "error"]); say("Surrender your life to me, darling. Let's spend eternity together.") }
+        if (win) { coins += 16; wins++; Sh.tool(["sfx", "win:toy2"]); say("No one's ever done this to me before... Ahh, you're incredible, darling.") }
+        else { Sh.tool(["sfx", "lose:error"]); say("Surrender your life to me, darling. Let's spend eternity together.") }
         save()
     }
     // ── решта бару ──
@@ -62,22 +62,22 @@ Gizmo {
     extra: Qt.vector4d(side, next, hitN, 0)
     actMs: toy === "coin" ? 1500 : toy === "music" ? 900 : 1300
     onActed: id => {
-        if (id === "glass") { shake(0.6); flash(); Sh.tool(["sfx", "toy"]) }
-        else if (id === "coin") { if (coinT.running) return; side = next; next = Math.random() < 0.5 ? 0 : 1; bet = Math.min(5, coins); res = ""; flash(); coinT.start(); Sh.tool(["sfx", "toy"]) }
+        if (id === "glass") { shake(0.6); flash(); Sh.tool(["sfx", "slosh:toy"]) }
+        else if (id === "coin") { if (coinT.running) return; side = next; next = Math.random() < 0.5 ? 0 : 1; bet = Math.min(5, coins); res = ""; flash(); coinT.start(); Sh.tool(["sfx", "flip:toy"]) }
         else if (id === "music") strike()
-        else if (id === "card") { back = !back; if (back) fate = fates[Math.floor(Math.random() * fates.length)]; Sh.tool(["sfx", "toy2"]) }
+        else if (id === "card") { back = !back; if (back) fate = fates[Math.floor(Math.random() * fates.length)]; Sh.tool(["sfx", back ? "card:toy2" : "tab:toy2"]) }
     }
     function strike() { const n = Math.floor((rawX - 10) / 44); if (n < 0 || n > 7) return; hitN = n; flash(); Sh.tool(["sfx", "volume", 25 + n * 10]) }
-    Timer { id: coinT; interval: 1330; onTriggered: { const won = rx.next === 0; if (rx.bet) { rx.coins += won ? rx.bet : -rx.bet; rx.save() } rx.res = won ? "+" + (rx.bet || 1) : "−" + rx.bet; if (won && !rx.bet) { rx.coins++; rx.save() } Sh.tool(["sfx", won ? "toy2" : "usb-out"]) } }
+    Timer { id: coinT; interval: 1330; onTriggered: { const won = rx.next === 0; if (rx.bet) { rx.coins += won ? rx.bet : -rx.bet; rx.save() } rx.res = won ? "+" + (rx.bet || 1) : "−" + rx.bet; if (won && !rx.bet) { rx.coins++; rx.save() } Sh.tool(["sfx", won ? "coin-win:toy2" : "coin-lose:toy"]) } }
     property bool back: false
     property string fate: ""
     readonly property var fates: ["Сьогодні тобі пощастить. Або ні. Наливай.", "Не вір третій чарці. Вона бреше.", "Хтось думає про тебе. Можливо, це я.", "Закрий ще одну вкладку, darling. Стане легше.", "Ризикни. Монета вже на твоєму боці.", "Те, що ти відкладаєш, займе десять хвилин.",
                                 "Вода теж напій. Випий склянку.", "Ця ніч довша, ніж здається.", "Збережи файл. Просто повір мені.", "Скажи «так» — і подивимось, що буде."]
     onToyChanged: { res = ""; if (toy !== "card") back = false }
     onEvent: ev => { if (ev !== "toy" && ev !== "toy2" && ev !== "volume" && (toy === "glass" || toy === "timer")) shake(0.5) }
-    function again() { round++; turn = 1; you = 0; fem = 0; say(""); pour() }
-    function check() { const l = [0, 1, 2].filter(i => !gone[i] && !seen[i]); if (phase !== "you" || coins < 5 || l.length < 2) return; coins -= 5; seen = put(seen, l[Math.floor(Math.random() * l.length)], true); Sh.tool(["sfx", "toy2"]); save() }
-    function change() { if (phase !== "you" || coins < 3) return; coins -= 3; pour(); Sh.tool(["sfx", "toy2"]); save() }
+    function again() { round++; turn = 1; you = 0; fem = 0; say(""); pour(); Sh.tool(["sfx", "cheers:toy2"]) }
+    function check() { const l = [0, 1, 2].filter(i => !gone[i] && !seen[i]); if (phase !== "you" || coins < 5 || l.length < 2) return; coins -= 5; seen = put(seen, l[Math.floor(Math.random() * l.length)], true); Sh.tool(["sfx", "femme:toy2"]); save() }
+    function change() { if (phase !== "you" || coins < 3) return; coins -= 3; pour(); Sh.tool(["sfx", "pour:toy2"]); save() }
     function say(x) { line = x; if (x) lineT.restart() }
     Timer { id: lineT; interval: 9000; onTriggered: rx.line = "" }
     Connections { target: Sh; function onFx(ev) {
@@ -257,7 +257,7 @@ Gizmo {
         // вкладки
         Row {
             x: 3; y: 361; spacing: 3
-            Repeater { model: rx.toys; Brush { required property var modelData; readonly property bool cur: rx.toy === modelData.id; width: 58.5; height: 25; text: modelData.n; ink: cur ? S.accent : "#e0251019"; fg: cur ? "#1a0610" : "#f3d3df"; onHit: if (!cur) { rx.show(modelData.id); Sh.tool(["sfx", "toy"]) } } }
+            Repeater { model: rx.toys; Brush { required property var modelData; readonly property bool cur: rx.toy === modelData.id; width: 58.5; height: 25; text: modelData.n; ink: cur ? S.accent : "#e0251019"; fg: cur ? "#1a0610" : "#f3d3df"; onHit: if (!cur) { rx.show(modelData.id); Sh.tool(["sfx", "tab:toy"]) } } }
         }
         Lab { anchors.horizontalCenter: parent.horizontalCenter; y: 389; font.pixelSize: 11; font.weight: Font.Medium; text: rx.end > 0 && rx.toy === "timer" ? "клік — скасувати" : rx.toys[rx.idx].h; opacity: rx.hover ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } }
 }

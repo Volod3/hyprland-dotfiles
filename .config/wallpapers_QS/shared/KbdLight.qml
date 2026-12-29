@@ -11,6 +11,7 @@ import QtQuick
 // ═══════════════════════════════════════════════════════════════════
 Item {
     id: kb
+    property bool live: true          // панель закрита — перелив стоїть
 
     // кольори ззовні (у панелі — root.theme, у налаштуваннях — Theme)
     property color cAccent: "#8cc8ff"
@@ -74,7 +75,7 @@ Item {
 
     // фаза анімації мініатюри (0..1, по колу)
     property real phase: 0
-    NumberAnimation on phase { from: 0; to: 1; duration: kb.mode === 3 ? 900 : 2600; loops: Animation.Infinite; running: kb.visible && kb.present && kb.Window.window !== null && kb.Window.window.visible }      // у закритому вікні — стоїть
+    NumberAnimation on phase { from: 0; to: 1; duration: kb.mode === 3 ? 900 : 2600; loops: Animation.Infinite; running: kb.live && kb.visible && kb.present && kb.Window.window !== null && kb.Window.window.visible }      // у закритому вікні — стоїть
 
     Column {
         id: col

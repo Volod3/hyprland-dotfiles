@@ -10,7 +10,7 @@
 QS="$HOME/.config/wallpapers_QS"
 SND="$QS/sounds"
 CFG="$SND/config.json"
-ev="${1:-notify}"
+ev="${1:-notify}"; alt="${ev#*:}"; ev="${ev%%:*}"          # «drink:toy» — власний звук дії, а якщо його нема, то спільний
 
 if [ "$ev" = test ]; then
     "$0" volume-demo; sleep 1.2
@@ -38,7 +38,7 @@ if [ "$2" != --force ] && [ "$3" != --force ]; then
 fi
 vol=$(get volume); vol=${vol:-0.7}
 
-theme=$(grep -o '"id": *"[^"]*"' "$QS/themes/current.json" 2>/dev/null | head -n1 | sed 's/.*"\([^"]*\)"$/\1/')
+theme=$(grep -o '"id": *"[^"]*"' "${NSHELL_THEME:-$QS/themes/current.json}" 2>/dev/null | head -n1 | sed 's/.*"\([^"]*\)"$/\1/')
 f="$SND/${theme:-sky}/$ev.ogg"
 # оригінальні звуки (тема гри: tools/themes/sfx_reflux.py ріже їх із трейлерів на цьому ПК) — важливіші за синтезовані
 o="$SND/original/${theme:-sky}/$ev.ogg"; [ -f "$o" ] && f="$o"
@@ -66,11 +66,28 @@ case "$ev" in
 esac
 # своє: поклади файл у sounds/custom/<тема>/<подія>.ogg (або .mp3 / .wav) — він грає замість нашого
 for x in ogg mp3 wav; do [ -f "$SND/custom/${theme:-sky}/$ev.$x" ] && f="$SND/custom/${theme:-sky}/$ev.$x" && break; done
+# варіанти: подія.ogg, подія-2.ogg, подія-3.ogg… — щоразу інший, без повторів підряд
+v=("$f" "${f%.*}"-[0-9].*)
+if [ -f "${v[1]}" ]; then
+    last="${XDG_RUNTIME_DIR:-/tmp}/sfx-last-$ev"; i=$((RANDOM % ${#v[@]}))
+    [ "$(cat "$last" 2>/dev/null)" = "$i" ] && i=$(((i + 1 + RANDOM % (${#v[@]} - 1)) % ${#v[@]}))
+    echo "$i" >"$last"; f="${v[i]}"
+fi
+if [ ! -f "$f" ] && [ "$alt" != "$ev" ]; then
+    for f in "$SND/original/$theme/$alt.ogg" "$SND/${theme:-sky}/$alt.ogg"; do [ -f "$f" ] && break; done
+fi
 [ -f "$f" ] || f="$SND/sky/$ev.ogg"
 [ -f "$f" ] || exit 0
 # Nothing: разом зі звуком блимає світло Glyph (nshell/GlyphLight.qml)
 # в інших темах на подію відгукується предмет на столі: вивіска іскрить, падає зоря, літачок летить (Win+I → Теми → «Приколи теми»)
-case "$theme:$ev" in nothing:*|*:volume|*:tap|*:toy|*:toy2|*:screenshot|*:avalanche|*:hop|*:star|*:tumble) ;; *) { qs -p "$QS/nshell/shell.qml" ipc call fx play "$ev" >/dev/null 2>&1 & } ;; esac
-[ "$theme" = nothing ] && [ "$ev" != volume ] && [ "$ev" != tap ] && { qs -p "$QS/nshell/shell.qml" ipc call glyph play "$ev" >/dev/null 2>&1 & }
+case "$theme:$ev" in
+    nothing:*) ;;
+    *:notify|*:error|*:critical|*:plug|*:unplug|*:usb-in|*:usb-out|*:theme|*:game-on|*:game-off|*:lock|*:unlock|*:welcome) { qs -p "$QS/nshell/shell.qml" ipc call fx play "$ev" >/dev/null 2>&1 & } ;;
+esac
+case "$theme:$ev" in
+    nothing:volume|nothing:tap|nothing:eat) ;;
+    nothing:*) g="${f##*/}"; case "$f" in "$SND"/*) ;; *) g="$ev" ;; esac      # звук KDE — світло своєї події
+        { qs -p "$QS/nshell/shell.qml" ipc call glyph play "${g%.*}" >/dev/null 2>&1 & } ;;
+esac
 
 setsid -f pw-play --volume "$vol" "$f" >/dev/null 2>&1

@@ -611,7 +611,9 @@ hl.window_rule({
 -- вікна nshell непрозорі: розмиття під ними не потрібне (і не навантажує відеокарту); анімацію вони малюють самі
 hl.layer_rule({ name = "nshell-noanim", match = { namespace = "^nshell.*$" }, no_anim = true })
 hl.layer_rule({ name = "shell-noanim", match = { namespace = "^(snow|shell-guard|glass.*)$" }, no_anim = true })      -- сніг на вікнах і шар «клік поза вікном»
-hl.layer_rule({ name = "nshell-blur", match = { namespace = "^nshell.*$" }, blur = true, ignore_alpha = 0.35 })
+-- розмиття Hyprland — лише меню тем і сповіщенням. Панель (nshell-bar) розмиває шпалери сама, один раз (strip.frag), прилади на столі (nshell-toy) його не потребують:
+-- сніг оновлюється щокадру, і розмиття під ними перераховувалось 144 рази на секунду — це з'їдало половину відеочіпа
+hl.layer_rule({ name = "nshell-blur", match = { namespace = "^nshell$" }, blur = true, ignore_alpha = 0.35 })
 
 -------------------------------------------------
 ---- НАЛАШТУВАННЯ З ЗАСТОСУНКУ (Win+I) ----

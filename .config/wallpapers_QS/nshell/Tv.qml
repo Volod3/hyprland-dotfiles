@@ -20,7 +20,7 @@ Gizmo {
         let to = play ? Math.max(-1.05, Math.min(1.05, (mouseX - 134) / 78)) : car
         if (!play) { const d = [p, q].filter(o => o[1] > 0.25 && o[1] < 0.99).sort((x, y) => y[1] - x[1])[0]; if (d && Math.abs(d[0] - car) < 0.75) to = d[0] === 0 ? (car >= 0 ? 1 : -1) : 0 }
         car += (to - car) * Math.min(1, dt * (play ? 9 : 3.2))
-        for (const o of [p, q]) if (o[1] > 0.86 && o[1] < 0.97 && Math.abs(o[0] - car) < 0.56) { if (play) { best = Math.max(best, Math.floor(km * 10)); flash(); Sh.tool(["sfx", "usb-out"]) } km = 0; speed = 0.2; a = [lane(), -0.2]; b = [lane(), -0.7]; break }
+        for (const o of [p, q]) if (o[1] > 0.86 && o[1] < 0.97 && Math.abs(o[0] - car) < 0.56) { if (play) { best = Math.max(best, Math.floor(km * 10)); flash(); Sh.tool(["sfx", "toy2"]) } km = 0; speed = 0.2; a = [lane(), -0.2]; b = [lane(), -0.7]; break }
     }
     tex: ses
     items: [

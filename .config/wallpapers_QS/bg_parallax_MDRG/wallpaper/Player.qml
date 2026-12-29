@@ -283,11 +283,7 @@ Item {
     visible: !(root.hideWhenIdle && !root.hasPlayers())
 
     x: root.playerX
-    // «Зоряні гори» зі сноубордистом: він їде низом екрана, тож картка піднімається над схилом (Win+I → Теми → «Приколи теми»)
-    FileView { id: themeF; path: Quickshell.env("NSHELL_THEME") || Quickshell.env("HOME") + "/.config/wallpapers_QS/themes/current.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
-    FileView { id: userF; path: Quickshell.env("NSHELL_USER") || Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
-    readonly property bool overSlope: { try { const u = JSON.parse(userF.text() || "{}"); return JSON.parse(themeF.text()).id === "mountains" && u["fx.toy"] !== false && u["mountains.toy"] !== "alive" } catch (e) { return false } }
-    y: root.playerY - (root.overSlope ? 250 : 0)
+    y: root.playerY
     width: root.playerW
     height: root.playerH
 

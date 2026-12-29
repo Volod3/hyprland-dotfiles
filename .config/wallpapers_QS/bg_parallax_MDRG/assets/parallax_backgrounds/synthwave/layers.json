@@ -3,27 +3,77 @@
   {
    "file": "./assets/parallax_backgrounds/synthwave/layer00.png",
    "crop": true,
-   "depth": 0.02
+   "depth": 0.02,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    0,
+    2040,
+    1200
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/synthwave/layer01.png",
    "crop": true,
-   "depth": 0.08
+   "depth": 0.08,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    469,
+    30,
+    1103,
+    730
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/synthwave/layer02.png",
    "crop": true,
-   "depth": 0.28
+   "depth": 0.28,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    602,
+    2040,
+    598
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/synthwave/layer03.png",
    "crop": true,
-   "depth": 0.5
+   "depth": 0.5,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    670,
+    2040,
+    530
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/synthwave/layer04.png",
    "crop": true,
-   "depth": 0.85
+   "depth": 0.85,
+   "size": [
+    2040,
+    1200
+   ],
+   "box": [
+    0,
+    736,
+    2040,
+    464
+   ]
   }
  ],
  "strength": 30

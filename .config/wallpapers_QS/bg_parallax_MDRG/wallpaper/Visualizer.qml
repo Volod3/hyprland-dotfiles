@@ -164,14 +164,17 @@ Item {
     property bool glowLive: false
     onLoudChanged: if (loud) { glowOff.stop(); glowLive = true } else glowOff.restart()
     Timer { id: glowOff; interval: 700; onTriggered: root.glowLive = false }
+    // сяйво рахується на зображенні втричі меншому за екран: оку воно однакове (це ж розмиття), а відеочіпу — вдев'ятеро менше роботи
+    ShaderEffectSource { id: small; sourceItem: root.glowOn && root.glowLive ? barsContent : null; width: Math.ceil(root.width / 3); height: Math.ceil(root.height / 3); textureSize: Qt.size(width, height); visible: false; smooth: true }
     MultiEffect {
         visible: root.glowOn && root.glowLive
-        source: barsContent
-        anchors.fill: barsContent
+        source: small
+        width: small.width; height: small.height
+        scale: 3; transformOrigin: Item.TopLeft
         z: -1
         blurEnabled: true
         blur: root.glowBlur
-        blurMax: root.glowRadius
+        blurMax: Math.max(2, Math.round(root.glowRadius / 3))
         brightness: 0.25
         saturation: 0.5
         opacity: root.glowOpacity

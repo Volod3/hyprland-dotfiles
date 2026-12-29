@@ -3,17 +3,47 @@
   {
    "file": "./assets/parallax_backgrounds/nothing/layer00.png",
    "crop": true,
-   "depth": 0.1
+   "depth": 0.1,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    0,
+    0,
+    1960,
+    1120
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/nothing/layer01.png",
    "crop": true,
-   "depth": 0.45
+   "depth": 0.45,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    363,
+    516,
+    1230,
+    604
+   ]
   },
   {
    "file": "./assets/parallax_backgrounds/nothing/layer02.png",
    "crop": true,
-   "depth": 1.0
+   "depth": 1.0,
+   "size": [
+    1960,
+    1120
+   ],
+   "box": [
+    1544,
+    326,
+    21,
+    21
+   ]
   }
  ]
 }

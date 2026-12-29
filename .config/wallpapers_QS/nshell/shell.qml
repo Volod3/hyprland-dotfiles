@@ -18,12 +18,12 @@ ShellRoot {
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
     LazyLoader { active: S.themeId === "nothing" && Quickshell.env("NSHELL_NOBAR") !== "1"; Nothing {} }
-    // предмет теми на столі: чарки й бар (Reflux), касета (Синтвейв), сноубордист і жива гора (Гори), літачок (Небо); у «Неон Сіті» стіл чистий. Win+I → Теми → «Приколи теми»
+    // предмет теми на столі: чарки й бар (Reflux), касета (Синтвейв), хребет-струна (Гори), літачок (Небо); у «Неон Сіті» стіл чистий. Win+I → Теми → «Приколи теми»
     readonly property bool toy: S.user["fx.toy"] !== false && Quickshell.env("NSHELL_NOBAR") !== "1"
     LazyLoader { active: root.toy && S.themeId === "reflux"; Reflux {} }
     LazyLoader { active: root.toy && S.themeId === "synthwave"; Scope { Cassette {} Tv {} } }
-    LazyLoader { active: root.toy && S.themeId === "mountains"; Mountains {} }
-    LazyLoader { active: root.toy && S.themeId === "sky"; Scope { PaperPlane {} Porthole {} } }
+    LazyLoader { active: root.toy && S.themeId === "mountains"; Strings {} }
+    LazyLoader { active: root.toy && S.themeId === "sky"; PaperPlane {} }
     IpcHandler { target: "fx"; function play(ev: string): void { Sh.fx(ev) } }          // tools/sfx повідомляє про подію разом зі звуком
     Guard {}
     Menu {}
@@ -31,7 +31,7 @@ ShellRoot {
     SidePanel {
         id: side
         settle: Sh.settle
-        guarded: Sh.guarded
+        guarded: Sh.guarded; keep: Sh.keep
         onOpenChanged: if (open) Sh.open("dash"); else if (Sh.active === "dash") Sh.close()
     }
     Connections { target: Sh; function onActiveChanged() { side.open = Sh.active === "dash" } }

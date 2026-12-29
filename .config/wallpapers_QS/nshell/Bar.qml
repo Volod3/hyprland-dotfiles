@@ -28,6 +28,8 @@ Variants {
         // midHit, а не mid: бульбашка з'являється зсувом (fall), і область рахувалась, поки вона ще над краєм екрана, — кліки по столах не доходили
         mask: Region { Region { item: left } Region { item: midHit } Region { item: right } }
         Item { id: midHit; x: mid.x; width: mid.width; height: S.barH }
+        // розмиті шпалери під склом: маленька картинка на всі бульбашки (розмиття Hyprland під панеллю вимкнено — воно коштувало пів відеочіпа)
+        Image { id: strip; source: S.glass && S.theme.preview ? "file://" + S.theme.preview : ""; sourceSize: Qt.size(120, 68); visible: false; asynchronous: true; retainWhileLoading: true; smooth: true }
         function u(n) { return Math.round(n * S.k) }          // усі розміри — цілі пікселі
 
         component Bubble: Item {
@@ -47,6 +49,11 @@ Variants {
             }
             Component.onCompleted: fallA.start()
             onVisibleChanged: if (visible) fallA.restart()
+            ShaderEffect {
+                anchors.fill: parent; visible: S.glass && S.glassBar.a < 0.95 && strip.status === Image.Ready
+                property vector2d sz: Qt.vector2d(width, height); property vector2d scr: Qt.vector2d(bar.width, bar.screen.height); property vector2d tex: Qt.vector2d(strip.implicitWidth, strip.implicitHeight); property real x0: bb.x + (bb.parent ? bb.parent.x : 0); property var src: strip
+                fragmentShader: Qt.resolvedUrl("strip.frag.qsb")
+            }
             Glass {
                 hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6
                 mouse: Qt.vector2d(bb.mx - bb.x - (bb.parent ? bb.parent.x : 0), bb.my)

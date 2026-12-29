@@ -718,6 +718,9 @@ Scope {
     readonly property real snowMin: Math.max(0.5, Number(user["snow.minutes"]) || 6)
     readonly property bool snowScoop: user["snow.scoop"] !== false
     property var settle: null                  // оболонка: зачекати, поки зникне попереднє вікно
+    // закрита панель лишається на екрані смужкою в 1 піксель: відеоконтекст, літери й іконки вже готові, тож відкривається одразу.
+    // Під повноекранною грою оболонка вимикає keep — вікна зникають зовсім і не заважають прямому виводу
+    property bool keep: true
     property bool guarded: true                // оболонка: шар «клік поза вікном» уже під нами (nshell/Guard.qml)
 
     onOpenChanged: {
@@ -869,9 +872,10 @@ Scope {
         screen: root.pickScreen()
         // Раніше показ залежав лише від win.visible — і вікно пошуку інколи лишалось на екрані після закриття
         // панелі: невидиме (opacity 0), але на шарі Overlay (вище навіть за F11) і ловило всі кліки в зоні 420×640.
-        visible: root.launcherEnabled && win.visible && (root.open || searchBox.opacity > 0.01)
+        readonly property bool shown: root.launcherEnabled && win.shown && (root.open || searchBox.opacity > 0.01)
+        visible: shown || (root.launcherEnabled && root.keep && win.visible)
         // кліки приймає лише відкрита панель; закрита / та, що зникає, — пропускає їх крізь себе
-        mask: Region { y: root.head - 12; width: root.open ? appsWin.width : 0; height: root.open ? appsWin.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
+        mask: Region { y: root.head - 12; width: root.open ? root.launcherW : 0; height: root.open ? appsWin.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         color: "transparent"
         anchors { top: true; left: !root.isRight; right: root.isRight }
         margins {
@@ -879,17 +883,17 @@ Scope {
             left: root.isRight ? 0 : root.panelW + 22
             right: root.isRight ? root.panelW + 22 : 0
         }
-        implicitWidth: root.launcherW
+        implicitWidth: shown ? root.launcherW : 1
         implicitHeight: root.head + Math.min(640, (win.screen ? win.screen.height : 1080) - root.gopt("panel", "marginTop", 56, "top") - 40)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "glass-side"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Backdrop { id: abd; settle: root.settle; screen: appsWin.screen; active: appsWin.visible }
+        Backdrop { id: abd; settle: root.settle; screen: appsWin.screen; active: appsWin.shown }
         Item {
         id: searchBox
-        anchors.fill: parent
+        width: root.launcherW; height: parent.height
         // виростає з боку панелі трохи пізніше за неї; зсуву немає — нічого не обрізається об край вікна
         opacity: appSearch.on ? 1 : root.open && abd.warm ? 0.01 : 0
         scale: appSearch.on ? 1 : root.open ? 0.86 : 0.95
@@ -927,7 +931,9 @@ Scope {
         id: win
 
         screen: root.pickScreen()
-        visible: root.guarded && (root.open || (root.isRight ? content.x < content.closedX - 1 : content.x > content.closedX + 1))
+        readonly property bool shown: root.guarded && (root.open || (root.isRight ? content.x < content.closedX - 1 : content.x > content.closedX + 1))
+        visible: shown || (root.guarded && root.keep)
+        readonly property int fullW: root.panelW + 10
         color: "transparent"
 
         anchors {
@@ -942,7 +948,7 @@ Scope {
             left: 0
             right: 0
         }
-        implicitWidth: root.panelW + 10
+        implicitWidth: shown ? fullW : 1
         exclusionMode: ExclusionMode.Ignore
 
         WlrLayershell.layer: WlrLayer.Overlay
@@ -952,12 +958,12 @@ Scope {
 
         Item {
             id: content
-            width: win.width
+            width: win.fullW
             height: win.height
             readonly property real closedX: root.isRight ? (width + 30) : -(width + 30)
             readonly property bool on: root.open && bd.ready
             onOnChanged: if (on) cs.run(column, 38, 22)
-            Backdrop { id: bd; settle: root.settle; screen: win.screen; active: win.visible }
+            Backdrop { id: bd; settle: root.settle; screen: win.screen; active: win.shown }
             Cascade { id: cs }
             x: on ? 0 : closedX
             opacity: on ? 1 : root.open && bd.warm ? 0.01 : 0      // 0.01 — розігрів (Backdrop.warm)
@@ -981,7 +987,7 @@ Scope {
                 color: "transparent"
                 clip: true
                 Liquid { backdrop: bd; tint: root.theme.bg; r: 28; band: 26; bend: 50; glow: root.tint(root.theme.accent, 0.3); shine: content.on
-                         at: Qt.point((root.isRight ? bd.size.width - win.width : 0) + content.x + body.x, win.margins.top + root.head) }
+                         at: Qt.point((root.isRight ? bd.size.width - win.fullW : 0) + content.x + body.x, win.margins.top + root.head) }
 
                 Flickable {
                     id: flick
@@ -1164,7 +1170,7 @@ Scope {
                                                     height: parent.height; radius: 3
                                                     width: known ? parent.width * Math.max(0.04, (parent.parent.ej.pct || 0) / 100) : parent.width * 0.3
                                                     color: root.theme.accent
-                                                    SequentialAnimation on x { running: !parent.known; loops: Animation.Infinite
+                                                    SequentialAnimation on x { running: !parent.known && root.open; loops: Animation.Infinite
                                                         NumberAnimation { from: -80; to: 420; duration: 1300; easing.type: Easing.InOutSine } }
                                                 }
                                             }
@@ -1190,7 +1196,7 @@ Scope {
                                 color: root.theme.card
                                 Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
                                 clip: true
-                                KbdLight {
+                                KbdLight { live: root.open
                                     id: kbl
                                     x: 14; y: 14; width: parent.width - 28
                                     cAccent: root.theme.accent; cText: root.theme.text; cSub: root.theme.subtext

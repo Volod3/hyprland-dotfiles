@@ -178,9 +178,7 @@ Scope {
             { type: "themes", key: "theme", label: "Шпалери й кольори всього інтерфейсу", hint: "клік — перемкнути з анімацією; швидке меню — клавіша Pause / Break" }
         ]},
         { title: "Приколи теми", icon: "\uf005", items: [
-            { type: "toggle", key: "fx.toy", label: "Предмет теми на столі", hint: "у кожної теми свій: клік — далі, утримати — дія; у «Неон Сіті» нема" },
-            { type: "choice", key: "mountains.toy", label: "Зоряні гори", hint: "що оживає на столі в цій темі", options: [
-                { v: "both", t: "Разом" }, { v: "rider", t: "Сноубордист" }, { v: "alive", t: "Жива гора" } ] },
+            { type: "toggle", key: "fx.toy", label: "Предмет теми на столі", hint: "у кожної теми свій: хребет-струна, чарки, літачок, касета, Glyph Matrix; у «Неон Сіті» нема" },
             { type: "toggle", key: "fx.side", label: "Сценка в боковій панелі", hint: "світлодіодне табло з понгом, дощ і неон, гори, дорога, келих чи небо; оживає від кліку" },
             { type: "toggle", key: "fx.skin", label: "Панелі з матеріалу теми", hint: "діоди, неонова трубка, зоряне скло, екран касетника, рожевий напій; вимкнено — скрізь рідке скло" }
         ]},
@@ -893,11 +891,11 @@ Scope {
     }
 
     // стан читаємо після появи вікна, щоб анімація відкриття йшла без ривків
-    Timer { id: refT; interval: 450; onTriggered: bridge.refreshAll() }
+    property bool wrote: false
+    Timer { id: refT; interval: 450; onTriggered: { bridge.refreshAll(); if (!root.wrote) { root.wrote = true; idxOut.setText(JSON.stringify(root.index)) } } }      // index.json — для пошуку налаштувань у пошуку програм
     onShownChanged: if (shown) refT.restart()
     Component.onCompleted: {
         if (shown) refT.restart();
-        idxOut.setText(JSON.stringify(root.index));
         console.log("[hypr-settings] shellDir=" + (Quickshell.env("HOME") + "/.config/quickshell-settings"));
     }
 }
