@@ -317,11 +317,35 @@ def cmd_format(disk, fs, label=""):
                                                                 (" · " + label) if label else ""))
 
 
+def gadgets():
+    """Усе, що встромили в USB, крім дисків і вбудованого: {порт: (назва, вид)}."""
+    out = {}
+    base = "/sys/bus/usb/devices"
+    def rd(p):
+        try:
+            return open(p).read().strip()
+        except OSError:
+            return ""
+    for n in os.listdir(base) if os.path.isdir(base) else []:
+        d = os.path.join(base, n)
+        if ":" in n or n.startswith("usb") or rd(d + "/bDeviceClass") in ("", "09") or rd(d + "/removable") == "fixed":
+            continue
+        cls = {rd(os.path.join(d, i, "bInterfaceClass")) for i in os.listdir(d) if i.startswith(n + ":")}
+        if "08" in cls:                      # диски мають свою подію
+            continue
+        name = re.sub(r"[_\s]+", " ", rd(d + "/product") or rd(d + "/manufacturer") or "USB-пристрій").strip()
+        kind = "phone" if "06" in cls or re.search(r"phone|android|galaxy|pixel|redmi|motorola", name, re.I) else "audio" if "01" in cls else \
+               "input" if "03" in cls else "serial" if cls & {"02", "0a"} else "usb"
+        out[n] = (name, kind)
+    return out
+
+
 def cmd_watch():
     """Підключено / від'єднано знімний диск → подія для OSD (+ автомонтування)."""
     known = {d["path"]: d for d in collect()["drives"]}
-    p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "udevadm", "monitor", "--udev", "--subsystem-match=block"], stdout=subprocess.PIPE, text=True)
+    p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "udevadm", "monitor", "--udev", "--subsystem-match=block", "--subsystem-match=usb"], stdout=subprocess.PIPE, text=True)
     pending = 0.0
+    gad, gadAt = gadgets(), 0.0              # миші, телефони, плати… — звук і віконце
     import select
     parent = os.getppid()
     tries = {}                               # скільки разів чекали на розділи для кожного диска
@@ -329,14 +353,26 @@ def cmd_watch():
         if os.getppid() != parent:          # віконця (bg_osd) закрились/перезапустились — не лишатися «сиротою»
             p.terminate()
             return
-        r, _, _ = select.select([p.stdout], [], [], 0.5)
+        r, _, _ = select.select([p.stdout], [], [], 0.3 if pending or gadAt else 5)
         if r:
             line = p.stdout.readline()
             if not line:
                 break
+            if "(usb)" in line:
+                if " add " in line or " remove " in line:
+                    gadAt = time.time() + 1.3         # перепідключення тієї ж плати чи телефона (прошивка, зміна режиму) — мовчки
+                continue
             if " add " in line or " remove " in line or " change " in line:
                 pending = time.time() + 0.5           # коротко дочекатися розділів
             continue
+        if gadAt and time.time() >= gadAt:
+            gadAt = 0.0
+            g = gadgets()
+            for ev, a, b in (("gadget-added", g, gad), ("gadget-removed", gad, g)):
+                new = [a[k] for k in a if k not in b]
+                if new:                               # хаб чи докстанція — одна подія на все
+                    print(json.dumps({"ev": ev, "label": new[0][0], "kind": new[0][1], "more": len(new) - 1}, ensure_ascii=False), flush=True)
+            gad = g
         if pending and time.time() >= pending:
             pending = 0.0
             now = {d["path"]: d for d in collect()["drives"]}

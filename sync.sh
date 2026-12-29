@@ -22,6 +22,7 @@ mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "
 
 cd "$REPO/.config"
 rm -rf wallpapers_QS/sounds/custom      # власні звуки користувача — не для публікації
+rm -rf wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux      # арт гри належить її авторам: його завантажує tools/themes/gen_reflux.py
 # резервні копії, кеші, логи, особисте
 find . \( -name '*.before*' -o -name '*.bak' -o -name '*.bak.*' -o -name '*-bak' -o -name '*.zip' -o -name '*.tmp' \
           -o -name '*.pyc' -o -name '*.onnx' -o -name 'chat_history*' -o -name '*.log' -o -name 'fish_variables' \

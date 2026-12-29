@@ -104,15 +104,16 @@ Item {
     // Конфіг пишеться атомарно (тимчасовий файл + mv) у $XDG_RUNTIME_DIR: на кількох екранах
     // кілька cava більше не перезаписують один /tmp-файл одночасно.
     // шпалери не видно — cava не слухає звук і смуги не перемальовуються
-    readonly property bool paused: parallax.paused === true
+    readonly property bool paused: parallax.paused === true || !snd.on      // тиша — cava вимкнена зовсім, звукова карта засинає
+    Sounding { id: snd }
     onPausedChanged: {
-        if (paused) { restartTimer.stop(); cava.running = false; }
+        if (paused) { restartTimer.stop(); cava.running = false; levels = levels.map(() => 0); lastLine = ""; }
         else cava.running = true;
     }
 
     Process {
         id: cava
-        running: !root.parallax.paused
+        running: !root.paused
         command: ["sh", "-c",
             'dir="${XDG_RUNTIME_DIR:-/tmp}"; f="$dir/cava_qs.conf"; ' +
             't=$(mktemp "$f.XXXXXX") || exit 1; printf "%s" "$1" > "$t" && mv -f "$t" "$f" || exit 1; ' +
@@ -157,6 +158,8 @@ Item {
 
     // ===== СЯЙВО =====
     // у тиші смуги сховані за рельєфом — сяйво (розмиття на весь екран) не потрібне
+    property real wake: loud ? 1 : 0          // тиша — і тоненької лінії не лишається
+    Behavior on wake { NumberAnimation { duration: 500 } }
     readonly property bool loud: { for (let i = 0; i < levels.length; i++) if (levels[i] > 0) return true; return false }
     property bool glowLive: false
     onLoudChanged: if (loud) { glowOff.stop(); glowLive = true } else glowOff.restart()
@@ -217,7 +220,7 @@ Item {
                 anchors.verticalCenter: root.bidirectional ? parent.verticalCenter : undefined
                 y: root.ridgeMode ? root.ridgeY(index) - height : 0
                 radius: Math.min(bw / 2, root.radiusMax)
-                opacity: root.barsOpacity
+                opacity: root.barsOpacity * root.wake
 
                 gradient: root.fade && !root.bidirectional ? fadeGrad : normGrad
                 Gradient {

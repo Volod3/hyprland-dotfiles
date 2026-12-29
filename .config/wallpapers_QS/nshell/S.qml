@@ -19,6 +19,7 @@ Singleton {
     readonly property var user: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
     readonly property var p: theme.palette || ({})
     readonly property string themeId: theme.id || "nothing"
+    readonly property bool nothing: themeId === "nothing" && user["fx.skin"] !== false      // суворий вигляд Nothing: крапки, чорне, один червоний
 
     // ── кольори ──
     readonly property color bg: p.bg || "#000000"
@@ -47,8 +48,8 @@ Singleton {
     // ── шрифти ──
     // вибір — Win+I → «Шрифти й панель» (ui.* у user-settings.json)
     readonly property string sans: user["ui.font"] || "Geologica"
-    readonly property string dot: user["ui.font_head"] || sans      // заголовки вікон: типово як основний
-    readonly property string digits: user["ui.font_digits"] === undefined ? "Doto" : user["ui.font_digits"] || sans  // годинник
+    readonly property string dot: user["ui.font_head"] || (nothing ? "Handjet" : sans)      // заголовки вікон: типово як основний, у Nothing — крапкові
+    readonly property string digits: user["ui.font_digits"] === undefined ? (themeId === "reflux" ? "Risque" : "Doto") : user["ui.font_digits"] || sans  // годинник
     readonly property real textK: (Number(user["ui.text"]) || 100) / 100
     function px(n) { return Math.round(n * textK) }
     function hpx(n) { return Math.round(n * textK * (dot === "Handjet" ? 1 : dot === "Unbounded" ? 0.66 : 0.78)) }     // Handjet вузький і дрібний — йому більший кегль

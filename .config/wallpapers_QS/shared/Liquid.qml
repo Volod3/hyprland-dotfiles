@@ -19,6 +19,9 @@ ShaderEffect {
     property real bend: 44
     property real lit: hh.hovered ? 1 : 0
     property real sheen: 0
+    property real style: Skin.style      // матеріал теми
+    property color c1: Skin.c1
+    property color c2: Skin.c2
     property real gain: 1.05
     property real ready: backdrop && backdrop.shot ? 1 : 0
     property variant src: backdrop ? backdrop.src : null

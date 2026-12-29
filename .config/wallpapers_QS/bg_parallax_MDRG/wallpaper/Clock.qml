@@ -21,8 +21,12 @@ Item {
 
     width: dots ? dotRow.implicitWidth : row.implicitWidth
     height: dots ? dotRow.implicitHeight : row.implicitHeight
-    x: opt("x", 0) - (centered ? width / 2 : 0)
-    y: opt("y", 0) - (centered ? height / 2 : 0)
+    // координати й розмір задано для 1920×1080 — на іншому екрані масштабуються
+    readonly property real fx: parallax.width > 0 ? parallax.width / 1920 : 1
+    readonly property real fy: parallax.height > 0 ? parallax.height / 1080 : 1
+    scale: Math.min(fx, fy); transformOrigin: centered ? Item.Center : Item.TopLeft
+    x: opt("x", 0) * fx - (centered ? width / 2 : 0)
+    y: opt("y", 0) * fy - (centered ? height / 2 : 0)
     transform: Translate { x: root.parallax.dx(root.depth); y: root.parallax.dy(root.depth) }
 
     // оновлюється рівно на зміні хвилини (або секунди, якщо в форматі є секунди),
@@ -44,12 +48,13 @@ Item {
     // навіть якщо в шрифті цифри різної ширини ("monoDigits": false — вимкнути)
     readonly property bool monoDigits: opt("monoDigits", true)
     readonly property real digitWidth: {
-        let w = 0
+        let w = 0 * metrics.height + (metrics.font.family ? 0 : 0)      // читаємо властивості метрик — ширина перераховується, коли тема змінила шрифт
         for (let i = 0; i < 10; i++) w = Math.max(w, metrics.advanceWidth(String(i)))
         return w
     }
     FontMetrics { id: metrics; font: root.clockFont }
 
+    readonly property int halo: cfg.shadow !== undefined ? Text.Raised : Text.Normal      // "shadow": колір — тінь під цифрами на строкатому тлі
     readonly property string timeText: Qt.formatDateTime(clock.date, root.format)
 
     // ===== КРАПКОВА МАТРИЦЯ ("dots": true, тема Nothing) =====
@@ -108,8 +113,8 @@ Item {
                 Timer { id: fade; property int n: 0; interval: 33; repeat: true
                         function restart() { n = 0; cell.k = 0; running = true }
                         onTriggered: { n++; const x = n / 8; cell.k = x * x * (3 - 2 * x); if (n >= 8) running = false } }
-                Text { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.was; opacity: 1 - cell.k; visible: cell.k < 1 }
-                Text { id: b; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.now || cell.ch; opacity: cell.k }
+                Text { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; style: root.halo; styleColor: root.opt("shadow", "#000000"); text: cell.was; opacity: 1 - cell.k; visible: cell.k < 1 }
+                Text { id: b; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; style: root.halo; styleColor: root.opt("shadow", "#000000"); text: cell.now || cell.ch; opacity: cell.k }
             }
         }
     }

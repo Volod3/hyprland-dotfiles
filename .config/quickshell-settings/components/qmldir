@@ -11,3 +11,4 @@ Glyph 1.0 Glyph.qml
 Liquid 1.0 Liquid.qml
 Backdrop 1.0 Backdrop.qml
 Cascade 1.0 Cascade.qml
+singleton Skin 1.0 Skin.qml

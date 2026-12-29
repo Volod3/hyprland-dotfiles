@@ -11,6 +11,9 @@ ShaderEffect {
     property real rim: 0.5
     property real lens: 5
     property vector2d mouse: Qt.vector2d(-999, -999)
+    property real style: Skin.style      // матеріал теми
+    property color c1: Skin.c1
+    property color c2: Skin.c2
     property real lit: 0                 // світло від курсора
     anchors.fill: parent
     blending: true

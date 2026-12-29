@@ -12,7 +12,7 @@ Scope {
     id: tc
     FileView {
         id: f
-        path: Quickshell.env("HOME") + "/.config/wallpapers_QS/themes/current.json"
+        path: Quickshell.env("NSHELL_THEME") || Quickshell.env("HOME") + "/.config/wallpapers_QS/themes/current.json"
         watchChanges: true
         blockLoading: true
         onFileChanged: reload()

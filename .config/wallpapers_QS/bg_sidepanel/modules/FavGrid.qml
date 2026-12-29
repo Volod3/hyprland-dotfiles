@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 // «Обране»: сітка програм з favorites.json.
 // ЛКМ — запустити, ПКМ — прибрати з обраного. Додати — зірочка ☆ у пошуку програм праворуч від панелі.
@@ -70,6 +71,7 @@ Rectangle {
 
                 Image {
                     id: ico
+                    layer.enabled: Skin.style === 1 && !ma.containsMouse; layer.effect: MultiEffect { saturation: -1; brightness: 0.05 }      // Nothing: значки сірі, колір — під курсором
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 10
                     width: 36; height: 36

@@ -68,9 +68,9 @@ Item {
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         text: Math.round((s.percentOfRange ? s.frac : s.shown) * 100) + "%"
-        font.family: s.theme.textFont
-        font.pixelSize: 12; font.features: ({ "tnum": 1 })
-        font.weight: Font.DemiBold
+        font.family: Skin.style === 1 ? "Doto" : s.theme.textFont
+        font.pixelSize: Skin.style === 1 ? 17 : 12; font.features: ({ "tnum": 1 })
+        font.weight: Skin.style === 1 ? Font.Black : Font.DemiBold
         color: fill.width > s.width - 56 ? s.theme.onAccent : s.theme.text
     }
 

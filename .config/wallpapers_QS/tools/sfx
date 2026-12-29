@@ -52,10 +52,10 @@ if [ "$ev" = volume ]; then
     st=$(get volumeStyle); st=${st:-theme}; [ "$st" = theme ] && st="theme-${theme:-sky}"
     f="$SND/volume/$st/$i.ogg"; [ -f "$f" ] || f="$SND/volume/crystal/$i.ogg"
 fi
-# підключення — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах; у Nothing — свої.
-# sound.connect:  auto — саме так,  kde — KDE скрізь,  theme — скрізь у стилі теми
+# підключення (флешка, миша, телефон, навушники, зарядка) — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах.
+# sound.connect:  kde — KDE скрізь (типово),  theme — у стилі теми
 KDE=/usr/share/sounds/ocean/stereo
-cn=$(get connect); case "${cn:-auto}:$theme" in theme:*|auto:nothing) KDE=/nonexistent ;; esac
+[ "$(get connect)" = theme ] && KDE=/nonexistent
 case "$ev" in
     usb-in)  [ -f "$KDE/device-added.oga" ]   && f="$KDE/device-added.oga" ;;
     usb-out) [ -f "$KDE/device-removed.oga" ] && f="$KDE/device-removed.oga" ;;
@@ -67,6 +67,8 @@ for x in ogg mp3 wav; do [ -f "$SND/custom/${theme:-sky}/$ev.$x" ] && f="$SND/cu
 [ -f "$f" ] || f="$SND/sky/$ev.ogg"
 [ -f "$f" ] || exit 0
 # Nothing: разом зі звуком блимає світло Glyph (nshell/GlyphLight.qml)
+# в інших темах на подію відгукується предмет на столі: вивіска іскрить, падає зоря, літачок летить (Win+I → Теми → «Приколи теми»)
+case "$theme:$ev" in nothing:*|*:volume|*:tap|*:toy|*:toy2|*:screenshot) ;; *) { qs -p "$QS/nshell/shell.qml" ipc call fx play "$ev" >/dev/null 2>&1 & } ;; esac
 [ "$theme" = nothing ] && [ "$ev" != volume ] && [ "$ev" != tap ] && { qs -p "$QS/nshell/shell.qml" ipc call glyph play "$ev" >/dev/null 2>&1 & }
 
 setsid -f pw-play --volume "$vol" "$f" >/dev/null 2>&1

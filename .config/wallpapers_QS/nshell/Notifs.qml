@@ -44,7 +44,7 @@ Scope {
             if (n.lastGeneration) return
             if (Sh.active !== "notifs") Sh.unread++
             if (!Sh.dnd && !crit && n.appName !== "Знімок екрана" && n.appName !== "Таймер") {      // Nothing: сповіщення засвічує Glyph; звук — за бажанням
-                if (S.user["sound.notify"] === true) Sh.tool(["sfx", "notify"]); else Sh.glyph("notify")
+                if (S.user["sound.notify"] === true) Sh.tool(["sfx", "notify"]); else { Sh.glyph("notify"); Sh.fx("notify") }
             }
             if (!Sh.dnd || crit) root.toasts = [n].concat(root.toasts.filter(x => x.id !== n.id)).slice(0, 4)
         }

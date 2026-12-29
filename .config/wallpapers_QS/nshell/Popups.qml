@@ -590,9 +590,16 @@ Scope {
         Label { id: rlab; anchors.right: parent.right; text: bar.rtext; font.pixelSize: S.px(12); font.weight: Font.DemiBold }
         Rectangle {
             y: 23; width: parent.width; height: 8; radius: 4
-            Glass { rim: 0.35; lens: 3; z: 1 }
-            color: Qt.rgba(1, 1, 1, 0.10)
+            Glass { rim: 0.35; lens: 3; z: 1; visible: !S.nothing }
+            color: S.nothing ? "transparent" : Qt.rgba(1, 1, 1, 0.10)
+            Row {                                          // Nothing: смуга — ряд діодів, понад 85 % червоніють
+                visible: S.nothing; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                Repeater { id: leds; model: S.nothing ? Math.floor((bar.width + 3) / 8) : 0
+                    Rectangle { required property int index; readonly property real v: Math.max(0, Math.min(1, bar.value * bar.grow * leds.count - index))
+                                width: 5; height: 5; radius: 2.5; color: index / leds.count > 0.85 ? S.red : S.text; opacity: 0.14 + 0.86 * v; Behavior on opacity { NumberAnimation { duration: 160 } } } }
+            }
             Rectangle {
+                visible: !S.nothing
                 width: Math.max(8, parent.width * Math.min(1, Math.max(0, bar.value)) * bar.grow)
                 height: parent.height; radius: 4
                 gradient: Gradient {
@@ -622,7 +629,7 @@ Scope {
                 SequentialAnimation on scale { running: root.cardOn; NumberAnimation { from: 0.3; to: 0.3; duration: 60 } NumberAnimation { to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                 NumberAnimation on rotation { running: root.cardOn; from: -50; to: 0; duration: 700; easing.type: Easing.OutBack }
             }
-            Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: S.px(16); font.weight: Font.DemiBold }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.family: S.dot; font.variableAxes: S.dotAxes; font.pixelSize: S.nothing && S.dot === "Handjet" ? S.px(23) : S.px(16); font.weight: S.dot === "Handjet" ? Font.Medium : Font.DemiBold }
         }
         Row { id: rr; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8 }
     }
@@ -915,8 +922,11 @@ Scope {
                 trailing: Btn { text: "Підключити"; primary: true; visible: eth.length > 0 && eth[0].name; onClicked: root.act("eth", ["net-up", eth[0].name]) }
             }
 
-            // ── Wi-Fi ──
+            // ── Wi-Fi ── (адаптера нема зовсім — розділу теж; є, але не працює — пояснюємо чому)
             Item {
+                id: wfHead
+                readonly property bool none: root.net.wifiHw !== true && !Hw.wifi && /не знайдено/.test(root.net.wifiNote || "не знайдено")
+                visible: !none
                 width: parent.width; height: 26
                 SectionTitle { text: "WI-FI"; anchors.verticalCenter: parent.verticalCenter }
                 Switch {
@@ -928,7 +938,7 @@ Scope {
             }
             Rectangle {
                 width: parent.width
-                visible: root.net.wifiHw !== true
+                visible: root.net.wifiHw !== true && !wfHead.none
                 height: noWifi.implicitHeight + 20; radius: 12
                 color: root.cCard
                 Glass { rim: 0.36; lens: 6 }

@@ -66,6 +66,21 @@ def run(cmd, timeout=6):
         pass
 
 
+def ensure_art(t):
+    """Арт гри не лежить у репозиторії — скрипт теми сам завантажує його зі Steam (потрібні python-opencv і numpy)."""
+    if os.path.exists(os.path.join(PB, t["wallpaper"], "layers.json")) or not t.get("fetch"):
+        return True
+    gen = os.path.join(QS, "tools/themes", t["fetch"])
+    for py in (os.path.join(HOME, ".local/share/parallax-venv/bin/python"), "python3"):
+        try:
+            if subprocess.run([py, "-B", gen], capture_output=True, timeout=180).returncode == 0:
+                return True
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    run(["notify-send", "-a", "Теми", t["name"], "Не вдалося завантажити шпалери зі Steam — перевір інтернет і пакет python-opencv"])
+    return False
+
+
 def apply_wallpaper(t):
     lj = json.load(open(os.path.join(PB, t["wallpaper"], "layers.json")))
     layers = lj["layers"]
@@ -210,6 +225,8 @@ def apply(tid):
     t = next((x for x in themes() if x["id"] == tid), None)
     if not t:
         print("немає теми", tid, file=sys.stderr)
+        return 1
+    if not ensure_art(t):
         return 1
     p = t["palette"]
     # 1) поточна тема для вікон Quickshell (ThemeColors.qml стежить за файлом) + картинка шпалер (для блокування)

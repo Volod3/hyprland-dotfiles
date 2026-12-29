@@ -176,6 +176,11 @@ Scope {
         { title: "Теми робочого столу", icon: "\uf1fc", items: [
             { type: "themes", key: "theme", label: "Шпалери й кольори всього інтерфейсу", hint: "клік — перемкнути з анімацією; швидке меню — клавіша Pause / Break" }
         ]},
+        { title: "Приколи теми", icon: "\uf005", items: [
+            { type: "toggle", key: "fx.toy", label: "Предмет теми на столі", hint: "чарки Femme, касета, неонова вивіска, сузір'я чи паперовий літачок; у Nothing — Glyph Matrix (нижче)" },
+            { type: "toggle", key: "fx.skin", label: "Панелі з матеріалу теми", hint: "діоди, неонова трубка, зоряне скло, екран касетника, рожевий напій; вимкнено — скрізь рідке скло" },
+            { type: "text", key: "fx.sign", label: "Напис на вивісці", hint: "для теми «Неон Сіті»; порожньо — «Неон Сіті»" }
+        ]},
         { title: "Тема Nothing", icon: "\uf111", items: [
             { type: "toggle", key: "nothing.lights", label: "Світло Glyph", hint: "краї екрана блимають у такт звукам; гучність і яскравість — смугою світла" },
             { type: "toggle", key: "nothing.matrix", label: "Glyph Matrix на столі", hint: "клік — наступна іграшка, утримати — дія: таймер, секундомір, куля, пляшечка…" }
@@ -408,8 +413,8 @@ Scope {
             { type: "toggle", key: "sound.volumeFeedback", label: "Звук при зміні гучності", hint: "нота на кожній сходинці: гучніше — вище" },
             { type: "choice", key: "sound.volumeStyle", label: "Звучання гучності", hint: "одразу грає", options: [
                 { v: "theme", t: "Як у теми" }, { v: "crystal", t: "Кришталь" }, { v: "bubble", t: "Бульбашка" }, { v: "wood", t: "Дерево" }, { v: "tick", t: "Тихий дотик" } ] },
-            { type: "choice", key: "sound.connect", label: "Флешка й зарядка", hint: "звук підключення", options: [
-                { v: "auto", t: "KDE, у Nothing свої" }, { v: "kde", t: "Скрізь KDE" }, { v: "theme", t: "Як у теми" } ] },
+            { type: "choice", key: "sound.connect", label: "Флешка, пристрої, зарядка", hint: "звук підключення", options: [
+                { v: "kde", t: "KDE Plasma" }, { v: "theme", t: "Як у теми" } ] },
             { type: "toggle", key: "sound.notify", label: "Звук сповіщень", hint: "Telegram і Discord мають свій — тоді буде два" },
             { type: "slider", key: "sound.volume", label: "Гучність звуків", from: 5, to: 100, step: 5, suffix: "%" },
             { type: "button", label: "Прослухати всі звуки теми", hint: "по черзі, ~20 с", text: "Грати", cmd: "~/.config/wallpapers_QS/tools/sfx test" }
@@ -594,10 +599,10 @@ Scope {
                             model: [
                                 { "p": 4, "icon": "\uf0e7", "label": "Живлення та сон" },
                                 { "p": 13, "icon": "\uf1eb", "label": "Мережа" },
-                                { "p": 14, "icon": "\uf293", "label": "Bluetooth" },
+                                { "p": 14, "icon": "\uf293", "label": "Bluetooth", "hw": "hw.bluetooth" },
                                 { "p": 12, "icon": "\uf028", "label": "Звук" },
                                 { "p": 5, "icon": "\uf108", "label": "Екран" },
-                                { "p": 18, "icon": "\uf0eb", "label": "Підсвітка" },
+                                { "p": 18, "icon": "\uf0eb", "label": "Підсвітка", "hw": "hw.led" },
                                 { "p": 6, "icon": "\uf11c", "label": "Клавіатура" },
                                 { "p": 7, "icon": "\uf245", "label": "Миша й тачпад" },
                                 { "p": 8, "icon": "\uf2d2", "label": "Вікна" },
@@ -611,7 +616,7 @@ Scope {
                                 { "p": 16, "icon": "\uf108", "label": "Віддалений доступ" },
                                 { "p": 15, "icon": "\uf017", "label": "Дата й час" },
                                 { "p": 3, "icon": "\uf2db", "label": "Про систему" }
-                            ]
+                            ].filter(x => !x.hw || Vals.v[x.hw] !== false || x.p === root.page)          // сторінок для заліза, якого нема, у меню не видно
 
                             Item {
                                 required property var modelData

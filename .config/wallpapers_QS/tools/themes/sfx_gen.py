@@ -9,10 +9,10 @@
   neon       — електропіаніно й скло, відлуння ліворуч-праворуч; неонова трубка вмикається й гасне, дощ
   mountains  — теплий синт із живою шириною імпульсу (настрій «Pulsewidth» Aphex Twin), нічний вітер, сова
   synthwave  — теплий аналоговий синт із хорусом; касета розганяється й зупиняється, ігровий автомат
-  aurora     — скляні дзвони й повітряний хор; сяйво пливе вгору чи вниз (без тріску й писку)
+  reflux     — бар «Пандемоніум»: фортепіано під сурдину, контрабас, дзенькіт чарок, корок, дзвіночок
 
 Події: короткі дотики (notify, …; гучність — окремо, sfx_volume.py), «theme» — підпис теми, коли її вмикаєш,
-«welcome» — вітання після входу, «intro» — звук фільму завантаження (10 с, тональність теми).
+«welcome» — вітання після входу, «toy», «toy2» — предмет теми на столі, «intro» — звук фільму завантаження (10 с, тональність теми).
 """
 import json, os, subprocess, sys
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
@@ -315,6 +315,31 @@ def swish(up=True, d=1.6, v=.18, notes=(55, 62, 66)): # сяйво пропли�
     return (out * e[:, None] / len(notes) + air(d, *((350, 2400) if up else (2400, 350)), .5, a=d * .45, r=d * .45)[:len(t)] * .8) * v
 
 
+def clink(f=2350, v=.5):                      # чарка об чарку: негармонійні обертони тонкого скла
+    x = partials(f, .9, [(1, 1, .24), (1.013, .5, .20), (2.32, .5, .13), (4.25, .28, .06), (6.1, .15, .03)], v)
+    return score([(0, fade(x, .0008, .3), -.25), (.034, fade(partials(f * 1.19, .7, [(1, 1, .18), (2.29, .45, .10), (4.1, .2, .05)], v * .55), .0008, .3), .3)])
+
+
+def pour(d=.8, v=.3):                         # наливають: бульбашки біжать дедалі вище — чарка повниться
+    r = np.random.default_rng(12); p = []; s = 0.
+    while s < d:
+        k = s / d; f = 420 + 620 * k + r.uniform(-90, 130); t = T(.05); p.append((s, np.sin(TAU * np.cumsum(f * (1 + .55 * t / .05)) / SR) * np.exp(-t / .014) * np.clip(t / .002, 0, 1) * r.uniform(.4, 1.) * v, r.uniform(-.4, .4))); s += r.uniform(.018, .05)
+    return score(p)
+
+
+def gulp(v=.6):                               # ковток
+    def g(a, b, d): t = T(d); return fade(np.sin(TAU * np.cumsum(a + (b - a) * (t / d) ** .6) / SR) * np.sin(np.pi * t / d) ** .7, .004, .02) * v
+    return score([(0, g(150, 330, .10), 0), (.15, g(140, 290, .11), 0)])
+
+
+def cork(v=.7):                               # корок вилетів
+    t = T(.12); g = np.random.default_rng(5); return (np.sin(TAU * np.cumsum(300 + 700 * np.exp(-t / .012)) / SR) * np.exp(-t / .020) + bp(g.standard_normal(len(t)), 700, 4000) * np.exp(-t / .010) * .35) * np.clip(t / .001, 0, 1) * v
+
+
+def cowbell(f=1180, v=.3):                    # дзвіночок на банті Femme
+    return fade(partials(f, 1.3, [(1, 1, .42), (1.504, .55, .30), (2.61, .35, .16), (3.98, .18, .08)], v), .001, .4)
+
+
 # ── теми ───────────────────────────────────────────────────────────
 #  голос — головний інструмент; спів — другий, для верху; лад — ступені; акорд — пад; простір; відлуння
 class Theme:
@@ -337,7 +362,8 @@ THEMES = {
     "mountains": Theme(66, MAJ, (42, 54, 58, 61, 65, 68), (47, 54, 58, 63, 66), pwm, lambda f, d, v: glass(f, max(d, 1.2), v * .7), lambda n, d, v, **k: pwpad(n, d, v * 1.1, a=k.get("a", .8), r=k.get("r", 1.6)), (2.4, .30), (.33, .24, 4), 4200),
     "synthwave": Theme(74, MIN, (38, 50, 53, 57, 60, 64), (34, 53, 58, 62, 65), lambda f, d, v: analog(f, max(d, .7), v), lambda f, d, v: rhodes(f, max(d, 1.), v * .8),
                        lambda n, d, v, **k: chorus(pad(n, d, v * 1.05, 2300, **k), mix=.6), (1.6, .26), (.24, .32, 4), 6000),
-    "aurora":    Theme(79, LYD, (43, 55, 59, 62, 66, 69), (45, 57, 61, 64, 69), glass, celesta, lambda n, d, v, **k: choir(n, d, v, **k) + pad(n, d, v * .5, 900, **k), (3.6, .44), None, 5200),
+    "reflux":    Theme(76, [0, 2, 3, 7, 9, 10], (40, 52, 55, 59, 62, 66), (45, 55, 60, 64, 66, 71), lambda f, d, v: piano(f, max(d, 1.1), v), lambda f, d, v: glass(f, max(d, 1.), v * .7),
+                       lambda n, d, v, **k: chorus(pad(n, d, v * .9, 1000, **k), mix=.4), (1.5, .27), None, 4800),
 }
 
 for _n, _t in THEMES.items(): _t.name = _n
@@ -363,7 +389,7 @@ def around(th, name):                                               # подія
         ("neon", "unlock"): [(0, tube(1.1, True, .15), 0)], ("neon", "lock"): [(0, tube(.5, False, .17), 0)], ("neon", "error"): [(0, zap(.22), -.3), (.13, zap(.14), .3)], ("neon", "notify"): [(0, relay(.12, 1500), 0)],
         ("mountains", "lock"): [(0, air(2.0, 900, 220, .09, a=.4, r=1.3), 0)], ("mountains", "unlock"): [(0, air(1.7, 240, 900, .06, a=.9, r=.7), 0), (.75, owl(.07), 0)], ("mountains", "error"): [(0, owl(.42, 294), 0)],
         ("synthwave", "notify"): [(.24, coin(th.n(5), .10), 0)], ("synthwave", "error"): [(.05, po(th.n(0, -1), .4, .22, .5, -7, .2), 0)],
-        ("aurora", "notify"): [(0, swish(True, 1.1, .05), 0)], ("aurora", "unlock"): [(0, swish(True, 1.7, .15), 0)], ("aurora", "lock"): [(0, swish(False, 1.8, .15), 0)], ("aurora", "error"): [(0, swish(False, .9, .13, (50, 53)), 0)],
+        ("reflux", "notify"): [(.02, clink(2350, .16), 0)], ("reflux", "unlock"): [(0, cork(.55), 0), (.10, pour(.7, .20), 0), (.86, clink(2500, .16), 0)], ("reflux", "lock"): [(.22, cowbell(1180, .16), 0)], ("reflux", "error"): [(0, clink(1500, .22), 0)],
     }
     return w.get((th.name, name), [])
 
@@ -434,6 +460,19 @@ def touch(th, name):
     return th.space(x, .55 if name in ("error", "critical") else .8)
 
 
+def toy(th, second):                                               # предмет теми на столі: дія і «ефект»
+    n = th.n; t = T(.5)
+    P = {
+        "nothing": ([(0, relay(.6, 1900), 0)], [(0, relay(.6, 1400), 0), (.05, po(n(5), .10, .6), 0)]),
+        "sky": ([(0, air(.55, 500, 3200, .30, a=.12, r=.35), -.2), (.05, harp(n(4), .9, .35), .2)], [(i * .07, celesta(n(g), 1.2, .45), -.4 + i * .27) for i, g in enumerate((2, 4, 6, 8))]),
+        "neon": ([(0, relay(.5, 1200), 0), (.03, tube(.7, True, .2), 0)], [(0, zap(.25), -.2), (.12, tube(.45, False, .2), 0)]),
+        "mountains": ([(0, th.top(n(4), 1.4, .5), -.3), (.10, th.top(n(3, 1), 1.6, .4), .3)], [(0, air(1.1, 5200, 700, .16, a=.05, r=.9), 0)] + [(i * .055, th.top(n(9 - i), 1.0, .30 - .03 * i), .7 - i * .2) for i in range(7)]),
+        "synthwave": ([(0, relay(.9, 900), 0), (.06, relay(.7, 1500), .1), (.07, fade(np.sin(TAU * 95 * T(.10)) * np.exp(-T(.10) / .03), .001, .03) * .7, 0)], [(0, fade(bp(np.sin(TAU * np.cumsum(500 + 2600 * (t / .5) ** 1.5 + 240 * np.sin(TAU * 27 * t)) / SR), 300, 6000) * .22 * np.sin(np.pi * t / .5) ** .4, .01, .05), 0), (.46, relay(.8, 900), 0)]),
+        "reflux": ([(0, clink(2350, .30), 0), (.16, gulp(.62), 0)], [(i * .075, clink(3100 + 260 * i, .16), -.3 + .3 * i) for i in range(3)] + [(.24, cowbell(1180, .20), 0)]),
+    }[th.name]
+    return hall(score(P[second]), min(1.2, th.room[0]), th.room[1] * .5, th.bright)
+
+
 def shot(th):                                                       # шторка камери з дзеркалом — і нота теми
     g = np.random.default_rng(2)
     def snap(v, lo, hi, tau):
@@ -457,7 +496,7 @@ TUNE = {
     "neon":      [(0, 0, 0, .7), (3, 0, .21, .6), (4, 0, .42, .65), (3, 0, .84, .6), (2, 0, 1.05, .6), (4, 0, 1.26, .75), (5, 0, 1.68, .8)],
     "mountains": [(0, 0, 0, .7), (2, 0, .33, .55), (4, 0, .66, .65), (3, 0, .99, .55), (4, 0, 1.32, .6), (1, 0, 1.65, .5), (2, 0, 1.98, .7)],
     "synthwave": [(0, 0, 0, .75), (3, -1, .24, .6), (0, 0, .48, .65), (2, 0, .72, .75), (3, 0, 1.08, .75), (4, 0, 1.44, .8), (5, 0, 1.92, .85)],
-    "aurora":    [(0, 0, 0, .6), (4, -1, .45, .6), (2, 0, .90, .62), (3, 0, 1.45, .6), (4, 0, 1.95, .7)],
+    "reflux":    [(0, 0, 0, .7), (2, 0, .20, .55), (3, 0, .52, .7), (5, 0, .72, .6), (4, 0, 1.04, .75), (2, 0, 1.24, .55), (3, 0, 1.56, .7), (0, 1, 1.88, .85)],
 }
 
 
@@ -472,7 +511,9 @@ def tune(th, name, bass=True):
     if name == "neon": p += [(0, rain(e + 2.2, .10), 0), (0, tube(1.0, True, .07), 0)]
     if name == "mountains": p += [(0, air(e + 2., 260, 620, .06, a=1.4, r=1.8), 0), (e + .75, owl(.045), 0)] + [(i * .66 + .33, fade(np.sin(TAU * M(42) * T(.4)) * np.exp(-T(.4) / .15), .008, .1) * .5, 0) for i in range(4)]
     if name == "synthwave": p += [(e + .45, coin(th.n(5), .06), 0)]
-    if name == "aurora": p += [(0, swish(True, 2.4, .10), 0), (e * .7, swish(False, 2.6, .07), 0)]
+    if name == "reflux":                                            # крокуючий контрабас і щітки, як у нічному барі
+        p += [(i * .52, fade(partials(M(n), .6, [(1, 1, .26), (2, .4, .12), (3, .15, .05)], .62), .004, .15), 0) for i, n in enumerate((40, 43, 45, 46, 47))] + [(i * .52 + .34, drum("hat", .16), .3) for i in range(4)]
+        p += [(0, cork(.35), -.2), (e + .30, clink(2350, .13), .2)]
     return p, e
 
 
@@ -504,7 +545,7 @@ def intro(th, name):
 
 
 # ── зведення ───────────────────────────────────────────────────────
-LOUD = {"notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090, "tap": .035}
+LOUD = {"notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090, "tap": .035, "toy": .060, "toy2": .065}
 def master(x, name):
     x = hp(x, 28); x = x - .18 * hp(x, 7500, 1)                                                                          # зрізати гул, трохи пригладити верх
     m = hp(x.mean(1), 110) ** 2; w = int(SR * (.4 if len(x) > SR * 2 else .1)); e = np.sqrt(np.convolve(m, np.ones(w) / w, "valid").max() if len(m) > w else m.sum() / w)
@@ -518,8 +559,8 @@ def master(x, name):
 
 def render(name, th, only=None):
     os.makedirs(os.path.join(OUT, name), exist_ok=True); rep = []; glow = {}
-    for ev in only or list(EVENTS) + ["screenshot", "game-on", "game-off", "theme", "welcome", "intro"] + (["tap"] if name == "nothing" else []):
-        x = (nothing(th, ev) if name == "nothing" and ev != "intro" else touch(th, ev) if ev in EVENTS else shot(th) if ev == "screenshot" else game(th, ev == "game-on") if ev.startswith("game") else intro(th, name) if ev == "intro" else welcome(th, name) if ev == "welcome"
+    for ev in only or list(EVENTS) + ["screenshot", "game-on", "game-off", "toy", "toy2", "theme", "welcome", "intro"] + (["tap"] if name == "nothing" else []):
+        x = (nothing(th, ev) if name == "nothing" and ev not in ("intro", "toy", "toy2") else toy(th, ev == "toy2") if ev.startswith("toy") else touch(th, ev) if ev in EVENTS else shot(th) if ev == "screenshot" else game(th, ev == "game-on") if ev.startswith("game") else intro(th, name) if ev == "intro" else welcome(th, name) if ev == "welcome"
              else th.space(score(tune(th, name)[0])))
         x = master(x, ev)
         if name == "nothing":

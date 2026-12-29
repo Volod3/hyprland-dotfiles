@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 
 // Пошук і запуск програм (відкривається разом з боковою панеллю).
 // Друкуй — фільтр; ↑ ↓ — вибір; Enter — запустити; ☆ — додати в «Обране» панелі; Esc — закрити.
@@ -165,6 +166,7 @@ Rectangle {
 
             Image {
                 id: ic
+                layer.enabled: Skin.style === 1 && !rma.containsMouse; layer.effect: MultiEffect { saturation: -1; brightness: 0.05 }      // Nothing: значки сірі, колір — під курсором
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: 32; height: 32

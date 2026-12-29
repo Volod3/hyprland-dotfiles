@@ -18,6 +18,14 @@ ShellRoot {
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
     LazyLoader { active: S.themeId === "nothing" && Quickshell.env("NSHELL_NOBAR") !== "1"; Nothing {} }
+    // предмет теми на столі: чарки (Reflux), касета (Синтвейв), вивіска (Неон), сузір'я (Гори), літачок (Небо). Win+I → Теми → «Приколи теми»
+    readonly property bool toy: S.user["fx.toy"] !== false && Quickshell.env("NSHELL_NOBAR") !== "1"
+    LazyLoader { active: root.toy && S.themeId === "reflux"; Reflux {} }
+    LazyLoader { active: root.toy && S.themeId === "synthwave"; Cassette {} }
+    LazyLoader { active: root.toy && S.themeId === "neon"; NeonSign {} }
+    LazyLoader { active: root.toy && S.themeId === "mountains"; Stars {} }
+    LazyLoader { active: root.toy && S.themeId === "sky"; PaperPlane {} }
+    IpcHandler { target: "fx"; function play(ev: string): void { Sh.fx(ev) } }          // tools/sfx повідомляє про подію разом зі звуком
     Guard {}
     Menu {}
     // бокова панель (bg_sidepanel): плитки, обране, повзунки, плеєр, підсвітка й пошук програм поруч

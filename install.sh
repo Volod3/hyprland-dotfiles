@@ -27,7 +27,7 @@ if [ "$PKGS" = 1 ]; then
         hypridle hyprpaper hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland \
         wl-clipboard grim slurp jq socat libnotify brightnessctl playerctl udisks2 \
         pipewire wireplumber pavucontrol networkmanager bluez bluez-utils tmux \
-        python python-pillow python-numpy ffmpeg ddcutil \
+        python python-pillow python-numpy python-opencv ffmpeg ddcutil \
         qt6-5compat qt6-multimedia qt6-svg \
         ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts-emoji \
         ocean-sound-theme blueman dolphin celluloid elisa nwg-look

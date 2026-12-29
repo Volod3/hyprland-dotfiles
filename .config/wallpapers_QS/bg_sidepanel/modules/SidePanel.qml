@@ -234,6 +234,7 @@ Scope {
             }
             if (tp !== "custom" && seen[tp]) continue
             seen[tp] = true
+            if ((tp === "brightness" && !Hw.backlight) || (tp === "mic" && !Hw.mic)) continue
             out.push({
                 type: tp,
                 icon: sp.icon || "",
@@ -294,6 +295,7 @@ Scope {
             const raw = rawItems[i]
             const placement = (typeof raw === "string") ? ({ id: raw }) : (raw || ({}))
             const presetId = placement.id || placement.preset || placement.key || ""
+            if ((presetId === "bluetooth" && !Hw.bt) || (presetId === "network" && !Hw.net) || (presetId === "mic" && !Hw.mic)) continue      // немає такого заліза — плитки теж, решта зсувається
             const base = lookupPreset(presetId) || ({})
 
             const merged = Object.assign({}, base, placement)
@@ -368,7 +370,7 @@ Scope {
         tileHover: tint(col("tile", tcw.border), 0.15),
         track: tint(col("tile", tcw.border), 0.13),
         accent: Qt.color(col("accent", tcw.accent)),
-        accent2: Qt.color(col("accent2", tcw.accent2)),
+        accent2: Skin.style === 1 ? Qt.color(col("accent", tcw.accent)) : Qt.color(col("accent2", tcw.accent2)),      // Nothing — без переливів у червоний
         onAccent: Qt.color(col("onAccent", tcw.onAccent)),
         text: Qt.color(col("text", tcw.text)),
         subtext: tint(col("text", tcw.text), 0.62)
@@ -1030,9 +1032,10 @@ Scope {
                                     width: parent.width
                                     text: root.greeting
                                     elide: Text.ElideRight
-                                    font.family: root.theme.textFont
-                                    font.pixelSize: 17
-                                    font.weight: Font.DemiBold
+                                    readonly property bool led: Skin.style === 1 && !root.user["ui.font_head"]
+                                    font.family: led ? "Handjet" : root.theme.textFont; font.variableAxes: led ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
+                                    font.pixelSize: led ? 23 : 17
+                                    font.weight: led ? Font.Medium : Font.DemiBold
                                     color: root.theme.text
                                 }
                                 Text {

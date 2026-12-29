@@ -142,6 +142,12 @@ Scope {
                 let e = null
                 try { e = JSON.parse(line) } catch (x) { return }
                 root.usbCheck()
+                if (e.ev.startsWith("gadget")) {               // миша, телефон, плата, навушники — теж як у KDE
+                    const on = e.ev === "gadget-added"
+                    root.sfx(on ? "usb-in" : "usb-out")
+                    root.show(({ phone: "󰄜", audio: "󰋋", input: "󰍽", serial: "󰘚" })[e.kind] || "󰕓", on ? root.cAccent : root.cSub, (on ? "Підключено «" : "Від'єднано «") + e.label + "»", e.more > 0 ? "і ще " + e.more : "", -1, false, 2600)
+                    return
+                }
                 if (e.ev === "added") root.sfx("usb-in")
                 if (e.ev === "removed") root.sfx("usb-out")
                 if (e.ev === "added") root.show("󱊞", root.cAccent, "Підключено «" + e.label + "»", e.size + " · меню — у панелі вгорі", -1, false, 3500)
@@ -149,6 +155,18 @@ Scope {
             }
         }
     }
+
+    // ── Bluetooth: підключення чути й видно так само ──
+    property var btSeen: null
+    property bool btCalm: true
+    Timer { interval: 6000; running: true; onTriggered: root.btCalm = false }          // на старті — мовчки
+    Connections { target: Stat; function onBtDevChanged() {
+        const d = Stat.btDev, on = !!d, n = d ? d.name || d.deviceName : root.btSeen
+        if (root.btCalm || on === !!root.btSeen) { root.btSeen = on ? n : null; return }
+        root.btSeen = on ? n : null
+        root.sfx(on ? "usb-in" : "usb-out")
+        root.show(on ? "󰂱" : "󰂯", on ? root.cAccent : root.cSub, (on ? "Підключено «" : "Від'єднано «") + n + "»", "", -1, false, 2600)
+    } }
 
     // ── розкладка клавіатури ──
     Connections {
@@ -203,12 +221,7 @@ Scope {
                     T { text: root.title; font.weight: Font.DemiBold; font.pixelSize: S.px(14); width: Math.min(implicitWidth, 290) }
                     T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: S.px(11); width: Math.min(implicitWidth, 290) }
                 }
-                Rectangle {
-                    visible: root.value >= 0 && !card.dots; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 12; radius: 6; color: S.card
-                    Glass { rim: 0.35; lens: 3 }
-                    Rectangle { height: 12; radius: 6; Glass { rim: 0.7; lens: 3 } width: Math.max(12, parent.width * Math.min(1, root.value)); visible: root.value > 0; color: root.muted ? S.sub : S.accent
-                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } } }
-                }
+                Level { visible: root.value >= 0 && !card.dots; x: 64; anchors.verticalCenter: parent.verticalCenter; value: Math.max(0, root.value); muted: root.muted }
                 Row {                               // тема Nothing: рівень — двадцять діодів, останній червоний
                     visible: root.value >= 0 && card.dots; x: 64; anchors.verticalCenter: parent.verticalCenter; spacing: 3
                     Repeater { model: card.dots ? 20 : 0

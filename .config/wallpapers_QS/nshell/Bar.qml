@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import QtQuick
+import QtQuick.Effects
 
 // ═══════════════════════════════════════════════════════════════════
 //  Верхня панель: «бульбашки», що звисають від краю екрана (вигляд колишнього waybar).
@@ -130,7 +131,8 @@ Variants {
             }
         }
         component BarText: Text {
-            color: S.text; font.family: S.barFont; font.pixelSize: bar.u(15); font.weight: S.barFont.startsWith("JetBrains") ? Font.ExtraBold : 640; font.features: ({ "tnum": 1 })
+            readonly property bool led: S.nothing && !S.user["ui.font_bar"] && !/[а-яіїєґ]/i.test(text)      // Nothing: цифри з крапок
+            color: S.text; font.family: led ? "Doto" : S.barFont; font.pixelSize: bar.u(led ? 18 : 15); font.weight: led ? Font.Black : S.barFont.startsWith("JetBrains") ? Font.ExtraBold : 640; font.features: ({ "tnum": 1 })
             textFormat: Text.PlainText; verticalAlignment: Text.AlignVCenter
         }
 
@@ -161,6 +163,7 @@ Variants {
                         Image {
                             anchors.centerIn: parent; anchors.verticalCenterOffset: -1; width: bar.u(19); height: width
                             source: ti.modelData.icon; sourceSize: Qt.size(48, 48); asynchronous: true; smooth: true; mipmap: true
+                            layer.enabled: S.nothing && !tma.containsMouse; layer.effect: MultiEffect { saturation: -1; brightness: 0.12 }      // Nothing: значки сірі, колір — під курсором
                             scale: tma.pressed ? 0.9 : tma.containsMouse ? 1.14 : 1
                             Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         }
@@ -202,9 +205,21 @@ Variants {
                         Rectangle {
                             required property int index
                             readonly property real v: Math.min(1, (Stat.wave[index] || 0) / 100)
+                            visible: !S.nothing
                             x: bar.u(7) + index * (wv.bw + 2); width: wv.bw; radius: 1.5; color: S.accent
                             y: Math.round(S.barH * 0.68) - height; height: 2 + v * S.barH * 0.44
                             Behavior on height { NumberAnimation { duration: 70 } }
+                        }
+                    }
+                    Repeater { model: S.nothing ? 14 * 5 : 0          // Nothing: та сама хвилька, але діодами
+                        Rectangle {
+                            required property int index
+                            readonly property int col: index % 14
+                            readonly property int row: Math.floor(index / 14)
+                            readonly property real v: Math.max(0, Math.min(1, (Stat.wave[col] || 0) / 100 * 6 - row + (row ? 0 : 1)))
+                            width: bar.u(4); height: width; radius: width / 2; x: bar.u(7) + col * (wv.bw + 2) + (wv.bw - width) / 2; y: Math.round(S.barH * 0.68) - bar.u(5) - row * bar.u(6)
+                            color: row === 4 ? S.red : S.text; opacity: (row ? 0.07 : 0.16) + (row ? 0.93 : 0.62) * v
+                            Behavior on opacity { NumberAnimation { duration: 80 } }
                         }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Sh.popup("audio") }
@@ -215,6 +230,7 @@ Variants {
                     onWheel: d => Stat.setVol(Stat.vol + d * 0.05)
                 }
                 Cell {
+                    visible: Hw.mic
                     icon: Stat.micMuted ? "󰍭" : "󰍬"; text: Math.round(Stat.micVol * 100) + "%"; widest: "88%"; dim: Stat.micMuted
                     onClicked: m => m.button === Qt.LeftButton ? Stat.muteMic() : Sh.popup("audio")
                     onWheel: d => Stat.setMic(Stat.micVol + d * 0.05)
@@ -231,7 +247,7 @@ Variants {
                 id: wsBox
                 readonly property var mon: Hyprland.monitors.values.find(m => m.name === bar.modelData.name) || null
                 readonly property int cur: mon && mon.activeWorkspace ? mon.activeWorkspace.id : 0
-                readonly property int cell: bar.u(32)
+                readonly property int cell: Math.max(bar.u(19), Math.min(bar.u(32), Math.floor((bar.width - 2 * Math.max(left.width, right.width) - mid.side * 2 - 12) / 10)))      // вузький екран — столи тісніше, нічого не налазить
                 width: 10 * cell; height: S.barH
                 // підсвітка поточного столу. Край у бік руху біжить швидше — вона витягується й збирається
                 Item {
@@ -247,8 +263,9 @@ Variants {
                     x: x1; width: Math.max(wsBox.cell, x2 - x1); y: bar.u(5); height: S.barH - y - 2
                     opacity: wsBox.cur >= 1 && wsBox.cur <= 10 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 200 } }
-                    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: S.a(S.accent2, 0) } GradientStop { position: 1; color: S.a(S.accent2, 0.36) } } }
-                    Rectangle { width: parent.width; height: 3; radius: 1.5; anchors.bottom: parent.bottom; color: S.accent2 }
+                    Rectangle { visible: S.nothing; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 10; width: Math.max(5, parent.width - wsBox.cell + 5); height: 5; radius: 2.5; color: S.red }      // Nothing: лише червоний діод, що перебігає
+                    Rectangle { visible: !S.nothing; anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: S.a(S.accent2, 0) } GradientStop { position: 1; color: S.a(S.accent2, 0.36) } } }
+                    Rectangle { visible: !S.nothing; width: parent.width; height: 3; radius: 1.5; anchors.bottom: parent.bottom; color: S.accent2 }
                 }
                 Repeater {
                     model: 10
@@ -262,11 +279,12 @@ Variants {
                         BarText {
                             anchors.fill: parent; anchors.bottomMargin: 2; horizontalAlignment: Text.AlignHCenter
                             text: String(wsi.index + 1)
-                            color: wsi.act ? S.accent2 : wsi.ws && wsi.ws.urgent ? S.warn : wm.containsMouse ? S.accent : S.a(S.text, wsi.busy ? 0.9 : 0.38)
+                            color: wsi.act ? (S.nothing ? S.text : S.accent2) : wsi.ws && wsi.ws.urgent ? S.warn : wm.containsMouse ? S.accent : S.a(S.text, wsi.busy ? 0.9 : 0.38)
                             Behavior on color { ColorAnimation { duration: 240 } }
                             scale: wm.pressed ? 0.82 : wsi.act ? 1.12 : wm.containsMouse ? 1.08 : 1
                             Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.25; epsilon: 0.004 } }
                         }
+                        Rectangle { visible: S.nothing && wsi.busy && !wsi.act; anchors.horizontalCenter: parent.horizontalCenter; y: S.barH - 9; width: 3; height: 3; radius: 1.5; color: S.a(S.text, 0.45) }
                         MouseArea {
                             id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + (wsi.index + 1) + " })")
@@ -320,8 +338,8 @@ Variants {
                 id: b2; order: 5
                 Cell { visible: Sh.usb; icon: "󱊞"; tint: S.accent; onClicked: Sh.popup("dev") }
                 Cell { icon: "󰅌"; onClicked: Sh.clipboard() }
-                Cell { icon: Stat.netIcon; dim: !Stat.online; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("net") : Sh.settings(13, "") }
-                Cell { icon: Stat.btIcon; dim: !Stat.btOn; tint: dim ? S.a(S.text, 0.45) : Stat.btDev ? S.accent : S.text; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("bt") : (Stat.bt ? Stat.bt.enabled = !Stat.bt.enabled : 0) }
+                Cell { visible: Hw.net; icon: Stat.netIcon; dim: !Stat.online; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("net") : Sh.settings(13, "") }
+                Cell { visible: Hw.bt; icon: Stat.btIcon; dim: !Stat.btOn; tint: dim ? S.a(S.text, 0.45) : Stat.btDev ? S.accent : S.text; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("bt") : (Stat.bt ? Stat.bt.enabled = !Stat.bt.enabled : 0) }
             }
             Bubble {
                 id: b3; order: 6

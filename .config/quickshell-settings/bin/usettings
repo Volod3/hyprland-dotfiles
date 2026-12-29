@@ -62,9 +62,9 @@ DEFAULTS = {
     "remote.ssh": True, "remote.claude_phone": True,
     "boot.film": True, "boot.film_sound": True,              # фільм входу (tools/remote-access session-start, bg_welcome/Intro.qml)
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
-    "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True, "sound.volumeStyle": "theme", "sound.connect": "auto", "sound.notify": False,
+    "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True, "sound.volumeStyle": "theme", "sound.connect": "kde", "sound.notify": False,
     # тема Nothing (nshell/Nothing.qml, читає сама)
-    "nothing.lights": True, "nothing.matrix": True,
+    "nothing.lights": True, "nothing.matrix": True, "fx.toy": True, "fx.skin": True, "fx.sign": "",
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
     "mouse.binds": "[]",
@@ -767,7 +767,7 @@ def cmd_set(key, raw):
         d[key] = coerce(key, raw)
         save(d)
         cfg = {"enabled": d.get("sound.enabled", True), "volume": round(d.get("sound.volume", 70) / 100, 2),
-               "volumeFeedback": d.get("sound.volumeFeedback", True), "volumeStyle": d.get("sound.volumeStyle", "theme"), "connect": d.get("sound.connect", "auto")}
+               "volumeFeedback": d.get("sound.volumeFeedback", True), "volumeStyle": d.get("sound.volumeStyle", "theme"), "connect": d.get("sound.connect", "kde")}
         p = os.path.join(HOME, ".config/wallpapers_QS/sounds/config.json")
         with open(p + ".tmp", "w") as f:
             json.dump(cfg, f)
@@ -829,7 +829,7 @@ def cmd_set(key, raw):
             run([POPCTL, "bt-" + a, mac])
     elif key == "game.on":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "on" if str(raw).lower() in ("1", "true", "on") else "off"])
-    elif key in ("game.auto", "game.background", "game.latency", "boot.film", "boot.film_sound", "nothing.lights", "nothing.matrix"):
+    elif key in ("game.auto", "game.background", "game.latency", "boot.film", "boot.film_sound", "nothing.lights", "nothing.matrix", "fx.toy", "fx.skin", "fx.sign"):
         d[key] = coerce(key, raw); save(d)
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),

@@ -45,6 +45,7 @@ Singleton {
         if (bounced("menu") && menuTitle === title) return
         menuTitle = title; menuItems = items; menuX = x === undefined ? 8 : x; active = "menu"
     }
+    signal fx(string ev)                   // подія системи — предмет теми на неї реагує
     signal glyph(string ev)                // … блимнути під подію без звуку
     signal glyphLevel(real v)              // тема Nothing: смуга світла показує рівень 0…1
     signal shot(string mode)               // знімок екрана: region | screen | window
