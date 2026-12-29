@@ -32,13 +32,20 @@ Item {
         cur = n
         Quickshell.execDetached(["brightnessctl", "-q", "-d", dev, "set", String(n)])
     }
+    // Діоди світять яскравіше й блідіше за екран: пастельний колір на них майже білий. Той самий відтінок — насичений і з поправкою яскравості
+    function led(hex) {
+        const q = Qt.color("#" + hex), s = q.hsvSaturation
+        if (s < 0.06) return [255, 255, 255]
+        const v = Qt.hsva(q.hsvHue, 1 - Math.pow(1 - s, 5), 1, 1)
+        return [v.r, v.g, v.b].map(x => Math.round(255 * Math.pow(x, 1.4)))
+    }
     function setFx(m, c) {
         mode = m; rgbColor = c; setAt = Date.now()
         if (cur === 0) setLevel(Math.max(1, Math.round(maxB / 2)))      // вибрав ефект — значить, хоче світла
-        const n = i => parseInt(c.slice(i, i + 2), 16)
+        const l = led(c)
         // asus-wmi: «1 (зберегти в прошивці) режим R G B швидкість»
         Quickshell.execDetached(["sh", "-c", 'echo "1 $1 $2 $3 $4 1" > "/sys/class/leds/$5/kbd_rgb_mode"; printf \'{"mode": %d, "color": "%s"}\' "$1" "$6" > "$HOME/.cache/kbd-rgb.json"',
-                                 "sh", String(m), String(n(0)), String(n(2)), String(n(4)), dev, c])
+                                 "sh", String(m), String(l[0]), String(l[1]), String(l[2]), dev, c])
     }
     Component.onCompleted: refresh()
     onLiveChanged: if (live) refresh()
