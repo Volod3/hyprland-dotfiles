@@ -116,6 +116,7 @@ ShellRoot {
     readonly property bool wallPause: {
         try { return JSON.parse(userSettings.text() || "{}")["perf.wall_pause"] !== false } catch (e) { return true }
     }
+    readonly property bool toy: { try { return JSON.parse(userSettings.text() || "{}")["fx.toy"] !== false } catch (e) { return true } }
     Coverage { id: cover; pauseCovered: shell.wallPause }
     // сніг за вікнами (видно в проміжках): never — падає завжди; battery — замирає від батареї; always — замирає завжди.
     // На весь екран (F11) сніг зупиняється завжди — його тоді не видно.
@@ -214,6 +215,12 @@ ShellRoot {
                 win: panel
                 cx: shell.cursorX
                 cy: shell.cursorY
+
+                // «Зоряні гори»: небо можна крутити, як платівку (Win+I → Теми → «Предмет теми на столі»)
+                ModuleLoader {
+                    isOn: shell.toy && par.layers.length > 0 && String(par.layers[0].file).includes("/mountains/")
+                    delegate: SkyDisc { parallax: par }
+                }
 
                 ModuleLoader {
                     isOn: shell.isOn("visualizer")

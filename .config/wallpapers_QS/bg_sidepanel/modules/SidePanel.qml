@@ -1055,14 +1055,29 @@ Scope {
                                     font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(17); font.weight: Skin.headW
                                     color: root.theme.text
                                 }
-                                Text {
-                                    width: parent.width
-                                    visible: text.length > 0
-                                    elide: Text.ElideRight
-                                    text: Skin.style === 1 ? root.infoLine.toUpperCase() : root.infoLine
-                                    font.family: root.theme.textFont
-                                    font.pixelSize: Skin.px(12)
-                                    color: root.theme.subtext
+                                Row {
+                                    height: 17; spacing: Skin.px(6)
+                                    Repeater {      // значок — окремо від тексту (див. IconText)
+                                        model: root.infoLine ? root.infoLine.split("  ·  ") : []
+                                        Row {
+                                            id: inf
+                                            required property string modelData
+                                            required property int index
+                                            readonly property var m: modelData.match(/^([\ue000-\uf8ff]|[\udb80-\udbff][\udc00-\udfff])\s*(.*)$/)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: Skin.px(6)
+                                            Text { visible: inf.index > 0; text: "·"; font: infT.font; color: infT.color }
+                                            IconText {
+                                                id: infT
+                                                spacing: 4
+                                                icon: inf.m ? inf.m[1] : ""
+                                                text: { const t = inf.m ? inf.m[2] : inf.modelData; return Skin.style === 1 ? t.toUpperCase() : t }
+                                                font.family: root.theme.textFont
+                                                font.pixelSize: Skin.px(12)
+                                                color: root.theme.subtext
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
@@ -1327,7 +1342,7 @@ Scope {
                                             width: mText.implicitWidth + 26; height: 36; radius: 18
                                             color: mMa.containsMouse ? root.theme.accent : Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.16)
                                             Behavior on color { ColorAnimation { duration: 150 } }
-                                            Text { id: mText; anchors.centerIn: parent; text: "󰝚  Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: Skin.px(13)
+                                            IconText { id: mText; anchors.centerIn: parent; icon: "󰝚"; text: "Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: Skin.px(13)
                                                    color: mMa.containsMouse ? root.theme.onAccent || "#0e1420" : root.theme.text }
                                             MouseArea {
                                                 id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

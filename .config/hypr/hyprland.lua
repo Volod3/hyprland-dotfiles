@@ -36,11 +36,11 @@ hl.on("hyprland.start", function ()
   -- кришку в сеансі обробляє Hyprland (Win+I → Живлення); без сеансу (екран входу) — logind: від батареї сон
   hl.exec_cmd("systemd-inhibit --what=handle-lid-switch --who=Hyprland --why='кришку обробляє Hyprland (Win+I → Живлення)' --mode=block sh -c 'tail --pid=$(pgrep -xo Hyprland) -f /dev/null'")   -- лише поки живий Hyprland
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/remote-access session-start")  -- фільм і вітання; після автовходу — ще й блокування (Win+I → Живлення та сон)
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml")          -- оболонка: панель, меню, сповіщення, OSD, буфер, теми, налаштування
+  hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/qsrun /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml")          -- оболонка: панель, меню, сповіщення, OSD, буфер, теми, налаштування
   hl.exec_cmd("sh -c 'dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE'")   -- hermes-gateway вимкнено (не потрібен, ~280 МБ)
 
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml")
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_pet/shell.qml")
+  hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/qsrun /home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml")
+  hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/qsrun /home/voltimeter/.config/wallpapers_QS/bg_pet/shell.qml")
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/clipd watch")                -- історія буфера обміну
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/remote-desktop")             -- керування з телефона (VNC лише через Tailscale)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/audiod")                      -- звук на навушники одразу при підключенні (Win+I → Звук)

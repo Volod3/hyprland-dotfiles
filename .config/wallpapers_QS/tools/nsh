@@ -8,14 +8,14 @@ QS=$HOME/.config/wallpapers_QS; H=$HOME/.config/hypr; SH=$QS/nshell/shell.qml
 OLD="bg_osd bg_themes bg_sidepanel bg_popups bg_clipboard"
 run() { setsid -f "$@" >/dev/null 2>&1; }
 kq() { pkill -xf "qs -p $QS/$1/shell.qml"; }
-wall() { kq bg_parallax_MDRG; sleep 0.4; run qs -p "$QS/bg_parallax_MDRG/shell.qml"; }
+wall() { kq bg_parallax_MDRG; sleep 0.4; run "$QS/tools/qsrun" "$QS/bg_parallax_MDRG/shell.qml"; }
 powerd() { pkill -f "tools/powerd watch"; sleep 0.3; run python3 "$QS/tools/powerd" watch; }
 # тестові змінні не мають потрапити в робочу оболонку (інакше вона малює на неіснуючому екрані)
 unset NSHELL_SCREEN NSHELL_NOBAR NSHELL_SIDE NSHELL_THEME NSHELL_USER
 case "${1:-}" in
-  start)   pgrep -xf "qs -p $SH" >/dev/null || run qs -p "$SH" ;;
+  start)   pgrep -xf "qs -p $SH" >/dev/null || run "$QS/tools/qsrun" "$SH" ;;
   stop)    kq nshell ;;
-  restart) kq nshell; sleep 0.4; run qs -p "$SH" ;;
+  restart) kq nshell; sleep 0.4; run "$QS/tools/qsrun" "$SH" ;;
   log)     exec qs log -p "$SH" -f ;;
   ipc)     shift; exec qs -p "$SH" ipc call "$@" ;;
   mem)     for p in $(pgrep -x qs; pgrep -x quickshell; pgrep -x waybar; pgrep -x swaync); do
@@ -31,8 +31,8 @@ case "${1:-}" in
   rollback)
     kq nshell; cat "$H/hyprland.lua.before-nshell" > "$H/hyprland.lua"
     systemctl --user unmask swaync >/dev/null 2>&1; systemctl --user start swaync; run waybar
-    for o in $OLD; do run qs -p "$QS/$o/shell.qml"; done
+    for o in $OLD; do run "$QS/tools/qsrun" "$QS/$o/shell.qml"; done
     # гучність/яскравість і Win+I вже йдуть через nshell — лишаємо його без панелі. Повністю старі файли: ~/.local/share/desktop-backups
-    sleep 0.4; NSHELL_NOBAR=1 run qs -p "$SH" ;;
+    sleep 0.4; NSHELL_NOBAR=1 run "$QS/tools/qsrun" "$SH" ;;
   *) sed -n '2,7p' "$0" ;;
 esac

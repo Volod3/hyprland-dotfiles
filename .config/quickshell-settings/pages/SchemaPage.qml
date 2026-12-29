@@ -573,6 +573,7 @@ Item {
                                         x: 0; y: 12
                                         width: parent.width
                                         sourceComponent: KbdLight {
+                                            preview: true
                                             font: Theme.mono; px: n => Skin.px(n)
                                             cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute
                                             cTrack: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07); cHover: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13); cOnAccent: Theme.bg0

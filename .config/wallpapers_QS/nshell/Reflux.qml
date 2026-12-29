@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Shapes
 
@@ -7,14 +8,16 @@ import QtQuick.Shapes
 //  Тема «Drunken Goddess Reflux»: барна стійка Пандемоніуму на столі.
 //  За правилами гри: три однакові чарки, міцність (ABV) прихована. Ти п'єш, потім Femme. У кого сп'яніння дійде до межі — той програв раунд.
 //  Монети — на «Deceptions»: Check — підгледіти одну чарку, Change — налити нові.
-//  Вкладки під стійкою — решта бару: келих (заряд), карта Femme, монета «подвоїти чи програти», пляшки (музика й інструмент), останнє замовлення (таймер).
+//  Вкладки під стійкою — решта бару: келих (заряд), карта Femme, монета «подвоїти чи програти», пляшки (музичний автомат та інструмент), останнє замовлення (таймер).
 //  Сцени малює shared/bar.frag, карту — shared/holo.frag. Портрет і монета — з офіційних матеріалів гри (tools/themes/gen_reflux.py), у репозиторії їх немає.
+//  Музика гри: на чарках звучить тема раунду, і що ти п'яніший, то глухіше й повільніше вона пливе (tools/deck); у «Пляшках» — автомат з усіма треками.
+//  Дістає її з установленої гри tools/themes/game_reflux.py.
 // ═══════════════════════════════════════════════════════════════════
 Gizmo {
     id: rx
-    key: "reflux"; shader: Qt.resolvedUrl("bar.frag.qsb"); w: 372; h: 356; foot: 52; hot: [2, 88, 368, 266]; clickAct: true; caption: false; free: toy === "game"
+    key: "reflux"; shader: Qt.resolvedUrl("bar.frag.qsb"); w: 372; h: 356; foot: 52; hot: toy === "music" && scored ? [2, 88, 368, 224] : [2, 88, 368, 266]; clickAct: true; caption: false; free: toy === "game"
     toys: [ { id: "game", n: "Чарки", h: "у кого сп'яніння дійде до 21 — програв" }, { id: "glass", n: "Келих", h: "заряд батареї · потягни — розхлюпається" }, { id: "card", n: "Карта", h: "клік — перевернути" },
-            { id: "coin", n: "Монета", h: "клік — ставка 5: рогата подвоює" }, { id: "music", n: "Пляшки", h: "грають разом з музикою · клік — нота" }, { id: "timer", n: "Таймер", h: "коліщатко — хвилини, клік — старт" } ]
+            { id: "coin", n: "Монета", h: "клік — ставка 5: рогата подвоює" }, { id: "music", n: "Пляшки", h: "автомат: музика гри · по пляшках можна грати" }, { id: "timer", n: "Таймер", h: "коліщатко — хвилини, клік — старт" } ]
     tex: coinTex
     Image { id: coinTex; source: rx.art + "coin.png"; visible: false; mipmap: true }
     readonly property string art: "file://" + S.qs + "/bg_parallax_MDRG/assets/parallax_backgrounds/reflux/"
@@ -31,26 +34,52 @@ Gizmo {
     property string phase: "you"              // you | wait | over
     property string line: ""
     FileView { id: mem; path: S.home + "/.cache/nshell-reflux.json"; blockLoading: true; printErrors: false }
-    Component.onCompleted: { try { const m = JSON.parse(mem.text()); coins = m.coins; wins = m.wins } catch (e) {} pour() }
-    function save() { mem.setText(JSON.stringify({ coins: coins, wins: wins })) }
+    Component.onCompleted: { try { const m = JSON.parse(mem.text()); coins = m.coins; wins = m.wins; mute = !!m.mute; track = m.track || 0 } catch (e) {} pour() }
+    function save() { mem.setText(JSON.stringify({ coins: coins, wins: wins, mute: mute, track: track })) }
+    // ── музика бою: починається з першою чаркою, тане, коли гру полишили ──
+    property bool mute: false
+    readonly property string mdir: S.qs + "/sounds/original/reflux/music/"
+    FileView { id: tl; path: rx.mdir + "titles.json"; blockLoading: true; printErrors: false }
+    readonly property var titles: { try { return JSON.parse(tl.text()) } catch (e) { return [] } }
+    readonly property bool scored: titles.length > 0
+    readonly property bool busyElse: Mpris.players.values.some(p => p.isPlaying)                   // грає своя музика — не заважаємо
+    Process { id: band; stdinEnabled: true; command: [S.tools + "/deck", "bar", rx.mdir] }
+    function tell(x) { if (band.running) band.write(x + "\n") }
+    function vibe() {
+        if (!scored || mute || busyElse || Stat.profile === "power-saver") return
+        hush.interval = 40000; hush.restart()
+        if (!band.running) band.running = true
+        tell("set " + ((round - 1) % 5 + 1)); tell("drunk " + (Math.min(1, you / limit)).toFixed(2))
+    }
+    function quiet() { hush.stop(); tell("off") }
+    Timer { id: hush; onTriggered: rx.quiet() }
+    onLiveChanged: if (!live && band.running) { hush.interval = 4000; hush.restart() }
+    onBusyElseChanged: if (busyElse) quiet()
+    function line_(ev, ms) { Sh.tool(["sfx", ev]); tell("duck 0.45"); duckT.interval = ms || 2200; duckT.restart() }      // репліка — музика тихішає
+    Timer { id: duckT; onTriggered: rx.tell("duck 1") }
+    Timer { id: cntT; interval: 720; property int v: 0; onTriggered: Sh.tool(["sfx", "up" + v]) }                          // рахунок росте — нота з гри
+    property real dz: phase === "over" && you >= limit ? 1 : Math.max(0, Math.min(1, (you - 6) / 13))                      // наскільки пливе в очах
+    Behavior on dz { NumberAnimation { duration: 1400; easing.type: Easing.InOutQuad } }
+    property real tt: 0
+    onStep: dt => { if (dz > 0.01) tt += dt }
     function pour() { const a = []; while (a.length < 3) { const v = 1 + Math.floor(Math.random() * 9); if (!a.includes(v)) a.push(v) } abv = a; gone = ["", "", ""]; seen = [false, false, false]; phase = "you" }
     function put(l, i, v) { const c = l.slice(); c[i] = v; return c }
     function drink(i) {
         if (phase === "over") { again(); return }
         if (phase !== "you" || gone[i]) return
-        gone = put(gone, i, "you"); you += abv[i]; phase = "wait"; Sh.tool(["sfx", "drink:toy"])
+        gone = put(gone, i, "you"); you += abv[i]; phase = "wait"; Sh.tool(["sfx", "drink:toy"]); vibe(); if (scored) { cntT.v = abv[i]; cntT.restart() }
         if (you >= limit) finish(false); else femT.start()
     }
     // Femme теж не знає міцності — але іноді «відчуває» найслабшу
     Timer { id: femT; interval: 1100; onTriggered: {
         const l = [0, 1, 2].filter(i => !rx.gone[i]); l.sort((a, b) => rx.abv[a] - rx.abv[b]); const i = Math.random() < 0.42 ? l[0] : l[Math.floor(Math.random() * l.length)]
-        rx.gone = rx.put(rx.gone, i, "fem"); rx.fem += rx.abv[i]; Sh.tool(["sfx", Math.random() < 0.4 ? "femme:toy" : "drink:toy"])
+        rx.gone = rx.put(rx.gone, i, "fem"); rx.fem += rx.abv[i]; rx.line_(rx.scored ? (rx.abv[i] > 5 ? "femme-high:femme" : "femme-low:femme") : Math.random() < 0.4 ? "femme:toy" : "drink:toy")
         if (rx.fem >= rx.limit) rx.finish(true); else nextT.start() } }
     Timer { id: nextT; interval: 1500; onTriggered: { rx.turn++; rx.coins++; rx.save(); rx.pour(); Sh.tool(["sfx", "pour:toy"]) } }
     function finish(win) {
         phase = "over"
-        if (win) { coins += 16; wins++; Sh.tool(["sfx", "win:toy2"]); say("No one's ever done this to me before... Ahh, you're incredible, darling.") }
-        else { Sh.tool(["sfx", "lose:error"]); say("Surrender your life to me, darling. Let's spend eternity together.") }
+        if (win) { coins += 16; wins++; Sh.tool(["sfx", "win:toy2"]); tell("me win"); say("No one's ever done this to me before... Ahh, you're incredible, darling.") }
+        else { Sh.tool(["sfx", "lose:error"]); tell("me lose"); say("Surrender your life to me, darling. Let's spend eternity together.") }
         save()
     }
     // ── решта бару ──
@@ -67,6 +96,27 @@ Gizmo {
         else if (id === "music") strike()
         else if (id === "card") { back = !back; if (back) fate = fates[Math.floor(Math.random() * fates.length)]; Sh.tool(["sfx", back ? "card:toy2" : "tab:toy2"]) }
     }
+    // ── автомат: усі треки гри. Грає mpv, тож трек видно в боковій панелі й на екрані блокування, працюють клавіші музики ──
+    property int track: 0
+    readonly property var mp: Mpris.players.values.find(p => p.trackAlbum === "Drunken Goddess Reflux") || null
+    readonly property bool jukeOn: !!mp && mp.isPlaying
+    Process { id: juke }
+    onMpChanged: if (!mp) { stopT.stop() }
+    readonly property string now: mp ? mp.trackTitle : ""
+    onNowChanged: { const i = titles.indexOf(now); if (i >= 0 && i !== track) { track = i; save() } }
+    function spinUp(i) {
+        track = (i + titles.length) % titles.length; save(); quiet()
+        const p = Mpris.players.values.find(x => x.isPlaying && x !== mp); if (p && p.canPause) p.pause()
+        juke.running = false
+        juke.command = ["mpv", "--no-config", "--script=/etc/mpv/scripts/mpris.so", "--no-video", "--no-terminal", "--loop-playlist=inf", "--volume=70", "--audio-client-name=Drunken Goddess Reflux", "--playlist-start=" + track, mdir + "tracks"]
+        juke.running = true
+    }
+    function jump(d) { Sh.tool(["sfx", "bottle:tab"]); if (mp) { if (d > 0) mp.next(); else mp.previous(); if (!mp.isPlaying) mp.play() } else spinUp(track + d) }
+    function juken() { Sh.tool(["sfx", "focus:tab"]); if (mp) mp.togglePlaying(); else spinUp(track) }
+    onJukeOnChanged: if (jukeOn) stopT.stop(); else if (mp) stopT.restart()
+    Timer { id: stopT; interval: 90000; onTriggered: if (!rx.jukeOn) { if (rx.mp) rx.mp.stop(); juke.running = false } }        // пауза довша за півтори хвилини — не тримаємо програвач у пам'яті
+    // провести мишкою по пляшках — переливи
+    onRawXChanged: if (down && toy === "music") { const n = Math.floor((rawX - 10) / 44); if (n !== hitN) strike() }
     function strike() { const n = Math.floor((rawX - 10) / 44); if (n < 0 || n > 7) return; hitN = n; flash(); Sh.tool(["sfx", "volume", 25 + n * 10]) }
     Timer { id: coinT; interval: 1330; onTriggered: { const won = rx.next === 0; if (rx.bet) { rx.coins += won ? rx.bet : -rx.bet; rx.save() } rx.res = won ? "+" + (rx.bet || 1) : "−" + rx.bet; if (won && !rx.bet) { rx.coins++; rx.save() } Sh.tool(["sfx", won ? "coin-win:toy2" : "coin-lose:toy"]) } }
     property bool back: false
@@ -75,9 +125,9 @@ Gizmo {
                                 "Вода теж напій. Випий склянку.", "Ця ніч довша, ніж здається.", "Збережи файл. Просто повір мені.", "Скажи «так» — і подивимось, що буде."]
     onToyChanged: { res = ""; if (toy !== "card") back = false }
     onEvent: ev => { if (ev !== "toy" && ev !== "toy2" && ev !== "volume" && (toy === "glass" || toy === "timer")) shake(0.5) }
-    function again() { round++; turn = 1; you = 0; fem = 0; say(""); pour(); Sh.tool(["sfx", "cheers:toy2"]) }
-    function check() { const l = [0, 1, 2].filter(i => !gone[i] && !seen[i]); if (phase !== "you" || coins < 5 || l.length < 2) return; coins -= 5; seen = put(seen, l[Math.floor(Math.random() * l.length)], true); Sh.tool(["sfx", "femme:toy2"]); save() }
-    function change() { if (phase !== "you" || coins < 3) return; coins -= 3; pour(); Sh.tool(["sfx", "pour:toy2"]); save() }
+    function again() { round++; turn = 1; you = 0; fem = 0; say(""); pour(); vibe(); line_("cheers:toy2", 2400) }
+    function check() { const l = [0, 1, 2].filter(i => !gone[i] && !seen[i]); if (phase !== "you" || coins < 5 || l.length < 2) return; coins -= 5; seen = put(seen, l[Math.floor(Math.random() * l.length)], true); line_("check:femme"); vibe(); save() }
+    function change() { if (phase !== "you" || coins < 3) return; coins -= 3; pour(); line_("change:pour"); vibe(); save() }
     function say(x) { line = x; if (x) lineT.restart() }
     Timer { id: lineT; interval: 9000; onTriggered: rx.line = "" }
     Connections { target: Sh; function onFx(ev) {
@@ -142,7 +192,7 @@ Gizmo {
               onTextChanged: { scale = 0.3; scale = 1 } Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } } }
         T { anchors.horizontalCenter: parent.horizontalCenter; y: 87; visible: sh.who === "you" || sh.who === "fem"; text: sh.who === "you" ? "YOU" : "FEMME"; font.pixelSize: 10; font.weight: Font.Bold; color: sh.who === "you" ? "#7dff5a" : "#d07bff" }
         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 9; width: 54; height: 4; radius: 2; color: "transparent"; border.width: 2; border.color: S.accent; opacity: sma.containsMouse && rx.phase === "you" && !sh.who ? 0.9 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } }
-        MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rx.drink(sh.n) }
+        MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rx.drink(sh.n); onEntered: if (rx.phase === "you" && !sh.who && rx.scored) Sh.tool(["sfx", "focus"]) }
     }
     component Gauge: Rectangle {
         property real v: 0
@@ -165,6 +215,8 @@ Gizmo {
         }
         Page {
             page: "game"
+            layer.enabled: rx.dz > 0.01; layer.smooth: true
+            layer.effect: ShaderEffect { property real d: rx.dz; property real t: rx.tt; fragmentShader: Qt.resolvedUrl("drunk.frag.qsb") }
         // темна стійка під усім: на строкатих шпалерах гру добре видно
         Rectangle { x: 2; y: 198; width: 368; height: 158; radius: 14; color: "#c4110a0f"; border.width: 1; border.color: "#40ffb3d6" }
         // дошка рахунку
@@ -180,6 +232,11 @@ Gizmo {
                           NumberAnimation { id: bump; target: sc; property: "scale"; from: 1.5; to: 1; duration: 420; easing.type: Easing.OutBack } }
                     Rectangle { x: 24; y: 74; width: 42; height: 1.5; color: "#8a5561" }
                     Num { y: 76; width: 90; text: rx.limit; font.pixelSize: 17; color: "#c9a8b4" } } }
+        }
+        Glyph {                                    // музика гри: увімкнути / стишити
+            visible: rx.scored; x: 332; y: 94; text: rx.mute ? "󰝛" : "󰝚"; font.pixelSize: 19; color: rx.mute ? "#a08a93" : S.accent; area: ntA
+            Rectangle { id: ntA; z: -1; anchors.centerIn: parent; width: 32; height: 32; radius: 16; color: ntM.containsMouse ? "#d0251019" : "#a0140a10"; border.width: 1; border.color: "#40ffb3d6"
+                        MouseArea { id: ntM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { rx.mute = !rx.mute; rx.save(); if (rx.mute) rx.quiet(); else rx.vibe() } } }
         }
         // чарки на стійці
         Rectangle { x: 42; y: 305; width: 288; height: 8; radius: 3; color: "#2a141c"; border.width: 1; border.color: "#6b3a4a" }
@@ -247,7 +304,16 @@ Gizmo {
         Page {
             page: "music"
             readonly property var pl: Stat.player
-            Num { x: 20; y: 99; width: 332; horizontalAlignment: Text.AlignLeft; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: S.dot; font.weight: Skin.headW; font.pixelSize: 17; text: parent.pl && parent.pl.trackTitle ? parent.pl.trackTitle : "Зіграй на пляшках"; style: Text.Outline; styleColor: "#a0100810" }
+            Num { x: 20; y: 99; width: 332; horizontalAlignment: Text.AlignLeft; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: S.dot; font.weight: Skin.headW; font.pixelSize: 17; style: Text.Outline; styleColor: "#a0100810"
+                  text: rx.mp ? rx.now : parent.pl && parent.pl.isPlaying && parent.pl.trackTitle ? parent.pl.trackTitle : rx.scored ? rx.titles[rx.track] : "Зіграй на пляшках" }
+            Row {                                  // кнопки автомата — на стійці під пляшками
+                visible: rx.scored
+                anchors.horizontalCenter: parent.horizontalCenter; y: 317; spacing: 8
+                Brush { width: 58; height: 28; text: ""; ink: "#e0351324"; onHit: rx.jump(-1); Glyph { anchors.centerIn: parent; text: "󰒮"; color: "#fff1f6"; font.pixelSize: 17; alive: false } }
+                Brush { width: 96; height: 28; text: ""; onHit: rx.juken(); Glyph { anchors.centerIn: parent; text: rx.jukeOn ? "󰏤" : "󰐊"; color: "#1a0610"; font.pixelSize: 19; alive: false } }
+                Brush { width: 58; height: 28; text: ""; ink: "#e0351324"; onHit: rx.jump(1); Glyph { anchors.centerIn: parent; text: "󰒭"; color: "#fff1f6"; font.pixelSize: 17; alive: false } }
+            }
+            Lab { visible: rx.scored; anchors.right: parent.right; anchors.rightMargin: 20; y: 125; text: (rx.track + 1) + " / " + rx.titles.length }
         }
         Page {
             page: "timer"

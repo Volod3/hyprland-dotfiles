@@ -200,15 +200,15 @@ Scope {
                     Rectangle {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         height: 32; radius: 16
-                        width: clrW.advanceWidth + 26
-                        TextMetrics { id: clrW; font: clr.font; text: "󰆴  Точно очистити?" }
+                        width: clrW.advanceWidth + 26 + Math.round(clr.font.pixelSize * 1.62)
+                        TextMetrics { id: clrW; font: clr.font; text: "Точно очистити?" }
                         visible: root.items.length > 0
                         color: cma.containsMouse || root.confirmClear ? S.a(S.warn, 0.18) : root.cCard
                         Behavior on color { ColorAnimation { duration: 160 } }
                         Glass { rim: 0.4; lens: 5 }
-                        Label {
+                        IconText {
                             id: clr; anchors.centerIn: parent
-                            text: root.confirmClear ? "󰆴  Точно очистити?" : "󰆴  Очистити"
+                            icon: "󰆴"; text: root.confirmClear ? "Точно очистити?" : "Очистити"
                             font.family: S.sans; font.pixelSize: S.px(12)
                             color: root.confirmClear || cma.containsMouse ? root.cWarn : root.cSub
                         }
@@ -278,9 +278,9 @@ Scope {
                             color: on ? root.cAccent : (fma.containsMouse ? root.cCardHover : root.cCard)
                             Glass { rim: on ? 0.8 : 0.36; lens: 4 }
                             Behavior on color { ColorAnimation { duration: 140 } }
-                            Label {
+                            IconText {
                                 id: chip; anchors.centerIn: parent
-                                text: modelData.icon + "  " + modelData.name
+                                icon: modelData.icon; text: modelData.name
                                 font.family: S.sans; font.pixelSize: S.px(12)
                                 color: parent.on ? root.cOnAccent : root.cText
                             }
@@ -359,12 +359,13 @@ Scope {
                                 }
                             }
                             // підпис унизу
-                            Label {
+                            IconText {
                                 x: 14
                                 anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+                                icon: row.modelData.pinned ? "󰐃" : ""
                                 font.pixelSize: S.px(11); color: root.cSub
                                 font.family: S.sans
-                                text: (row.modelData.pinned ? "󰐃 " : "") + root.ago(row.modelData.time) + " · " +
+                                text: root.ago(row.modelData.time) + " · " +
                                       (row.modelData.thumb ? "файл · " + row.modelData.thumb.split("/").pop()
                                        : row.isImg ? "зображення · " + root.sizeText(row.modelData.size)
                                                  : row.modelData.chars + " симв." + (row.modelData.lines > 1 ? " · " + row.modelData.lines + " рядк." : ""))

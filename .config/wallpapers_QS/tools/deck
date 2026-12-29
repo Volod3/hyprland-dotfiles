@@ -1,0 +1,4 @@
+#!/bin/sh
+# deck — живий звук іграшок тем: «небо-платівка» (Гори) і музика бару (Reflux). Команди — tools/themes/deck.py.
+P="$HOME/.local/share/parallax-venv/bin/python"; [ -x "$P" ] || P=python3
+exec "$P" -B "$(dirname "$(readlink -f "$0")")/themes/deck.py" "$@"

@@ -49,7 +49,7 @@ Scope {
         const m = mon; if (!m || !m.activeWorkspace) return
         const spec = m.lastIpcObject && m.lastIpcObject.specialWorkspace ? m.lastIpcObject.specialWorkspace.id : 0
         const l = all.filter(c => c.mapped && !c.hidden && c.monitor === m.id && (c.workspace.id === m.activeWorkspace.id || c.pinned))
-        game = l.some(c => c.fullscreen)
+        game = l.some(c => c.fullscreen >= 2)       // 1 — лише розгорнуте (єдине на столі)
         for (const a in store) if (!all.some(c => c.address === a)) delete store[a]
         const out = {}; let fl = false
         if (!game && !spec) for (let i = 0; i < l.length; i++) {

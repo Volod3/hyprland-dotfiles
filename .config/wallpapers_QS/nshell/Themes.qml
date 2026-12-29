@@ -92,16 +92,18 @@ Scope {
     }
     // коло рушає, коли нові шпалери вже розпаковані — без затримки на першому кадрі
     property bool begun: false
-    function begin() { if (begun || !switching) return; begun = true; lateT.stop(); revealA.restart(); applyT.restart() }
+    function begin() { if (begun || !switching) return; begun = true; lateT.stop(); revealA.restart() }
     Timer { id: lateT; interval: 900; onTriggered: root.begin() }
-    // tools/theme — трохи згодом, коли коло вже накрило більшу частину екрана (перезавантаження шпалер не видно)
-    Timer { id: applyT; interval: 380; onTriggered: { applier.command = [root.ctl, "set", root.target.id]; applier.running = true } }
+    // tools/theme — лише коли коло накрило весь екран: зміна кольорів і шрифтів усієї оболонки займає 0.2–0.4 с,
+    // і раніше саме на стільки завмирало коло посеред руху. Тепер ця пауза припадає на нерухому картинку — її не видно.
+    function commit() { applier.command = [root.ctl, "set", root.target.id]; applier.running = true }
     // справжні шпалери вантажаться асинхронно — чекаємо, тоді розчиняємо меню
-    Timer { id: settleT; interval: 650; onTriggered: fadeA.restart() }
+    Timer { id: settleT; interval: 520; onTriggered: fadeA.restart() }
     NumberAnimation {
         id: revealA; target: root; property: "revealR"
         from: 0; to: Math.hypot(Math.max(root.revealX, 1920 - root.revealX), Math.max(root.revealY, 1080 - root.revealY)) + 60
         duration: 820; easing.type: Easing.InOutCubic
+        onFinished: root.commit()
     }
     SequentialAnimation {
         id: fadeA
@@ -268,9 +270,9 @@ Scope {
                             anchors.top: thumbBox.bottom; anchors.topMargin: 12
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 7
-                            Text {
+                            IconText {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: card.t.icon + "  " + card.t.name
+                                icon: card.t.icon; text: card.t.name
                                 color: card.isSel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
                                 font.pixelSize: S.px(15); font.weight: Font.DemiBold
                                 font.family: S.sans

@@ -49,7 +49,8 @@ Item {
                             if (!c.mapped || c.hidden) continue
                             const w = c.workspace.id
                             if (w !== wsId && !(sp && w === sp)) continue
-                            if (c.fullscreen) { fs = true; break }
+                            if (c.fullscreen >= 2) {       // 1 — лише розгорнуте: єдине вікно на столі, шпалери видно по краях
+                                fs = true; break }
                             // лише видима на цьому екрані частина вікна
                             const x0 = Math.max(c.at[0], m.x), y0 = Math.max(c.at[1], m.y)
                             const x1 = Math.min(c.at[0] + c.size[0], m.x + m.width), y1 = Math.min(c.at[1] + c.size[1], m.y + m.height)

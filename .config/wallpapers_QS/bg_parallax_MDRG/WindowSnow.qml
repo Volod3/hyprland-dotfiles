@@ -49,7 +49,7 @@ Item {
                     const name = ws.screenObj ? ws.screenObj.name : ""
                     const m = mons.find(x => x.name === name) || mons[0]
                     const wsId = m.activeWorkspace.id
-                    ws.sync(cl.filter(c => c.mapped && !c.hidden && c.workspace.id === wsId && !c.fullscreen && c.size[0] > 120)
+                    ws.sync(cl.filter(c => c.mapped && !c.hidden && c.workspace.id === wsId && c.fullscreen < 2 && c.size[0] > 120)
                               .map(c => ({ x: c.at[0] - m.x, y: c.at[1] - m.y, w: c.size[0], a: c.address })))
                 } catch (e) { }
             }

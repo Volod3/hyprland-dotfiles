@@ -147,6 +147,8 @@ def main():
         subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sfx_reflux.py")], timeout=150, check=True)
     except Exception as e:  # noqa: BLE001 — без трейлерів грають синтезовані звуки з sounds/reflux
         print("звуки:", e)
+    # гру встановлено — її музика й справжні звуки, у фоні (хвилина-дві); нема — лишаються трейлери
+    subprocess.Popen([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_reflux.py")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     print("готово:", OUT)
 
 
