@@ -75,6 +75,7 @@ Singleton {
     property int ram: 0
     property int temp: 0
     property var _last: null
+    property real _at: 0
     property string tempPath: ""
     FileView { id: fStat; path: "/proc/stat"; blockLoading: true }
     FileView { id: fMem; path: "/proc/meminfo"; blockLoading: true }
@@ -84,7 +85,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: st.tempPath = text.trim() } }
     Timer {
         property int n: 0
-        interval: n < 2 ? 180 : 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0       // перші два виміри — одразу, щоб не показувати 0%
+        interval: n < 2 ? 110 : 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0       // другий вимір — поки панелька ще не розсунулась: число не перескакує на очах
         onRunningChanged: n = 0
         onTriggered: { n++; st.sample() }
     }
@@ -93,8 +94,8 @@ Singleton {
             fStat.reload(); fMem.reload(); if (st.tempPath) fTemp.reload()
             const v = fStat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
             const tot = v.reduce((a, b) => a + b, 0), idle = v[3] + v[4]
-            if (st._last && tot > st._last[0]) st.cpu = Math.round(100 * (1 - (idle - st._last[1]) / (tot - st._last[0])))
-            st._last = [tot, idle]
+            if (st._last && tot > st._last[0] && Date.now() - st._at < 5000) st.cpu = Math.round(100 * (1 - (idle - st._last[1]) / (tot - st._last[0])))
+            st._last = [tot, idle]; st._at = Date.now()       // давній вимір — це середнє за години, його не показуємо
             const m = k => { const r = new RegExp(k + ":\\s+(\\d+)").exec(fMem.text()); return r ? Number(r[1]) : 1 }
             st.ram = Math.round(100 * (1 - m("MemAvailable") / m("MemTotal")))
             if (st.tempPath) st.temp = Math.round(Number(fTemp.text()) / 1000)

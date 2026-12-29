@@ -46,11 +46,14 @@ Variants {
             onVisibleChanged: if (visible) fallA.restart()
             Glass {
                 hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6
-                mouse: Qt.vector2d(bh.point.position.x, bh.point.position.y)
+                mouse: Qt.vector2d(bb.mx - bb.x - (bb.parent ? bb.parent.x : 0), bb.my)
                 lit: bh.hovered ? 1 : 0
                 Behavior on lit { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
             }
-            HoverHandler { id: bh }
+            // курсор — у координатах панелі: бульбашка розсувається під ним, а світло лишається на місці; пішов — світло гасне там, де було
+            property real mx: -999; property real my: 0
+            readonly property bool over: bh.hovered
+            HoverHandler { id: bh; onPointChanged: if (hovered) { bb.mx = point.scenePosition.x; bb.my = point.scenePosition.y } }
             property Item hot: null                            // кнопка під курсором
             property bool rigid: false                         // бульбашка саме розсувається — підсвітка їде разом із кнопкою, без пружини
             Binding { target: dr; property: "gx"; value: bb.hot ? bb.hot.x + bb.hot.ox : 0; when: bb.hot !== null; restoreMode: Binding.RestoreNone }
@@ -60,7 +63,7 @@ Variants {
                 property real gx: 0; property real gw: 20
                 property bool seen: opacity > 0.02
                 x: row.x + gx + 1; width: gw - 2; y: bar.u(5); height: S.barH - bar.u(13); radius: height * 0.42
-                color: S.a(S.text, 0.12); opacity: bb.hot && row.children.length > 1 ? 1 : 0; visible: opacity > 0
+                color: S.a(S.text, 0.12); opacity: bb.hot && row.children.length > 1 ? (bb.hot.shown ?? 1) : 0; visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 Behavior on gx { enabled: dr.seen && !bb.rigid; SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.2 } }
                 Behavior on gw { enabled: dr.seen && !bb.rigid; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
@@ -81,6 +84,7 @@ Variants {
             property string widest: ""         // найширший звичайний вміст («88%»): місце під нього стале, сусіди не їздять
             property string time: ""           // годинник: цифри шрифтом Nothing (крапковий), кожна у своїй клітинці
             property bool still: false         // без анімації ширини
+            property real shown: 1             // наскільки кнопка вже проступила: підсвітка не випереджає її
             property real ox: 0                // зсув відносно ряду бульбашки, якщо кнопка лежить глибше
             property Item bub: parent ? parent.parent : null
             signal clicked(var mouse)
@@ -280,8 +284,8 @@ Variants {
             Bubble {
                 id: bat; order: 4
                 rigid: dwA.running
-                HoverHandler { id: hh; onHoveredChanged: { if (hovered) { Stat.watchers++; drawer.want = true } else { Stat.watchers--; closeT.restart() } } }
-                Timer { id: closeT; interval: 260; onTriggered: if (!hh.hovered) drawer.want = false }
+                onOverChanged: { if (over) { Stat.watchers++; drawer.want = true } else { Stat.watchers--; closeT.restart() } }      // уся бульбашка, з похилими краями
+                Timer { id: closeT; interval: 260; onTriggered: if (!bat.over) drawer.want = false }
                 Item {                              // при наведенні виїжджають температура, процесор і пам'ять — разом із краєм бульбашки, як у waybar
                     id: drawer
                     property bool want: false
@@ -289,15 +293,16 @@ Variants {
                     readonly property real room: bar.width - mid.x - mid.width - 4 - bat.side * 2 - batC.width - b2.width - b3.width - b4.width - b5.width
                     readonly property int fit: room >= c1.width + c2.width + c3.width ? 3 : room >= c1.width + c2.width ? 2 : room >= c1.width ? 1 : 0
                     readonly property real full: (fit > 0 ? c1.width : 0) + (fit > 1 ? c2.width : 0) + (fit > 2 ? c3.width : 0)
-                    clip: true; height: S.barH
+                    height: S.barH
                     width: want ? full : 0
                     visible: width > 0
                     Behavior on width { NumberAnimation { id: dwA; duration: drawer.want ? 820 : 640; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.02, 0.12, 1, 1, 1] } }      // м'який старт і довге гальмування
                     // показники стоять на місці, а край бульбашки, від'їжджаючи, відкриває їх по одному
                     component Load: Cell {
                         still: true; pad: bar.u(4); widest: "88%"; bub: bat; ox: drawer.x + drow.x
-                        readonly property real seen: Math.max(0, Math.min(1, (drow.x + x + width) > 0 ? (drow.x + x + width * 0.75) / (width * 0.5) : 0))
-                        opacity: seen; scale: 0.8 + 0.2 * seen
+                        // проступає, лише коли вже цілий усередині бульбашки (запас — її похилий бік): цифри ніколи не обрізані
+                        readonly property real seen: Math.max(0, Math.min(1, 1 + (drow.x + x + 1) / bar.u(18)))
+                        opacity: seen; shown: seen
                         onClicked: Sh.popup("sys")
                     }
                     Row {
