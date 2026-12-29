@@ -20,10 +20,15 @@ Singleton {
     signal popup(string name)              // вікна Popups.qml: audio, net, bt, sys, cal, dev, power
     signal settings(int page, string find) // page -1 — просто відкрити / закрити
     signal clipboard()
+    signal opened(string who)              // відкрилося вікно who — решта має закритися
     signal themes()
 
     // клік по кнопці, що відкрила вікно, спершу закриває його через захоплення фокуса — не відкривати одразу знову
     function bounced(n) { return lastClosed === n && Date.now() - lastClosedAt < 300 }
+    property double hiddenAt: 0            // коли востаннє почало зникати якесь вікно
+    function settle() { return Math.max(0, 190 - (Date.now() - hiddenAt)) }
+    onActiveChanged: { if (active !== "") opened("sheet"); if (_was !== "") hiddenAt = Date.now(); _was = active }
+    property string _was: ""
     function close() { if (active !== "") { lastClosed = active; lastClosedAt = Date.now(); active = "" } }
     function open(n) { active = n }
     function toggle(n) { if (active === n) close(); else if (!bounced(n)) active = n }

@@ -88,7 +88,8 @@ Scope {
 
     Connections { target: Sh; function onClipboard() { if (root.shown) root.close(); else if (Date.now() - root.closedAt > 300) root.openNow() } }
     property double closedAt: 0
-    onShownChanged: if (!shown) closedAt = Date.now()
+    onShownChanged: if (!shown) { closedAt = Date.now(); Sh.hiddenAt = Date.now() } else { Sh.opened("clip"); Sh.close() }
+    Connections { target: Sh; function onOpened(who) { if (who !== "clip") root.close() } }
     IpcHandler {
         target: "clipboard"
         function toggle(): void { if (root.shown) root.close(); else root.openNow() }
@@ -161,11 +162,14 @@ Scope {
             height: parent.height
             radius: S.r
             color: "transparent"
-            Glass { tint: root.cBg; rim: 0.62; lens: 9; glow: S.a(S.accent, 0.25) }
+            Backdrop { id: bd; settle: Sh.settle; screen: win.screen; active: win.visible; onReadyChanged: card.up = ready }
+            Liquid { backdrop: bd; tint: S.liquid; glow: S.a(S.accent, 0.3); shine: card.on; at: Qt.point(win.margins.left, win.margins.top) }
+            property bool up: false
+            readonly property bool on: up && root.shown
 
-            opacity: root.shown ? 1 : 0
-            scale: root.shown ? 1 : 0.96
-            x: root.shown ? 0 : 18
+            opacity: on ? 1 : 0
+            scale: on ? 1 : 0.92
+            x: on ? 0 : 18
             transformOrigin: Item.TopRight
             Behavior on opacity { NumberAnimation { duration: 200 } }
             Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }

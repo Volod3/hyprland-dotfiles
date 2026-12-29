@@ -20,6 +20,7 @@ ShellRoot {
     // бокова панель (bg_sidepanel): плитки, обране, повзунки, плеєр, підсвітка й пошук програм поруч
     SidePanel {
         id: side
+        settle: Sh.settle
         onOpenChanged: if (open) Sh.open("dash"); else if (Sh.active === "dash") Sh.close()
     }
     Connections { target: Sh; function onActiveChanged() { side.open = Sh.active === "dash" } }
@@ -39,14 +40,14 @@ ShellRoot {
         if (page < 0 && setOpen) { setOpen = false; return }
         if (page >= 0) { setPage = page; if (setL.item) { setL.item.find = ""; setL.item.page = page; setL.item.find = find } }
         setFind = page >= 0 ? find : ""
-        Sh.close()
+        Sh.opened("settings"); Sh.close()
         setOpen = true
     }
     Connections { target: Sh; function onSettings(page, find) { root.settings(page, find) } }
     LazyLoader {
         id: setL
         active: root.setOpen
-        Settings { page: root.setPage; find: root.setFind; onCloseReq: root.setOpen = false; onPageChanged: root.setPage = page }
+        Settings { page: root.setPage; find: root.setFind; onCloseReq: { root.setOpen = false; Sh.hiddenAt = Date.now() } onPageChanged: root.setPage = page }
     }
 
     IpcHandler {

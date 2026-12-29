@@ -5,6 +5,7 @@ import "../components"
 
 // Розділ «Про систему»: залізо та версії (hyprctl version, uname, /proc).
 Item {
+    property alias flow: sysCol
     id: page
 
     property var bridge
@@ -28,6 +29,7 @@ Item {
     Component.onCompleted: if (bridge) bridge.refreshInfo()
 
     Column {
+        id: sysCol
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

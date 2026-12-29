@@ -442,14 +442,15 @@ Scope {
                 anchors.fill: parent
                 radius: 26
                 color: "transparent"
-                Glass { tint: Theme.a(Theme.bg1, Theme.glass ? 0.70 : 1); r: 26; rim: 0.62; lens: 9; glow: Theme.a(Theme.accent, 0.25) }
+                Backdrop { id: bd; screen: win.screen; active: true; onReadyChanged: if (ready) { panel.up = true; ncs.run(nav, 14, 10) } }
+                Cascade { id: ncs }
+                Liquid { backdrop: bd; tint: Theme.a(Theme.bg1, Theme.glass ? 0.52 : 1); r: 26; band: 24; bend: 56; glow: Theme.a(Theme.accent, 0.3); shine: panel.up; at: Qt.point(win.margins.left + 20, win.margins.top + 20) }
 
                 // поява: картка м'яко підростає
                 property bool up: false
-                Component.onCompleted: up = true
-                opacity: up ? 1 : 0; scale: up ? 1 : 0.97
+                opacity: up ? 1 : 0; scale: up ? 1 : 0.88
                 Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
 
                 // ================================================= сайдбар ===
@@ -516,7 +517,7 @@ Scope {
                         x: nav.x; width: nav.width; height: nav.itemH; radius: Math.min(14, height / 2)
                         y: nav.y + at * (nav.itemH + nav.spacing)
                         color: Theme.a(Theme.accent, 0.20)
-                        Behavior on y { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
+                        Behavior on y { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.2 } }
                         Glass { rim: 0.5; lens: 6 }
                     }
                     // навігація
@@ -582,6 +583,9 @@ Scope {
 
                                     text: modelData.icon
                                     color: root.page === modelData.p ? Theme.accent : Theme.textMute
+                                    Behavior on color { ColorAnimation { duration: 220 } }
+                                    scale: root.page === modelData.p ? 1.18 : navMa.containsMouse ? 1.1 : 1
+                                    Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.24; epsilon: 0.004 } }
                                     
                                     font.pixelSize: Theme.px(14)
                                 }
@@ -750,7 +754,10 @@ Scope {
                             property int n: 0
                             readonly property bool on: root.page === n
                             property bool seen: on
-                            onOnChanged: if (on) seen = true
+                            onOnChanged: if (on) { seen = true; wave() }
+                            onLoaded: if (on) wave()
+                            Cascade { id: pcs }                     // рядки сторінки підпливають по черзі
+                            function wave() { if (item && item.flow) pcs.run(item.flow, 26, 18) }
                             anchors.fill: parent
                             active: seen
                             visible: on

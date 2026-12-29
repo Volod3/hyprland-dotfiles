@@ -14,6 +14,7 @@ import "../components"
 //   type "button"  — cmd (shell), text
 // Значення читаються/пишуться через bin/usettings (переживають перезапуск).
 Item {
+    property alias flow: col
     id: page
 
     property var schema: []

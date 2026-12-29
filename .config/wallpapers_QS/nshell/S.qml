@@ -37,7 +37,8 @@ Singleton {
     // поверхні: тло → картка → наведення (непрозорі — блюр під ними не потрібен)
     readonly property bool glass: user["ui.glass"] !== false    // напівпрозорі панелі, розмиття під ними робить Hyprland
     readonly property color panel: a(bg, glass ? 0.62 : 1)      // густина скла: далі темніше — читабельніше, менше — прозоріше
-    readonly property color glassBar: a(bg, glass ? 0.60 : 1)
+    readonly property color glassBar: a(bg, glass ? 0.50 : 1)
+    readonly property color liquid: a(bg, glass ? 0.44 : 1)      // вікна з рідкого скла: на світлому тлі шейдер сам додає густини
     readonly property color card: glass ? a(text, 0.065) : Qt.tint(bg, a(text, 0.075))
     readonly property color cardHi: glass ? a(text, 0.13) : Qt.tint(bg, a(text, 0.14))
     readonly property color line: glass ? a(text, 0.12) : Qt.tint(bg, a(text, 0.13))

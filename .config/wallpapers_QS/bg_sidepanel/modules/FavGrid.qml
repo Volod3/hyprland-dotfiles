@@ -14,8 +14,7 @@ Rectangle {
     height: head.height + grid.height + 34
     radius: 24
     color: theme.tile
-    border.width: 1
-    border.color: theme.border
+    Glass { rim: 0.42; lens: 7 }
 
     Item {
         id: head

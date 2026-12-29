@@ -21,8 +21,7 @@ Rectangle {
     height: playerCol.implicitHeight + 32
     radius: 24
     color: theme.tile
-    border.width: 1
-    border.color: theme.border
+    Glass { rim: 0.42; lens: 7 }
 
     // 3:07, а для довгих треків/відео 1:02:07 (раніше було 62:07)
     function fmtTime(sec) {

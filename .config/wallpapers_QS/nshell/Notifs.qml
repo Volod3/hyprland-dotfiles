@@ -64,7 +64,7 @@ Scope {
         height: col.implicitHeight + 26
         radius: S.rCard + 4
         color: toast ? "transparent" : S.card
-        Glass { tint: c.toast ? S.panel : "transparent"; rim: c.toast ? 0.62 : 0.38; lens: 8; glow: c.crit ? S.a(S.warn, 0.9) : S.a(S.accent, 0.25) }
+        Glass { tint: c.toast ? S.panel : "transparent"; rim: c.toast ? 0.95 : 0.42; lens: c.toast ? 12 : 8; glow: c.crit ? S.a(S.warn, 0.9) : S.a(S.accent, 0.25) }
         HoverHandler { id: hov }
         readonly property bool hovered: hov.hovered
         MouseArea {
@@ -147,7 +147,7 @@ Scope {
                 id: tl
                 width: parent.width; height: Math.min(contentHeight, parent.height); spacing: 8; interactive: false
                 model: ScriptModel { values: root.toasts }
-                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 40; to: 0; duration: S.mid; easing.type: Easing.OutQuint } }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 120; to: 0; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 0.7 } NumberAnimation { property: "scale"; from: 0.86; to: 1; duration: 520; easing.type: Easing.OutQuint } }
                 remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 200 } NumberAnimation { property: "x"; to: 60; duration: 240; easing.type: Easing.InQuad } }
                 displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutQuint } }
                 delegate: Card {

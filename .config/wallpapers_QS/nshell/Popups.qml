@@ -98,6 +98,7 @@ Scope {
     }
 
     Connections { target: Sh
+        function onOpened(who) { if (who !== "popup") root.mode = "" }
         function onPopup(name) { if (root.mode === name) root.mode = ""; else if (!(root.lastClosed === name && Date.now() - root.lastClosedAt < 350)) root.mode = name }
         function onActiveChanged() { if (Sh.active !== "") root.mode = "" }
     }
@@ -105,7 +106,8 @@ Scope {
     onModeChanged: {
         if (root.mode !== "") { viewT.stop(); root.view = root.mode } else viewT.restart()
         if (root.mode !== "") root.lastSide = root.mode === "audio"
-        if (root.mode !== "") Sh.close()
+        if (root.mode !== "") { Sh.opened("popup"); Sh.close() }
+        if (root.mode === "") Sh.hiddenAt = Date.now()
         root.confirm = ""
         root.status = ""
         root.pwFor = ""
@@ -421,22 +423,23 @@ Scope {
             x: 44; y: ib.y
             width: parent.width - 44 - 50
             height: 34
-            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; height: 6; radius: 3; color: S.a(S.text, 0.13) }
+            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; height: 10; radius: 5; color: S.a(S.text, 0.10); Glass { rim: 0.42; lens: 3 } }
             Rectangle {
-                x: 8; anchors.verticalCenter: parent.verticalCenter; height: 6; radius: 3; width: vk.x + vk.width / 2 - x
+                x: 8; anchors.verticalCenter: parent.verticalCenter; height: 10; radius: 5; width: vk.x + vk.width / 2 - x
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: vs.muted ? root.cSub : root.cAccent }
                     GradientStop { position: 1; color: vs.muted ? root.cSub : S.grad }
                 }
+                Glass { rim: 0.8; lens: 3 }
             }
             Rectangle {
                 id: vk
-                width: 16; height: 16; radius: 8
+                width: 20; height: 20; radius: 10
                 anchors.verticalCenter: parent.verticalCenter
                 x: (track.width - width) * Math.max(0, Math.min(1, vs.shown / vs.max))
                 Behavior on x { enabled: !vs.drag; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
-                color: root.cText; border.width: 2; border.color: vs.muted ? root.cSub : root.cAccent
+                color: Qt.rgba(1, 1, 1, 0.92); Glass { rim: 1; lens: 5; glow: S.a(vs.muted ? S.sub : S.accent, 0.8) }
                 scale: tma.pressed ? 1.3 : tma.containsMouse ? 1.15 : 1
                 Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
             }
@@ -445,7 +448,7 @@ Scope {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                function upd(mx) { vs.shown = Math.round(Math.max(0, Math.min(1, (mx - 8) / (track.width - 16))) * vs.max); vs.moved(vs.shown) }
+                function upd(mx) { vs.shown = Math.round(Math.max(0, Math.min(1, (mx - 10) / (track.width - 20))) * vs.max); vs.moved(vs.shown) }
                 onPressed: (m) => { vs.drag = true; upd(m.x) }
                 onPositionChanged: (m) => { if (pressed) upd(m.x) }
                 onReleased: vs.drag = false
@@ -536,11 +539,12 @@ Scope {
         }
         Label { id: rlab; anchors.right: parent.right; text: bar.rtext; font.pixelSize: S.px(12); font.weight: Font.DemiBold }
         Rectangle {
-            y: 24; width: parent.width; height: 6; radius: 3
+            y: 23; width: parent.width; height: 8; radius: 4
+            Glass { rim: 0.35; lens: 3; z: 1 }
             color: Qt.rgba(1, 1, 1, 0.10)
             Rectangle {
-                width: Math.max(6, parent.width * Math.min(1, Math.max(0, bar.value)))
-                height: parent.height; radius: 3
+                width: Math.max(8, parent.width * Math.min(1, Math.max(0, bar.value)))
+                height: parent.height; radius: 4
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: bar.value > 0.85 ? root.cWarn : root.cAccent }
@@ -595,7 +599,11 @@ Scope {
             height: body.implicitHeight + 32
             radius: S.r
             color: "transparent"
-            Glass { tint: root.cBg; rim: 0.62; lens: 9; glow: S.a(S.accent, 0.25) }
+            Backdrop { id: bd; settle: Sh.settle; screen: win.screen; active: win.visible; onReadyChanged: card.up = ready }
+            Liquid { backdrop: bd; tint: S.liquid; glow: S.a(S.accent, 0.3); shine: card.on; at: Qt.point(root.lastSide ? 10 : bd.size.width - 10 - win.width, S.top) }
+            Cascade { id: cs }
+            onOnChanged: if (on) cs.run(body.cur)
+            Connections { target: root; function onViewChanged() { if (card.on && root.view !== "") Qt.callLater(() => cs.run(body.cur)) } }
             focus: true
             Keys.onEscapePressed: root.mode = ""
 
@@ -605,14 +613,13 @@ Scope {
             // поява: виїжджає згори з легким пружинням
             property bool up: false
             readonly property bool on: up && root.open
-            Connections { target: win; function onVisibleChanged() { Qt.callLater(() => card.up = win.visible) } }
             opacity: on ? 1 : 0
-            y: on ? 0 : -14
-            scale: on ? 1 : 0.97
+            y: on ? 0 : -18
+            scale: on ? 1 : 0.92
             transformOrigin: root.lastSide ? Item.TopLeft : Item.TopRight
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: root.open ? 460 : 240; easing.type: Easing.OutQuint } }
             Behavior on height { enabled: grown.done; NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
             Timer { id: grown; property bool done: false; interval: 200; readonly property string v: root.view; onVChanged: { done = false; if (v !== "") restart() } onTriggered: done = true }        // поки відкривається — одразу правильна висота
             layer.enabled: true          // картка малюється як текстура — рівні 60+ кадрів при анімаціях
@@ -622,6 +629,7 @@ Scope {
                 anchors.fill: parent; anchors.margins: 1; clip: true
                 Column {
                     id: body
+                    readonly property Item cur: { for (const l of children) if (l.active && l.item) return l.item; return null }
                     x: 15; y: 15
                     width: parent.width - 30
                     spacing: 12
@@ -1558,7 +1566,7 @@ Scope {
     PanelWindow {
         id: pwin
         property bool up: false
-        onVisibleChanged: Qt.callLater(() => pwin.up = pwin.visible)
+        Backdrop { id: pbd; settle: Sh.settle; parent: dim; screen: pwin.screen; active: pwin.visible; onReadyChanged: pwin.up = ready }
         readonly property bool on: up && root.mode === "power"
         visible: root.view === "power"
         screen: root.screenNow()
@@ -1592,11 +1600,11 @@ Scope {
                 radius: 24
                 // мінімалістичне темне скло (без кольорових градієнтів)
                 color: "transparent"
-                Glass { tint: S.a(S.bg, 0.55); rim: 0.7; lens: 10; glow: S.a(S.accent, 0.25) }
+                Liquid { backdrop: pbd; tint: S.liquid; glow: S.a(S.accent, 0.3); shine: pwin.on; at: Qt.point(pcard.x, pcard.y); band: 28; bend: 52; gain: 0.45 }
                 opacity: pwin.on ? 1 : 0
-                scale: pwin.on ? 1 : 0.94
+                scale: pwin.on ? 1 : 0.86
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+                Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
                 MouseArea { anchors.fill: parent }       // клік по картці не закриває меню
 
                 Label {

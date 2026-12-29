@@ -17,8 +17,8 @@ Item {
     width: filled ? Math.round(size * 1.5) : size
     height: size
     opacity: dim ? 0.35 : 1.0
-    scale: ma.pressed ? 0.9 : 1.0
-    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+    scale: ma.pressed ? 0.86 : ma.containsMouse ? 1.08 : 1.0
+    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
 
     Rectangle {
         anchors.fill: parent

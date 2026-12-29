@@ -8,7 +8,7 @@ import QtQuick
 Scope {
     id: root
     ThemeColors { id: tcw }      // кольори поточної теми, зимовий режим
-    readonly property string base: Quickshell.env("HOME") + "/.config/wallpapers_QS/bg_sidepanel"
+    readonly property string base: (Quickshell.env("NSHELL_SIDE") || Quickshell.env("HOME") + "/.config/wallpapers_QS/bg_sidepanel")
     readonly property string only: Quickshell.env("NSHELL_SCREEN") || ""      // показувати лише на цьому моніторі (для перевірки)
     FileView { id: usf; path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
     readonly property var user: { try { return JSON.parse(usf.text()) } catch (e) { return ({}) } }
@@ -133,12 +133,13 @@ Scope {
     readonly property bool launcherEnabled: gopt("launcher", "enabled", true)
     readonly property int launcherW: gopt("launcher", "width", 420)
 
+    property string appsRaw: ""
     Process {
         id: appsProc
         command: ["python3", base + "/tools/apps.py"]
         stdout: StdioCollector {
             onStreamFinished: {
-                try { const l = JSON.parse(text); if (Array.isArray(l)) root.apps = l }
+                try { const l = JSON.parse(text); if (Array.isArray(l) && text !== root.appsRaw) { root.appsRaw = text; root.apps = l } }        // той самий список — не перебудовувати
                 catch (e) { console.warn("[sidepanel] apps.py: " + e) }
             }
         }
@@ -361,7 +362,7 @@ Scope {
     readonly property var theme: ({
         iconFont: gopt("fonts", "icon", "", "iconFont") || "JetBrainsMono Nerd Font",
         textFont: gopt("fonts", "text", "", "font") || user["ui.font"] || "Onest",
-        bg: tint(col("background", tcw.bg), glass ? gopt("panel", "opacity", 0.72) : 1),
+        bg: tint(col("background", tcw.bg), glass ? gopt("panel", "opacity", 0.44) : 1),
         border: tint(col("border", tcw.border), 0.14),
         tile: tint(col("tile", tcw.border), 0.075),
         tileHover: tint(col("tile", tcw.border), 0.15),
@@ -702,7 +703,9 @@ Scope {
         }
     }
     // дані — ще до першого відкриття: панель одразу повна, без нулів і стрибків висоти
-    Timer { interval: 2000; running: true; onTriggered: { root.refreshAll(); appsProc.running = true } }
+    Timer { interval: 300; running: true; onTriggered: { root.refreshAll(); appsProc.running = true } }
+    readonly property int head: 16             // запас над карткою — щоб снігова шапка не обрізалась краєм вікна
+    property var settle: null                  // оболонка: зачекати, поки зникне попереднє вікно
     property bool grabReady: false
     Timer { id: grabDelay; interval: 200; onTriggered: root.grabReady = root.open }
 
@@ -868,32 +871,43 @@ Scope {
         color: "transparent"
         anchors { top: true; left: !root.isRight; right: root.isRight }
         margins {
-            top: root.gopt("panel", "marginTop", 56, "top")
+            top: root.gopt("panel", "marginTop", 56, "top") - root.head
             left: root.isRight ? 0 : root.panelW + 22
             right: root.isRight ? root.panelW + 22 : 0
         }
         implicitWidth: root.launcherW
-        implicitHeight: Math.min(640, (win.screen ? win.screen.height : 1080) - root.gopt("panel", "marginTop", 56, "top") - 40)
+        implicitHeight: root.head + Math.min(640, (win.screen ? win.screen.height : 1080) - root.gopt("panel", "marginTop", 56, "top") - 40)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell-side"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        Backdrop { id: abd; settle: root.settle; screen: appsWin.screen; active: appsWin.visible }
+        SnowCap { target: appSearch; radius: 28; depth: 13; drip: 1; active: tcw.winter; seed: 5; opacity: tcw.winter ? appSearch.opacity : 0
+                  transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60); Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } } } }
         AppSearch {
             id: appSearch
+            y: root.head
             width: parent.width
-            height: parent.height
+            height: parent.height - root.head
             theme: root.theme
             apps: root.apps
+            backdrop: abd; shine: on
+            at: Qt.point(root.isRight ? abd.size.width - root.panelW - 22 - width : root.panelW + 22, appsWin.margins.top + root.head)
             favIds: root.favIds
             onLaunch: (a) => root.launchApp(a)
             onToggleFav: (id) => root.toggleFav(id)
             onCloseRequested: root.open = false
             // виїжджає разом з панеллю, трохи із затримкою
-            opacity: root.open ? 1 : 0
+            readonly property bool on: root.open && abd.ready
+            onOnChanged: if (on) cascade()
+            opacity: on ? 1 : 0
+            scale: on ? 1 : 0.94
+            transformOrigin: root.isRight ? Item.Right : Item.Left
             layer.enabled: searchSlide.running
             layer.smooth: true
-            transform: Translate { x: root.open ? 0 : (root.isRight ? 50 : -50) ; Behavior on x { NumberAnimation { id: searchSlide; duration: 420; easing.type: Easing.OutQuint } } }
+            Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.OutQuint } }
+            transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60) ; Behavior on x { NumberAnimation { id: searchSlide; duration: 480; easing.type: Easing.OutQuint } } }
             Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
         }
     }
@@ -912,7 +926,7 @@ Scope {
             right: root.isRight
         }
         margins {
-            top: root.gopt("panel", "marginTop", 56, "top")
+            top: root.gopt("panel", "marginTop", 56, "top") - root.head
             bottom: root.gopt("panel", "marginBottom", 10, "bottom")
             left: 0
             right: 0
@@ -922,6 +936,7 @@ Scope {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell-side"
+        mask: Region { item: root.open ? body : null }
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         Item {
@@ -929,14 +944,18 @@ Scope {
             width: win.width
             height: win.height
             readonly property real closedX: root.isRight ? (width + 30) : -(width + 30)
-            x: root.open ? 0 : closedX
-            opacity: root.open ? 1 : 0
+            readonly property bool on: root.open && bd.ready
+            onOnChanged: if (on) cs.run(column, 38, 22)
+            Backdrop { id: bd; settle: root.settle; screen: win.screen; active: win.visible }
+            Cascade { id: cs }
+            x: on ? 0 : closedX
+            opacity: on ? 1 : 0
             focus: true
             // під час руху панель малюється як готова текстура — рух рівний на будь-якій частоті екрана
             layer.enabled: xAnim.running
             layer.smooth: true
 
-            Behavior on x { NumberAnimation { id: xAnim; duration: root.gopt("panel", "slideMs", 380); easing.type: Easing.OutQuint } }
+            Behavior on x { NumberAnimation { id: xAnim; duration: root.gopt("panel", "slideMs", 460); easing.type: Easing.OutQuint } }
             Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
             Keys.onEscapePressed: root.open = false
@@ -944,35 +963,14 @@ Scope {
             Rectangle {
                 id: body
                 x: root.isRight ? 0 : 10
+                y: root.head
                 width: root.panelW
-                height: parent.height
+                height: parent.height - root.head
                 radius: 28
-                color: root.theme.bg
-                border.width: 1
-                border.color: root.theme.border
+                color: "transparent"
                 clip: true
-
-                // ледь помітний рожевий відтінок унизу + рожевий відблиск угорі
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.55; color: "transparent" }
-                        GradientStop { position: 1.0; color: root.tint(root.theme.accent2, 0.16) }
-                    }
-                }
-                Rectangle {
-                    anchors.top: parent.top; anchors.topMargin: 1
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: parent.width * 0.6; height: 1
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.5; color: root.tint(root.theme.accent2, 0.7) }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
+                Liquid { backdrop: bd; tint: root.theme.bg; r: 28; band: 26; bend: 50; glow: root.tint(root.theme.accent, 0.3); shine: content.on
+                         at: Qt.point((root.isRight ? bd.size.width - win.width : 0) + content.x + body.x, win.margins.top + root.head) }
 
                 Flickable {
                     id: flick
@@ -1115,8 +1113,7 @@ Scope {
                                 clip: true
                                 radius: 20
                                 color: root.theme.tile
-                                border.width: active.length ? 1 : 0
-                                border.color: root.theme.border
+                                Glass { rim: 0.42; lens: 7 }
                                 function human(n) { n = Number(n || 0); const u = ["Б", "КБ", "МБ", "ГБ"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++ } return (i < 2 || n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i] }
                                 Process {
                                     id: trP
@@ -1173,8 +1170,7 @@ Scope {
                                 height: kbl.present ? kbl.height + 28 : 0
                                 radius: 20
                                 color: root.theme.tile
-                                border.width: kbl.present ? 1 : 0
-                                border.color: root.theme.border
+                                Glass { rim: 0.42; lens: 7 }
                                 clip: true
                                 KbdLight {
                                     id: kbl
@@ -1291,8 +1287,7 @@ Scope {
                                         height: 64
                                         radius: 24
                                         color: root.theme.tile
-                                        border.width: 1
-                                        border.color: root.theme.border
+                                        Glass { rim: 0.42; lens: 7 }
                                         Text {
                                             anchors.left: parent.left; anchors.leftMargin: 22
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1347,8 +1342,7 @@ Scope {
                                 height: slidersCol.implicitHeight + 28
                                 radius: 24
                                 color: root.theme.tile
-                                border.width: 1
-                                border.color: root.theme.border
+                                Glass { rim: 0.42; lens: 7 }
 
                                 readonly property var secCfg: root.sectionAt(secIndex)
                                 readonly property var currentItems: root.normalizeSliderItems(secCfg)
@@ -1484,7 +1478,7 @@ Scope {
                 ScrollPad { flick: flick; color: root.theme.text; accent: root.theme.accent }
             }
             // зимовий режим: снігова шапка поверх картки (у картки clip — тому окремо від неї)
-            SnowCap { target: body; radius: 28; depth: 10; active: tcw.winter; seed: 11 }
+            SnowCap { target: body; radius: 28; depth: 13; drip: 1; active: tcw.winter; seed: 11 }
         }
     }
 }

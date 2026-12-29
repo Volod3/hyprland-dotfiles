@@ -13,6 +13,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 glow;        // колір грані; альфа — сила
     float rim;        // сила білої грані
     float lens;       // ширина лінзи по краю, px
+    vec2 mouse;       // курсор, px
+    float lit;        // світло від курсора 0…1
 };
 float box(vec2 p, vec2 b, float rr) { vec2 q = abs(p) - b + rr; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rr; }
 float bubble(vec2 p) {
@@ -49,6 +51,10 @@ void main() {
         add = mix(vec3(1.0), glow.rgb, glow.a) * rim * edge + band * rim;
     }
     add += gloss * rim;
+    if (lit > 0.001) {                                                         // світло курсора: м'яка пляма й яскравіша грань поруч
+        float m = length(p - mouse), side = hang > 0.5 ? smoothstep(0.12, 1.0, y) : 1.0;
+        add += lit * (exp(-m * m / 1100.0) * 0.13 + exp(-m * m / 2600.0) * line * 0.75 * side) * mix(vec3(1.0), glow.rgb, 0.35 * glow.a);
+    }
     float a = tint.a;
     vec3 c = tint.rgb * a + add;                                               // попередньо помножений колір
     float al = clamp(max(a, 0.0) + (1.0 - a) * max(add.r, max(add.g, add.b)), 0.0, 1.0);

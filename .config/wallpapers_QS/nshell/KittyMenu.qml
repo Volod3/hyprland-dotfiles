@@ -113,14 +113,16 @@ Scope {
             y: km.py + 2 + height > mwin.height - 8 ? Math.max(8, km.py - height - 2) : km.py + 2
             radius: S.rCard
             color: "transparent"
-            Glass { tint: km.cBg; rim: 0.62; lens: 8; glow: S.a(S.accent, 0.25) }
+            Glass { tint: km.cBg; rim: 0.85; lens: 10; glow: S.a(S.accent, 0.3) }
             focus: km.shown
 
             opacity: km.shown ? 1 : 0
             scale: km.shown ? 1 : 0.94
             transformOrigin: Item.TopLeft
             Behavior on opacity { NumberAnimation { duration: km.shown ? 160 : 130 } }
-            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Cascade { id: kcs }
+            Connections { target: km; function onShownChanged() { if (km.shown) kcs.run(col, 16, 10) } }
 
             Keys.onEscapePressed: km.close()
             Keys.onUpPressed: { let i = km.sel; do { i = (i - 1 + km.items.length) % km.items.length } while (!km.enabled(km.items[i])); km.sel = i }

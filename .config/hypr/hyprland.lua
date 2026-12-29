@@ -192,6 +192,11 @@ hl.curve("jelly", {type = "spring",mass = 1,stiffness = 170,  dampening = 9,  })
 hl.curve("jellySoft", { type = "spring", mass = 1, stiffness = 120, dampening = 14 })
 hl.curve("jellyMove", { type = "spring", mass = 1, stiffness = 150, dampening = 8 })
 
+-- «рідке скло»
+hl.curve("glassIn",   { type = "spring", mass = 1, stiffness = 210, dampening = 20 })
+hl.curve("glassMove", { type = "spring", mass = 1, stiffness = 190, dampening = 23 })
+hl.curve("liquid",    { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
+
 -- Default springs
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
 
@@ -201,7 +206,7 @@ hl.animation({ leaf = "fadeIn",        enabled = true,  speed = 2.4,  bezier = "
 hl.animation({ leaf = "fadeOut",       enabled = true,  speed = 1.9,  bezier = "easeOutQuint" })
 hl.animation({ leaf = "fade",          enabled = true,  speed = 3.03, bezier = "quick" })
 hl.animation({ leaf = "layers",        enabled = true,  speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "fade" })
+hl.animation({ leaf = "layersIn",      enabled = true,  speed = 4,    bezier = "easeOutQuint", style = "popin 90%" })
 hl.animation({ leaf = "layersOut",     enabled = true,  speed = 2.0,  bezier = "easeInOutCubic", style = "fade" })
 hl.animation({ leaf = "fadeLayersIn",  enabled = true,  speed = 1.79, bezier = "almostLinear" })
 hl.animation({ leaf = "fadeLayersOut", enabled = true,  speed = 1.39, bezier = "almostLinear" })
@@ -218,15 +223,19 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "easeOutQuint", style = "slide" })
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "jellyMove", style = "slide" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 4.6, bezier = "easeOutQuint", style = "slidefade 18%" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 5.2, bezier = "liquid", style = "slidefade 30%" })
+hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4.6, spring = "glassIn", style = "slidefadevert 40%" })   -- Win+A: виїжджає згори
+hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 3.2, bezier = "easeOutQuint", style = "slidefadevert 40%" })
 
 
 
 
 ---------------- windows
-hl.animation({ leaf = "windows",       enabled = true,  speed = 3.5, spring = "easy" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 3.8, bezier = "easeOutQuint", style = "popin 92%" })
-hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.4,  bezier = "easeOutQuint", style = "popin 94%" })   -- плавніше, ніж лінійно
+-- пружини: відскок ледь помітний, щоб вікна не залазили одне на одне
+hl.animation({ leaf = "windows",       enabled = true,  speed = 4,   spring = "glassMove" })
+hl.animation({ leaf = "windowsMove",   enabled = true,  speed = 4,   spring = "glassMove" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.5, spring = "glassIn", style = "popin 78%" })
+hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.8, bezier = "easeOutQuint", style = "popin 82%" })
 
 --hl.animation({ leaf = "windowsIn",   enabled = true, speed = 6, spring = "jelly",     style = "popin 60%" })
 --hl.animation({ leaf = "windowsOut",  enabled = true, speed = 5, spring = "jellySoft", style = "popin 70%" })

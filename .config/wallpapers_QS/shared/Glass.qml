@@ -10,6 +10,8 @@ ShaderEffect {
     property color glow: "transparent"
     property real rim: 0.5
     property real lens: 5
+    property vector2d mouse: Qt.vector2d(-999, -999)
+    property real lit: 0                 // світло від курсора
     anchors.fill: parent
     blending: true
     fragmentShader: Qt.resolvedUrl("glass.frag.qsb")

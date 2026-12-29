@@ -26,6 +26,7 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: s.theme.track
+        Glass { rim: 0.4; lens: 6 }
     }
 
     Rectangle {
@@ -39,7 +40,8 @@ Item {
             GradientStop { position: 0.0; color: s.theme.accent }
             GradientStop { position: 1.0; color: Qt.tint(s.theme.accent, Qt.rgba(s.theme.accent2.r, s.theme.accent2.g, s.theme.accent2.b, 0.55)) }
         }
-        Behavior on width { enabled: !s.dragging; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: !s.dragging; NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+        Glass { rim: 0.9; lens: 7 }
     }
 
     Glyph {

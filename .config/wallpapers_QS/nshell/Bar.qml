@@ -33,7 +33,24 @@ Variants {
             property int side: bar.u(24)                       // місце під похилі боки
             height: S.barH
             width: row.width + side * 2
-            Glass { hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6 }
+            property int order: 0                              // черга появи: бульбашки по одній «випадають» з краю екрана
+            property real fall: 0
+            transform: Translate { y: -(1 - bb.fall) * (S.barH + 4) }
+            SequentialAnimation {
+                id: fallA
+                PropertyAction { target: bb; property: "fall"; value: 0 }
+                PauseAnimation { duration: 60 + bb.order * 70 }
+                NumberAnimation { target: bb; property: "fall"; to: 1; duration: 700; easing.type: Easing.OutQuint }
+            }
+            Component.onCompleted: fallA.start()
+            onVisibleChanged: if (visible) fallA.restart()
+            Glass {
+                hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6
+                mouse: Qt.vector2d(bh.point.position.x, bh.point.position.y)
+                lit: bh.hovered ? 1 : 0
+                Behavior on lit { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
+            }
+            HoverHandler { id: bh }
             Row { id: row; x: bb.side; height: parent.height }
         }
         // іконка + текст
@@ -61,6 +78,11 @@ Variants {
                     visible: it.icon !== ""; text: it.icon; font.pixelSize: bar.u(it.isz); anchors.verticalCenter: parent.verticalCenter
                     color: ma.containsMouse ? S.accent : it.tint
                     Behavior on color { ColorAnimation { duration: 220 } }
+                    property real pop: 1               // стан змінився (гучність, мережа, BT) — іконка пружинить
+                    scale: pop * (ma.containsMouse ? 1.14 : 1)
+                    Behavior on scale { enabled: !popA.running; SpringAnimation { spring: 5; damping: 0.24; epsilon: 0.004 } }
+                    onTextChanged: if (it.visible) popA.restart()
+                    NumberAnimation { id: popA; target: ic; property: "pop"; from: 0.55; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
                 }
                 BarText {
                     visible: it.text !== ""; text: it.text; width: Math.ceil(implicitWidth); anchors.verticalCenter: parent.verticalCenter
@@ -95,6 +117,7 @@ Variants {
                 }
             }
             Bubble {
+                order: 1
                 visible: tray.count > 0
                 Repeater {
                     id: tray
@@ -124,6 +147,7 @@ Variants {
                 }
             }
             Bubble {                                // згорнуті вікна (Win+H)
+                order: 2
                 visible: Hyprland.workspaces.values.some(w => w.name === "special:minimized" && w.toplevels.values.length > 0)
                 Cell {
                     readonly property var mws: Hyprland.workspaces.values.find(w => w.name === "special:minimized") || null
@@ -136,6 +160,7 @@ Variants {
                 }
             }
             Bubble {
+                order: 2
                 Item {                              // хвилька: 14 смужок від низу, у тиші — рівна лінія; місце під неї стале
                     id: wv
                     readonly property int bw: bar.u(7)
@@ -167,7 +192,7 @@ Variants {
 
         // ═════════ робочі столи ═════════
         Bubble {
-            id: mid
+            id: mid; order: 3
             side: bar.u(30)
             x: Math.round((parent.width - width) / 2)
             Item {
@@ -207,8 +232,8 @@ Variants {
                             text: String(wsi.index + 1)
                             color: wsi.act ? S.accent2 : wsi.ws && wsi.ws.urgent ? S.warn : wm.containsMouse ? S.accent : S.a(S.text, wsi.busy ? 0.9 : 0.38)
                             Behavior on color { ColorAnimation { duration: 240 } }
-                            scale: wm.pressed ? 0.85 : 1
-                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                            scale: wm.pressed ? 0.82 : wsi.act ? 1.12 : wm.containsMouse ? 1.08 : 1
+                            Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.25; epsilon: 0.004 } }
                         }
                         MouseArea {
                             id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -225,7 +250,7 @@ Variants {
             id: right
             anchors.right: parent.right; height: parent.height
             Bubble {
-                id: bat
+                id: bat; order: 4
                 HoverHandler { id: hh; onHoveredChanged: { if (hovered) { Stat.watchers++; drawer.want = true } else { Stat.watchers--; closeT.restart() } } }
                 Timer { id: closeT; interval: 120; onTriggered: if (!hh.hovered) drawer.want = false }
                 Item {                              // при наведенні виїжджають температура, процесор і пам'ять — разом із краєм бульбашки, як у waybar
@@ -250,14 +275,14 @@ Variants {
                 Cell { id: batC; visible: Stat.hasBat; icon: Stat.batIcon; text: Stat.pct + "%"; tint: Stat.pct <= 15 && !Stat.ac ? S.warn : S.text; onClicked: Sh.popup("sys") }
             }
             Bubble {
-                id: b2
+                id: b2; order: 5
                 Cell { visible: Sh.usb; icon: "󱊞"; tint: S.accent; onClicked: Sh.popup("dev") }
                 Cell { icon: "󰅌"; onClicked: Sh.clipboard() }
                 Cell { icon: Stat.netIcon; dim: !Stat.online; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("net") : Sh.settings(13, "") }
                 Cell { icon: Stat.btIcon; dim: !Stat.btOn; tint: dim ? S.a(S.text, 0.45) : Stat.btDev ? S.accent : S.text; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("bt") : (Stat.bt ? Stat.bt.enabled = !Stat.bt.enabled : 0) }
             }
             Bubble {
-                id: b3
+                id: b3; order: 6
                 Cell {
                     SystemClock { id: clk; precision: S.user["time.clock"] === "hms" ? SystemClock.Seconds : SystemClock.Minutes }
                     icon: "󰥔"
@@ -266,9 +291,9 @@ Variants {
                     onClicked: Sh.popup("cal")
                 }
             }
-            Bubble { id: b4; Cell { text: Stat.lang; pad: bar.u(4); onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) } }
+            Bubble { id: b4; order: 7; Cell { text: Stat.lang; pad: bar.u(4); onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) } }
             Bubble {
-                id: b5
+                id: b5; order: 8
                 Cell {
                     id: bell
                     pad: bar.u(4); isz: 19

@@ -8,3 +8,6 @@ SectionTitle 1.0 SectionTitle.qml
 singleton Vals 1.0 Vals.qml
 Glass 1.0 Glass.qml
 Glyph 1.0 Glyph.qml
+Liquid 1.0 Liquid.qml
+Backdrop 1.0 Backdrop.qml
+Cascade 1.0 Cascade.qml

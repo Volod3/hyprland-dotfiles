@@ -98,8 +98,21 @@ Sheet {
                     }
                 }
             }
-            Column {
-                width: parent.width; height: 8 * 52          // стала висота — вікно не стрибає, поки друкуєш
+            Item {
+              width: parent.width; height: 8 * 52            // стала висота — вікно не стрибає, поки друкуєш
+              Rectangle {                                    // виділення одне на всіх і перетікає між рядками
+                visible: l.results.length > 0
+                width: parent.width; height: 52; radius: 16; color: S.cardHi
+                y: l.sel * 52
+                Behavior on y { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.2 } }
+                Glass { rim: 0.45; lens: 5 }
+                Rectangle { x: 5; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 22; radius: 2; color: S.accent }
+              }
+              Column {
+                id: rows
+                width: parent.width; height: parent.height
+                Cascade { id: rcs }
+                Component.onCompleted: rcs.run(rows, 32, 18)
                 Repeater {
                     model: l.results
                     Rectangle {
@@ -108,12 +121,10 @@ Sheet {
                         required property int index
                         readonly property bool on: l.sel === index
                         width: parent.width; height: 52; radius: 16
-                        color: on ? S.cardHi : "transparent"
-                        Behavior on color { ColorAnimation { duration: S.fast } }
-                        Glass { visible: row.on; rim: 0.45; lens: 5 }
-                        Rectangle { visible: row.on; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 22; radius: 2; color: S.accent }
+                        color: "transparent"
                         Image { visible: !!row.modelData.app; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; sourceSize: Qt.size(60, 60); asynchronous: true
-                                source: row.modelData.app ? Quickshell.iconPath(row.modelData.app.icon, "application-x-executable") : "" }
+                                source: row.modelData.app ? Quickshell.iconPath(row.modelData.app.icon, "application-x-executable") : ""
+                                scale: row.on ? 1.12 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.24; epsilon: 0.004 } } }
                         Ic { visible: !row.modelData.app; x: 18; width: 30; height: parent.height; text: row.modelData.i || ""; font.pixelSize: 20 }
                         Column {
                             x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 62 - 130; spacing: 1
@@ -130,6 +141,7 @@ Sheet {
                         }
                     }
                 }
+            }
             }
         }
     }

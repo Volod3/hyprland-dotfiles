@@ -178,18 +178,24 @@ Scope {
                 id: card
                 anchors.horizontalCenter: parent.horizontalCenter
                 property bool up: false
-                Component.onCompleted: up = true
+                scale: on ? 1 : 0.8
+                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                 readonly property bool on: up && root.shown
                 y: on ? 6 : 22
                 width: root.value >= 0 ? 340 : Math.min(376, Math.max(190, info.x + info.implicitWidth + 28)); height: 58; radius: 29
                 color: "transparent"
-                Glass { tint: S.panel; rim: 0.7; lens: 8; glow: S.a(S.accent, 0.3) }
+                Backdrop { id: bd; screen: Sh.screen; active: true; onReadyChanged: if (ready) card.up = true }
+                Liquid { backdrop: bd; tint: S.liquid; glow: S.a(S.accent, 0.35); band: 16; bend: 34; at: Qt.point((bd.size.width - 380) / 2 + card.x, bd.size.height - 90 - 72 + 6) }
                 opacity: on ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: S.fast } }
                 Behavior on width { enabled: card.on; NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                 Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
                 Rectangle { x: 8; y: 8; width: 42; height: 42; radius: 21; color: S.card
-                            Ic { anchors.centerIn: parent; text: root.icon; font.pixelSize: 19; color: root.iconColor } }
+                            Ic { id: oi; anchors.centerIn: parent; text: root.icon; font.pixelSize: 19; color: root.iconColor
+                                 Connections { target: root; function onBumpChanged() { pop.restart() } }
+                                 SequentialAnimation { id: pop
+                                     NumberAnimation { target: oi; property: "scale"; to: 1.28; duration: 90; easing.type: Easing.OutQuad }
+                                     NumberAnimation { target: oi; property: "scale"; to: 1; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.4 } } } }
                 Column {
                     id: info; visible: root.value < 0; x: 62; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                     T { text: root.title; font.weight: Font.DemiBold; font.pixelSize: S.px(14); width: Math.min(implicitWidth, 290) }

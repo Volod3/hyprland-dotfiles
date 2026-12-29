@@ -162,15 +162,18 @@ Item {
         Quickshell.execDetached(cmd)
     }
 
-    scale: ma.pressed ? 0.965 : 1.0
-    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+    scale: ma.pressed ? 0.94 : ma.containsMouse ? 1.025 : 1.0
+    Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+    onLitChanged: pop.restart()
+    SequentialAnimation { id: pop
+        NumberAnimation { target: gl; property: "scale"; to: 1.35; duration: 110; easing.type: Easing.OutQuad }
+        NumberAnimation { target: gl; property: "scale"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.6 } }
 
     Rectangle {
         anchors.fill: parent
         radius: 22
         color: tile.lit ? tile.activeBg : (ma.containsMouse ? tile.hoverBg : tile.baseBg)
-        border.width: (tile.lit && !tile.spec.activeColor) ? 0 : 1
-        border.color: tile.borderCol
+        Glass { rim: tile.lit ? 0.95 : 0.42; lens: 7 }
         Behavior on color { ColorAnimation { duration: 160 } }
     }
     Rectangle {          // ледь рожевий відблиск на увімкнених плитках
@@ -194,6 +197,7 @@ Item {
         spacing: 3
 
         Glyph {
+            id: gl
             x: tile.centered ? (parent.width - width) / 2 : 0
             text: tile.spec.icon || ""
             font.family: tile.theme.iconFont

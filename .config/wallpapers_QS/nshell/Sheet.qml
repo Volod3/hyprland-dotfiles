@@ -47,15 +47,19 @@ Scope {
                 height: Math.min(parent.height, ld.implicitHeight + sheet.pad * 2)
                 radius: S.r
                 color: "transparent"
-                Glass { tint: S.panel; r: S.r; rim: 0.62; lens: 9; glow: S.a(S.accent, 0.25) }
+                Backdrop { id: bd; settle: Sh.settle; screen: win.screen; active: true; onReadyChanged: if (ready) { card.up = true; cs.run(ld.item) } }
+                Liquid {
+                    backdrop: bd; tint: S.liquid; r: S.r; glow: S.a(S.accent, 0.3); shine: card.on
+                    at: Qt.point(sheet.side === "left" ? sheet.posX : sheet.side === "right" ? bd.size.width - 10 - win.width : (bd.size.width - win.width) / 2, sheet.topGap)
+                }
+                Cascade { id: cs }
                 property bool up: false
-                Component.onCompleted: up = true
                 readonly property bool on: up && sheet.open
                 opacity: on ? 1 : 0
-                transform: Translate { y: card.on ? 0 : -14; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } } }
-                scale: on ? 1 : 0.97
+                transform: Translate { y: card.on ? 0 : -18; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } } }
+                scale: on ? 1 : 0.92
                 transformOrigin: sheet.side === "left" ? Item.TopLeft : sheet.side === "right" ? Item.TopRight : Item.Top
-                Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+                Behavior on scale { NumberAnimation { duration: sheet.open ? 460 : 240; easing.type: Easing.OutQuint } }
                 Behavior on opacity { NumberAnimation { duration: S.fast + 40; easing.type: Easing.OutCubic } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
                 Behavior on height { enabled: armT.done; NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }

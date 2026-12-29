@@ -13,20 +13,13 @@ Rectangle {
     signal closeRequested()
 
     radius: 28
-    color: theme.bg
-    border.width: 1
-    border.color: theme.border
-
-    // легкий рожевий відтінок унизу (як у панелі)
-    Rectangle {
-        anchors.fill: parent
-        radius: parent.radius
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 0.6; color: "transparent" }
-            GradientStop { position: 1.0; color: Qt.rgba(box.theme.accent2.r, box.theme.accent2.g, box.theme.accent2.b, 0.14) }
-        }
-    }
+    property var backdrop: null
+    property point at
+    property bool shine: false
+    color: "transparent"
+    Liquid { backdrop: box.backdrop; at: box.at; shine: box.shine; tint: box.theme.bg; r: 28; band: 26; bend: 50; glow: Qt.rgba(box.theme.accent.r, box.theme.accent.g, box.theme.accent.b, 0.3) }
+    Cascade { id: cs }
+    function cascade() { cs.run(list.contentItem, 26, 16) }
 
     function reset() {
         search.text = ""
@@ -63,8 +56,7 @@ Rectangle {
         height: 46
         radius: 16
         color: box.theme.tile
-        border.width: search.activeFocus ? 2 : 1
-        border.color: search.activeFocus ? box.theme.accent : box.theme.border
+        Glass { rim: 0.6; lens: 7; glow: search.activeFocus ? Qt.rgba(box.theme.accent.r, box.theme.accent.g, box.theme.accent.b, 0.8) : "transparent" }
 
         Glyph {
             id: lens
@@ -160,6 +152,8 @@ Rectangle {
             radius: 16
             // вибір клавіатурою — яскравіше, наведення мишею — ледь помітно (і не прокручує список)
             color: current ? box.theme.tileHover : (rma.containsMouse ? box.theme.tile : "transparent")
+            Behavior on color { ColorAnimation { duration: 160 } }
+            Glass { visible: row.current; rim: 0.45; lens: 6 }
 
             MouseArea {
                 id: rma
@@ -178,6 +172,8 @@ Rectangle {
                 source: row.modelData.icon ? "file://" + row.modelData.icon : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
+                scale: rma.pressed ? 0.88 : rma.containsMouse ? 1.12 : 1
+                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
             }
             Text {
                 visible: ic.status !== Image.Ready

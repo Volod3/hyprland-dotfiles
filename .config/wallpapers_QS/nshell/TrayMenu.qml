@@ -25,7 +25,13 @@ Scope {
             QsMenuOpener { id: op; menu: tm.stack.length ? tm.stack[tm.stack.length - 1] : null }
             Rectangle {
                 anchors.fill: parent; radius: S.rCard; color: "transparent"
-                Glass { tint: S.panel; rim: 0.62; lens: 8 }
+                id: tcard
+                property real k: 0
+                Component.onCompleted: k = 1
+                opacity: Math.min(1, k * 1.6); scale: 0.92 + 0.08 * k; transformOrigin: Item.TopLeft
+                Behavior on k { NumberAnimation { duration: 360; easing.type: Easing.OutQuint } }
+                Glass { tint: S.panel; rim: 0.75; lens: 9; mouse: Qt.vector2d(th.point.position.x, th.point.position.y); lit: th.hovered ? 1 : 0; Behavior on lit { NumberAnimation { duration: 300 } } }
+                HoverHandler { id: th }
                 Column {
                     id: col; x: 8; y: 8; width: parent.width - 16
                     MenuRow { visible: tm.stack.length > 1; icon: "󰅁"; text: "Назад"; onClicked: tm.stack = tm.stack.slice(0, -1) }
