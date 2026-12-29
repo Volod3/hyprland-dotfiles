@@ -7,6 +7,7 @@ import QtQuick
 // ═══════════════════════════════════════════════════════════════════
 //  Тема Nothing: Glyph Matrix на столі — кругла матриця 25×25 з «іграшками», як на спинці Phone (3).
 //  Клік — наступна іграшка · утримати або ПКМ — дія · коліщатко — хвилини таймера, деінде — попередня / наступна.
+//  Змійка, малюнок і око слухають курсор. Події (сповіщення, гучність, зарядка, флешка, знімок) на мить з'являються на матриці.
 //  Малює лише коли щось змінилося; під відкритими вікнами завмирає.
 // ═══════════════════════════════════════════════════════════════════
 Scope {
@@ -15,13 +16,15 @@ Scope {
     readonly property var toys: [
         { id: "clock", n: "Годинник", h: "" }, { id: "battery", n: "Батарея", h: "" }, { id: "music", n: "Музика", h: "утримай — пауза" }, { id: "sun", n: "Сонце", h: "схід — захід" },
         { id: "moon", n: "Місяць", h: "" }, { id: "watch", n: "Секундомір", h: "утримай — старт / стоп" }, { id: "sand", n: "Таймер", h: "коліщатко — хвилини, утримай — старт" },
-        { id: "bottle", n: "Пляшечка", h: "утримай — крутнути" }, { id: "ball", n: "Чарівна куля", h: "запитай і утримай" } ]
+        { id: "bottle", n: "Пляшечка", h: "утримай — крутнути" }, { id: "ball", n: "Чарівна куля", h: "запитай і утримай" },
+        { id: "snake", n: "Змійка", h: "веди курсором" }, { id: "dice", n: "Кубики", h: "утримай — кинути" }, { id: "rps", n: "Камінь, ножиці, папір", h: "утримай — раз, два, три" }, { id: "eye", n: "Око", h: "дивиться за тобою" },
+        { id: "draw", n: "Малюнок", h: "малюй · утримай — оживе" }, { id: "load", n: "Процесор", h: "" } ]
     property int idx: 0
     readonly property string toy: toys[idx].id
     FileView { id: mem; path: S.home + "/.cache/nshell-glyph"; blockLoading: true; printErrors: false }
-    Component.onCompleted: { const i = toys.findIndex(t => t.id === mem.text().trim()); if (i > 0) idx = i; draw() }
-    function go(d) { idx = (idx + d + toys.length) % toys.length; mem.setText(toy); note = ""; Sh.tool(["sfx", "tap"]); draw() }
-    function show(id) { const i = toys.findIndex(t => t.id === id); if (i >= 0) { idx = i; note = ""; draw() } }
+    Component.onCompleted: { const i = toys.findIndex(t => t.id === mem.text().trim()); if (i > 0) idx = i; enter(); draw() }
+    function go(d) { Sh.tool(["sfx", "tap"]); show(toys[(idx + d + toys.length) % toys.length].id) }
+    function show(id) { const i = toys.findIndex(t => t.id === id); if (i >= 0) { if (i !== idx) { old = now.slice(); wipe = 0 } idx = i; note = ""; mem.setText(toy); enter(); draw() } }
     property string note: ""
     readonly property var mon: Hyprland.focusedMonitor
     readonly property bool covered: !!mon && !!mon.activeWorkspace && mon.activeWorkspace.toplevels.values.length > 0
@@ -31,13 +34,31 @@ Scope {
     property var want: new Array(625).fill(0)
     property var now: new Array(625).fill(0)
     property int frame: 0
-    readonly property bool live: !covered && ((toy === "music" && Stat.wave.length > 0) || (toy === "watch" && w0 > 0) || (toy === "sand" && sandEnd > 0) || spinA.running || ballA.running)
-    Timer { id: tick; interval: 40; repeat: true; running: m.live || fresh > 0
-            property int fresh: 0
-            onTriggered: { if (m.live) m.paintToy(); if (fresh > 0) fresh--
-                let more = false; const a = m.now, b = m.want
-                for (let i = 0; i < 625; i++) { const d = b[i] - a[i]; if (Math.abs(d) > 0.012) { a[i] += d * (d > 0 ? 0.55 : 0.32); more = true } else a[i] = b[i] }
-                if (more) { if (fresh < 2) fresh = 2; m.frame++ } } }
+    readonly property bool live: !covered && ((toy === "music" && Stat.wave.length > 0) || (toy === "watch" && w0 > 0) || (toy === "sand" && sandEnd > 0) || spinA.running || ballA.running
+                                              || toy === "snake" || toy === "eye" || roll > 0 || life || over !== "")
+    // перемикання іграшок: нова розкривається колом від центра
+    property var old: new Array(625).fill(0)
+    property real wipe: 1
+    readonly property var rad: Array.from({ length: 625 }, (_, i) => Math.hypot(i % 25 - 12, Math.floor(i / 25) - 12))
+    FrameAnimation {
+        id: tick
+        property int fresh: 0
+        property real acc: 0
+        property real pt: 0
+        running: (m.live || fresh > 0 || m.wipe < 1) && win.visible
+        onTriggered: {
+            acc += Math.min(0.1, frameTime); if (acc < (Stat.ac ? 0.0065 : 0.020)) return
+            const dt = acc; acc = 0; pt += dt
+            if (m.live && pt > 0.032) { pt = 0; m.paintToy() }
+            if (fresh > 0) fresh--
+            if (m.wipe < 1) { m.wipe = Math.min(1, m.wipe + dt / 0.42); fresh = 3 }
+            let more = false; const a = m.now, b = m.want, up = 1 - Math.exp(-dt * 20), dn = 1 - Math.exp(-dt * 9.5), R = m.wipe * 13.5, wp = m.wipe < 1
+            for (let i = 0; i < 625; i++) {
+                let g = b[i]; if (wp) { const r = m.rad[i] - R; g = r > 0 ? m.old[i] : Math.max(g, r > -1.6 ? 0.85 : 0) }
+                const d = g - a[i]; if (Math.abs(d) > 0.012) { a[i] += d * (d > 0 ? (wp ? 0.6 : up) : dn); more = true } else a[i] = g }
+            if (more) { if (fresh < 2) fresh = 2; m.frame++ }
+        }
+    }
     function draw() { paintToy(); tick.fresh = 3 }
     function px(x, y, v) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x > 24 || y > 24) return; const i = y * 25 + x; if (v > want[i]) want[i] = v }
     readonly property var big: ["01110100011001110101110011000101110", "00100011000010000100001000010001110", "01110100010000100010001000100011111", "11111000100010000010000011000101110", "00010001100101010010111110001000010",
@@ -47,6 +68,59 @@ Scope {
     function sml(n, x, y, v) { const s = small[n]; for (let i = 0; i < 15; i++) if (s[i] === "1") px(x + i % 3, y + Math.floor(i / 3), v) }
     function two(n, y, v) { dig(Math.floor(n / 10) % 10, 7, y, v); dig(n % 10, 13, y, v) }
     function rim(k, v, back) { for (let i = 0; i < 72; i++) { const a = i / 72 * 2 * Math.PI, q = i / 72 <= k; if (q || back) px(12 + 11.6 * Math.sin(a), 12 - 11.6 * Math.cos(a), q ? v : back) } }
+
+    // ── курсор над матрицею, у клітинках ──
+    readonly property bool over_: ma.containsMouse
+    readonly property real cx: ma.mouseX / 232 * 25 - 0.5
+    readonly property real cy: ma.mouseY / 232 * 25 - 0.5
+    function inside(x, y) { return (x - 12) * (x - 12) + (y - 12) * (y - 12) <= 134 }
+    function enter() { if (toy === "snake") born(); roll = 0; hand = -1; life = false; loadOn = toy === "load" }
+    // змійка: повзе до курсора; сама — до їжі
+    property var body: []; property var food: [6, 6]; property int dir: 0; property double stepAt: 0; property double deadAt: 0
+    function born() { body = [[12, 14], [11, 14], [10, 14]]; dir = 0; deadAt = 0; feed() }
+    function feed() { for (let n = 0; n < 200; n++) { const x = 2 + Math.floor(Math.random() * 21), y = 2 + Math.floor(Math.random() * 21); if ((x - 12) * (x - 12) + (y - 12) * (y - 12) < 100 && !body.some(b => b[0] === x && b[1] === y)) { food = [x, y]; return } } }
+    function crawl(t) {
+        if (deadAt > 0) { if (t - deadAt > 1100) born(); return }
+        if (t - stepAt < Math.max(70, (over_ ? 135 : 170) - body.length * 2)) return
+        stepAt = t; const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], h = body[0], to = over_ ? [cx, cy] : food
+        const free = d => { const x = h[0] + D[d][0], y = h[1] + D[d][1]; return inside(x, y) && !body.slice(0, -1).some(b => b[0] === x && b[1] === y) }
+        const l = [0, 1, 2, 3].filter(d => d !== (dir + 2) % 4).map(d => ({ d: d, k: Math.abs(h[0] + D[d][0] - to[0]) + Math.abs(h[1] + D[d][1] - to[1]) - (d === dir ? 0.3 : 0), ok: free(d) })).filter(q => q.ok).sort((a, b) => a.k - b.k)
+        if (!l.length) { deadAt = t; note = "довжина " + body.length; if (over_) Sh.tool(["sfx", "usb-out"]); return }
+        dir = l[0].d; const n = [h[0] + D[dir][0], h[1] + D[dir][1]], ate = n[0] === food[0] && n[1] === food[1]; body = [n].concat(ate ? body : body.slice(0, -1)); if (ate) { feed(); if (over_) Sh.tool(["sfx", "tap"]) }
+        note = over_ ? String(body.length) : ""
+    }
+    // кубики; камінь, ножиці, папір
+    property var dice: [5, 2]; property int hand: -1; property real roll: 0
+    NumberAnimation { id: rollA; target: m; property: "roll"; from: 1; to: 0; onFinished: { if (m.toy === "dice") { m.dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; m.note = String(m.dice[0] + m.dice[1]) } else { m.hand = Math.floor(Math.random() * 3); m.note = ["камінь", "ножиці", "папір"][m.hand] } Sh.tool(["sfx", "usb-in"]); m.draw() } }
+    readonly property var pips: [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
+    readonly property var hands: [["...........", ".##.##.##..", "####.##.###", "####.##.###", "####.##.###", "...........", "########.##", "########.##", "#######.###", ".#########.", "..#######.."],
+                                  ["##.......##", "###.....###", ".###...###.", "..###.###..", "...#####...", "....###....", "...#####...", ".####.####.", "##..#.#..##", "##..#.#..##", ".###...###."],
+                                  ["..#######..", "..#.....##.", "..#.....###", "..#.......#", "..#.####..#", "..#.......#", "..#.#####.#", "..#.......#", "..#.####..#", "..#.......#", "..#########"]]
+    // малюнок: що намальовано; «оживе» — гра «Життя» Конвея
+    property var ink: new Array(625).fill(0); property bool life: false; property double lifeAt: 0
+    function dot(x, y) { x = Math.round(x); y = Math.round(y); if (!inside(x, y)) return; ink[y * 25 + x] = 1; draw() }
+    function evolve(t) { if (t - lifeAt < 130) return; lifeAt = t; const a = ink, b = new Array(625).fill(0); let n = 0
+        for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) { let c = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if ((i || j) && x + i >= 0 && x + i < 25 && y + j >= 0 && y + j < 25) c += a[(y + j) * 25 + x + i]; if (inside(x, y) && (c === 3 || c === 2 && a[y * 25 + x])) { b[y * 25 + x] = 1; n++ } }
+        ink = b; if (!n) life = false }
+    // процесор: 23 останні заміри
+    property bool loadOn: false; property var hist: new Array(23).fill(0)
+    readonly property bool loadLive: loadOn && !covered
+    onLoadLiveChanged: Stat.watchers += loadLive ? 1 : -1
+    Component.onDestruction: if (loadLive) Stat.watchers--
+    Timer { interval: 1000; repeat: true; running: m.loadLive; onTriggered: { m.hist = m.hist.slice(1).concat([Stat.cpu]); m.note = Stat.cpu + " %" + (Stat.temp ? " · " + Stat.temp + "°" : ""); m.draw() } }
+    // око
+    property real ex: 0; property real ey: 0; property real tx: 0; property real ty: 0; property double lookAt: 0; property double blinkAt: 0
+    // ── події поверх іграшки ──
+    property string over: ""; property real lvl: 0; property double overAt: 0
+    readonly property var icons: ({ notify: ["....###....", "...#####...", "..#######..", "..#######..", "..#######..", "..#######..", ".#########.", "###########", "...........", "....###....", "...........",],
+        plug: ["......##...", ".....##....", "....##.....", "...##......", "..########.", ".########..", "......##...", ".....##....", "....##.....", "...##......", "..........."],
+        usb: ["....###....", "....#.#....", "...#####...", "..#######..", "..#######..", "..#######..", "..#######..", "...#####...", ".....#.....", ".....#.....", ".....#....."],
+        shot: ["...........", "....###....", ".#########.", "###########", "###.....###", "##..###..##", "##..###..##", "##..###..##", "###.....###", ".#########.", "..........."],
+        alert: [".....#.....", "....###....", "....###....", "....###....", "....###....", "....###....", ".....#.....", ".....#.....", "...........", "....###....", ".....#....."] })
+    function event(ev) { const o = ({ notify: "notify", error: "alert", critical: "alert", plug: "plug", unplug: "plug", "usb-in": "usb", "usb-out": "usb", screenshot: "shot" })[ev]; if (!o || covered) return; if (over === "") { old = now.slice(); wipe = 0 } over = o; overAt = Date.now(); overT.interval = 1700; overT.restart(); draw() }
+    function meter(v) { if (covered) return; lvl = v; over = "level"; overAt = Date.now(); overT.interval = 1100; overT.restart(); draw() }
+    Timer { id: overT; onTriggered: { m.old = m.now.slice(); m.wipe = 0; m.over = ""; m.draw() } }
+    function icon(l, x0, y0, v) { for (let y = 0; y < l.length; y++) for (let x = 0; x < l[y].length; x++) if (l[y][x] === "#") px(x0 + x, y0 + y, v) }
 
     // ── стан іграшок ──
     property double w0: 0; property double wSum: 0             // секундомір
@@ -61,6 +135,9 @@ Scope {
         else if (toy === "sand") { if (sandEnd > 0) { sandEnd = 0; Sh.tool(["sfx", "usb-out"]) } else { sandLen = sandMin * 60000; sandEnd = Date.now() + sandLen; Sh.tool(["sfx", "usb-in"]) } }
         else if (toy === "bottle") { if (!spinA.running) { spinA.from = ang % (2 * Math.PI); spinA.to = spinA.from + 2 * Math.PI * (4 + Math.random() * 3); spinA.start(); Sh.tool(["sfx", "game-off"]) } }
         else if (toy === "ball") { if (!ballA.running) { answer = -1; ballA.start() } }
+        else if (toy === "dice" || toy === "rps") { if (!rollA.running) { note = ""; hand = -1; rollA.duration = toy === "dice" ? 1100 : 1800; rollA.start(); Sh.tool(["sfx", "game-off"]) } }
+        else if (toy === "draw") { if (life) { life = false; ink = new Array(625).fill(0) } else if (ink.some(v => v)) { life = true; Sh.tool(["sfx", "usb-in"]) } }
+        else if (toy === "snake") born()
         else if (toy === "music") { const p = Stat.player; if (p && p.canTogglePlaying) p.togglePlaying() }
         else { go(1); return }
         draw()
@@ -70,6 +147,8 @@ Scope {
 
     function paintToy() {
         want = new Array(625).fill(0); const d = clk.date, t = Date.now()
+        if (over === "level") { rim(lvl, 1, 0.08); const p = Math.round(lvl * 100); if (p > 99) { sml(1, 7, 10, 1); sml(0, 11, 10, 1); sml(0, 15, 10, 1) } else two(p, 9, 1); return }
+        if (over !== "") { const u = (t - overAt) / 1000, sw = over === "notify" ? Math.round(1.4 * Math.sin(u * 16) * Math.max(0, 1 - u)) : 0; icon(icons[over], 7 + sw, 7, over === "alert" ? 0.45 + 0.55 * Math.abs(Math.cos(u * 7)) : 1); rim(Math.min(1, u * 1.6), over === "alert" ? 0.2 : 0.35, 0); return }
         if (toy === "clock") {
             two(d.getHours(), 4, 1); two(d.getMinutes(), 14, 0.62)
             const a = d.getSeconds() / 60 * 2 * Math.PI; for (let i = 0; i < 5; i++) px(12 + 11.6 * Math.sin(a - i * 0.085), 12 - 11.6 * Math.cos(a - i * 0.085), 0.9 - i * 0.19)
@@ -124,6 +203,26 @@ Scope {
             else if (answer < 4) { for (let i = -5; i <= 5; i++) { px(12 + i, 12 + i, 1); px(12 + i, 12 - i, 1) } }
             else for (const x of [7, 12, 17]) { px(x, 12, 1); px(x, 11, 0.6); px(x + 1, 12, 0.6); px(x + 1, 11, 0.6) }
             note = answer < 0 ? (ballA.running ? "…" : "") : ["так", "певно, так", "ні", "навряд чи", "спитай пізніше"][answer]
+        } else if (toy === "snake") {
+            crawl(t); rim(1, 0.07, 0); const dead = deadAt > 0, bl = dead ? 0.3 + 0.7 * Math.abs(Math.cos((t - deadAt) / 110)) : 1
+            for (let i = body.length - 1; i >= 0; i--) px(body[i][0], body[i][1], bl * (i ? Math.max(0.28, 0.80 - i * 0.045) : 1)); if (!dead) px(food[0], food[1], 0.55 + 0.45 * Math.sin(t / 160))
+        } else if (toy === "dice") {
+            for (let k = 0; k < 2; k++) { const j = roll > 0 ? Math.round(Math.abs(Math.sin(roll * roll * 14 + k)) * 5 * roll) : 0, x0 = k ? 13 : 3, y0 = 8 - j, v = roll > 0 ? 1 + Math.floor(Math.random() * 6) : dice[k]
+                for (let i = 1; i < 8; i++) { px(x0 + i, y0, 0.32); px(x0 + i, y0 + 8, 0.32); px(x0, y0 + i, 0.32); px(x0 + 8, y0 + i, 0.32) } for (const q of pips[v]) px(x0 + 2 + (q % 3) * 2, y0 + 2 + Math.floor(q / 3) * 2, 1) }
+        } else if (toy === "rps") {
+            rim(1, 0.12, 0); if (roll > 0) { const u = (1 - roll) * 3, n = Math.min(2, Math.floor(u)); rim(u % 1, 0.7, 0.1); dig(3 - n, 10, 9, 1) } else if (hand >= 0) icon(hands[hand], 7, 7, 1); else for (let i = 0; i < 3; i++) sml([3, 2, 1][i], 6 + i * 5, 10, 1 - i * 0.28)
+        } else if (toy === "eye") {
+            if (over_) { const a = cx - 12, b = cy - 12, l = Math.max(1, Math.hypot(a, b) / 4.6); tx = a / l; ty = b / l * 0.62 } else if (t > lookAt) { lookAt = t + 900 + Math.random() * 2600; const a = Math.random() * 6.28, r = Math.random() * 4.6; tx = r * Math.cos(a); ty = r * 0.55 * Math.sin(a) }
+            ex += (tx - ex) * 0.28; ey += (ty - ey) * 0.28; if (t > blinkAt + 260) blinkAt = t + 1600 + Math.random() * 3800
+            const op = t > blinkAt ? Math.abs((t - blinkAt) / 130 - 1) : 1
+            for (let x = 0; x < 25; x++) { const u = (x - 12) / 11.4; if (Math.abs(u) > 1) continue; const h = 7.4 * Math.pow(1 - u * u, 0.72) * Math.max(0.03, op); px(x, 12 - h, 0.9); px(x, 12 + h, 0.55)
+                for (let y = Math.ceil(12 - h); y <= 12 + h; y++) { const r = Math.hypot(x - 12 - ex, y - 12 - ey); if (r < 4.4) px(x, y, r < 1.7 ? 0 : r < 3.3 ? 0.42 : 0.95); if (Math.abs(x - 11 - ex + 0.6) < 0.7 && Math.abs(y - 10.6 - ey) < 0.7) px(x, y, 1) } }
+        } else if (toy === "draw") {
+            if (life) evolve(t); rim(1, 0.10, 0); let any = false; for (let i = 0; i < 625; i++) if (ink[i]) { want[i] = 1; any = true }
+            if (!any) { for (let i = 0; i < 9; i++) { px(8 + i, 16 - i, 0.30); px(9 + i, 16 - i, 0.30) } px(7, 17, 0.55); px(8, 17, 0.4); px(7, 16, 0.4) }
+        } else if (toy === "load") {
+            for (let i = 0; i < 23; i++) { const x = 1 + i, w = Math.sqrt(Math.max(0, 134 - (x - 12) * (x - 12))), base = Math.floor(12 + Math.min(w, 9)), h = hist[i] / 100 * 11; for (let y = 0; y <= h; y++) px(x, base - y, 0.25 + 0.55 * y / 11 + (i === 22 ? 0.2 : 0)); px(x, base - Math.round(h), i > 19 ? 1 : 0.8) }
+            const c = Math.min(99, Stat.cpu); sml(Math.floor(c / 10), 9, 3, 1); sml(c % 10, 13, 3, 1)
         }
     }
 
@@ -158,8 +257,15 @@ Scope {
                 id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
                 property real acc: 0
                 pressAndHoldInterval: 380
-                onClicked: e => e.button === Qt.RightButton ? m.act() : m.go(1)
-                onPressAndHold: e => { if (e.button === Qt.LeftButton) m.act() }
+                property bool drew: false
+                property bool held: false
+                property real x0: 0; property real y0: 0
+                onPressed: e => { x0 = e.x; y0 = e.y; drew = false; held = false }
+                onPositionChanged: e => { if (!pressed || held || m.toy !== "draw" || !drew && Math.hypot(e.x - x0, e.y - y0) < 8) return
+                                          if (!drew) { drew = true; m.life = false }
+                                          const n = Math.ceil(Math.hypot(e.x - x0, e.y - y0) / 5); for (let i = 0; i <= n; i++) m.dot((x0 + (e.x - x0) * i / Math.max(1, n)) / 232 * 25 - 0.5, (y0 + (e.y - y0) * i / Math.max(1, n)) / 232 * 25 - 0.5); x0 = e.x; y0 = e.y }
+                onClicked: e => { if (drew || held) return; if (e.button === Qt.RightButton) m.act(); else m.go(1) }
+                onPressAndHold: e => { if (e.button === Qt.LeftButton && !drew) { held = true; m.act() } }
                 onWheel: w => { acc += w.angleDelta.y; if (Math.abs(acc) < 110) return; const s = acc > 0 ? 1 : -1; acc = 0
                                 if (m.toy === "sand" && m.sandEnd === 0) { m.sandMin = Math.max(1, Math.min(60, m.sandMin + s)); m.draw() } else m.go(-s) }
             }

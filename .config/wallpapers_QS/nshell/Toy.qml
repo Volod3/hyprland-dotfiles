@@ -10,6 +10,8 @@ PanelWindow {
     property string key: "toy"
     property real w: 300
     property real h: 290
+    property real defDx: 0                 // зсув типового місця (щоб дві речі не стали одна на одну)
+    property real defDy: 0
     default property alias items: box.data
     property Item hit: box
     screen: Sh.screens[0]
@@ -36,7 +38,7 @@ PanelWindow {
             Behavior on pop { NumberAnimation { duration: 700; easing.type: Easing.OutBack } }
             Component.onCompleted: pop = 1
         }
-        DragHandle { id: dh; win: t; key: t.key; defX: t.sw - t.implicitWidth - Math.round(56 * t.k); defY: t.sh - t.implicitHeight - Math.round(96 * t.k); color: S.text; accent: S.accent
+        DragHandle { id: dh; win: t; key: t.key; defX: t.sw - t.implicitWidth - Math.round((56 - t.defDx) * t.k); defY: t.sh - t.implicitHeight - Math.round((96 - t.defDy) * t.k); color: S.text; accent: S.accent
                      opacity: t.hover ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
     }
 }
