@@ -171,7 +171,7 @@ Variants {
                         width: bar.u(30); height: S.barH
                         Image {
                             anchors.centerIn: parent; anchors.verticalCenterOffset: -1; width: bar.u(19); height: width
-                            source: ti.modelData.icon; sourceSize: Qt.size(48, 48); asynchronous: true; smooth: true; mipmap: true
+                            source: ti.modelData.icon; sourceSize: Qt.size(48, 48); smooth: true; mipmap: true
                             layer.enabled: S.nothing && !tma.containsMouse; layer.effect: MultiEffect { saturation: -1; brightness: 0.12 }      // Nothing: значки сірі, колір — під курсором
                             scale: tma.pressed ? 0.9 : tma.containsMouse ? 1.14 : 1
                             Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }

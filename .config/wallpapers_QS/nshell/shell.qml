@@ -15,6 +15,9 @@ import "sidepanel"
 // ═══════════════════════════════════════════════════════════════════
 ShellRoot {
     id: root
+    // перший значок — у головному потоці: якщо бібліотека значків KDE прокинеться у фоновому (asynchronous), вона лишається
+    // напівналаштованою, і частина символьних значків (Telegram у треї) малюється порожньою
+    property var iconWarm: Image { source: "image://icon/audio-volume-high"; sourceSize: Qt.size(16, 16) }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
     LazyLoader { active: S.themeId === "nothing" && Quickshell.env("NSHELL_NOBAR") !== "1"; Nothing {} }
