@@ -31,6 +31,7 @@ QS = os.path.join(HOME, ".config/wallpapers_QS")
 SETTINGS = os.path.join(HOME, ".config/hypr/user-settings.json")
 GPU_LUA = os.path.join(HOME, ".config/hypr/gpu-env.lua")
 GPU_SH = os.path.join(HOME, ".cache/gpu-env.sh")
+GPU_GAMES = os.path.join(HOME, ".cache/gpu-games.sh")
 ECO = os.path.join(HOME, ".cache/eco.json")
 BATT = os.path.join(HOME, ".cache/battery-guard.json")
 GAME = os.path.join(HOME, ".cache/gamemode.json")
@@ -59,6 +60,7 @@ DEFAULTS = {
     "perf.dgpu_battery": False,         # повністю вимикати NVIDIA від батареї і в «Балансі» (на зарядці — знову вмикається)
     "eco.ambilight": True,
     "eco.deep": True,                   # засинання пристроїв, PCIe, межа частоти відеочіпа — /usr/local/bin/nshell-eco (root)
+    "gpu.games": True,                  # Steam та ігри з меню — на NVIDIA (крім «Економії»)
     "eco.dgpu_off": True,               # «Економія» повністю вимикає NVIDIA (BIOS не дає їй засинати самій: ~3–4 Вт)
     "gpu.external": False,              # зовнішній монітор (HDMI / USB-C під'єднані до NVIDIA) — тоді Hyprland тримає і її              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
     "chrome.mode": "wayland",           # wayland | x11
@@ -266,6 +268,9 @@ def gpu_apply():
     if read(GPU_LUA) != "\n".join(lua):
         write(GPU_LUA, "\n".join(lua) + "\n")
     write(GPU_SH, "\n".join(shl) + "\n")
+    # окремо для ігор: GLX і Vulkan — NVIDIA. EGL лишаємо Mesa: ним малює себе вікно Steam, і карті не треба через нього не спати
+    genv = env if jload(ECO).get("active") or not cfg("gpu.games") else dict(GPU_ENV["dgpu"], __EGL_VENDOR_LIBRARY_FILENAMES=GLVND + "50_mesa.json:" + GLVND + "10_nvidia.json")
+    write(GPU_GAMES, "\n".join(["# Згенеровано tools/powerd: середовище для ігор"] + ["export %s='%s'" % (k, v) if v else "unset %s" % k for k, v in genv.items()]) + "\n")
     for k, v in env.items():
         sh(["hyprctl", "eval", 'hl.env("%s", "%s")' % (k, v)])
     sh(["systemctl", "--user", "set-environment"] + ["%s=%s" % kv for kv in env.items() if kv[1]])

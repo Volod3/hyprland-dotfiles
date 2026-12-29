@@ -1,0 +1,48 @@
+# singularity — заставка завантаження: чорна діра загоряється з темряви й обертається, доки система не готова.
+# 150 кадрів по 25 на секунду: 0–74 — загоряння, 75–149 — коло, що замикається. Plymouth оновлює екран 50 разів/с.
+# Кадр читається тоді, коли він потрібен, — пам'яті йде один кадр, а не всі.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+W = Window.GetWidth(); H = Window.GetHeight();
+global.OX = Window.GetX() + Math.Int((W - 1920) / 2); global.OY = Window.GetY() + Math.Int((H - 1080) / 2);
+global.CX = Window.GetX() + W / 2; global.B = Window.GetY() + H;
+global.tick = 0; global.last = -1;
+global.off = 0; m = Plymouth.GetMode(); if (m == "shutdown" || m == "reboot") global.off = 1;     # вимкнення — те саме навпаки: диск згортається й гасне
+
+global.bg = Sprite(Image("bg.png")); global.bg.SetPosition(global.OX, global.OY, 1); global.bg.SetOpacity(0);
+global.fr = Sprite(); global.fr.SetPosition(global.OX + 336, global.OY + 226, 2);
+
+fun name(i) { if (i < 10) return "f_00" + i + ".png"; if (i < 100) return "f_0" + i + ".png"; return "f_" + i + ".png"; }
+
+fun refresh() {
+    global.tick++;
+    k = Math.Int(global.tick / 2);
+    if (global.off) {
+        i = 74 - Math.Int(k * 1.5); if (i < 0) i = 0;
+        o = 1; if (k > 50) o = 1 - (k - 50) / 25; if (o < 0) o = 0;
+        if (o != global.lo) { global.bg.SetOpacity(o); global.lo = o; }
+    } else {
+        i = k; if (i >= 150) i = 75 + (i - 75) - 75 * Math.Int((i - 75) / 75);
+        if (global.tick <= 40) { o = global.tick / 40; global.bg.SetOpacity(o * o * (3 - 2 * o)); }
+    }
+    if (i != global.last) { global.fr.SetImage(Image(name(i))); global.last = i; }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# повідомлення (перевірка диска, помилки) і пароль — лише коли вони справді є
+global.msg = Sprite(); global.msg.SetZ(20);
+fun message(text) {
+    global.msg.SetImage(Image.Text(text, 0.92, 0.88, 0.98, 1, "Sans 13"));
+    global.msg.SetPosition(global.CX - global.msg.GetImage().GetWidth() / 2, global.B - 100, 20);
+}
+Plymouth.SetMessageFunction(message);
+global.pw = Sprite(); global.pw.SetZ(20);
+fun password(prompt, bullets) {
+    s = prompt + "  "; for (i = 0; i < bullets; i++) s = s + "●";
+    global.pw.SetImage(Image.Text(s, 0.95, 0.95, 1, 1, "Sans 16"));
+    global.pw.SetPosition(global.CX - global.pw.GetImage().GetWidth() / 2, global.B - 160, 20);
+    global.pw.SetOpacity(1);
+}
+fun normal() { global.pw.SetOpacity(0); }
+Plymouth.SetDisplayPasswordFunction(password);
+Plymouth.SetDisplayNormalFunction(normal);

@@ -24,8 +24,9 @@ Singleton {
         useF.setText(JSON.stringify(u))
         const exec = String(e.execString || "").replace(/%[fFuUdDnNickvm]/g, "").trim()
         const cmd = e.runInTerminal ? "kitty -e sh -c '" + exec.replace(/'/g, "'\\''") + "'" : exec
+        const game = Array.from(e.categories || []).indexOf("Game") >= 0          // ігри та Steam — на потужній відеокарті
         Sh.close()
         Quickshell.execDetached([S.tools + "/minimize", "run", "--hint", key(e), "--hint", String(e.startupClass || ""), "--",
-                                 "setsid", "-f", "sh", "-c", ". \"$HOME/.cache/gpu-env.sh\" 2>/dev/null; " + cmd])
+                                 "setsid", "-f", "sh", "-c", ". \"$HOME/.cache/" + (game ? "gpu-games.sh" : "gpu-env.sh") + "\" 2>/dev/null; " + cmd])
     }
 }

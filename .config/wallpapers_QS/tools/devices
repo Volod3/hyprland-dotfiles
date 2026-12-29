@@ -320,7 +320,7 @@ def cmd_format(disk, fs, label=""):
 def cmd_watch():
     """Підключено / від'єднано знімний диск → подія для OSD (+ автомонтування)."""
     known = {d["path"]: d for d in collect()["drives"]}
-    p = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=block"], stdout=subprocess.PIPE, text=True)
+    p = subprocess.Popen(["setpriv", "--pdeathsig", "TERM", "udevadm", "monitor", "--udev", "--subsystem-match=block"], stdout=subprocess.PIPE, text=True)
     pending = 0.0
     import select
     parent = os.getppid()

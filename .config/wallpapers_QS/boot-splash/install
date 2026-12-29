@@ -1,0 +1,52 @@
+#!/bin/bash
+# Заставка завантаження «Чорна діра»:  sudo ~/.config/wallpapers_QS/boot-splash/install [remove|cleanup]
+#  1) тема Plymouth singularity
+#  2) образ завантаження без логотипа Arch (чорне тло) і без прошивок nouveau, яких тут не треба (мінус ~110 МБ — завантажується швидше)
+#  3) старий робочий образ лишається в меню systemd-boot як arch-linux-old.efi
+#  remove  — повернути, як було;  cleanup — прибрати старий образ, коли новий перевірено
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Запусти через sudo"; exit 1; }
+SRC="$(dirname "$(readlink -f "$0")")"; T=/usr/share/plymouth/themes/singularity
+UKI=/boot/EFI/Linux/arch-linux.efi; OLD=/boot/EFI/Linux/arch-linux-old.efi; CONF=/etc/mkinitcpio.conf; PRE=/etc/mkinitcpio.d/linux.preset; PLY=/etc/plymouth/plymouthd.conf; LD=/boot/loader/loader.conf
+BMP=/usr/local/share/nshell/black.bmp; NEW=/var/tmp/nshell-uki.efi
+
+case "${1:-}" in
+remove)
+    for f in "$CONF" "$PRE" "$PLY" "$LD"; do [ -f "$f.before-film" ] && mv "$f.before-film" "$f"; done
+    if [ -f "$OLD" ]; then mv -f "$OLD" "$UKI"; sync; else mkinitcpio -p linux; fi
+    rm -rf "$T" /usr/local/share/nshell; echo "Повернуто попередню заставку й образ."; exit 0;;
+cleanup) rm -f "$OLD"; sync; echo "Старий образ прибрано."; exit 0;;
+esac
+[ -f "$UKI" ] || { echo "Немає $UKI — ця система вантажиться інакше, нічого не змінено"; exit 1; }
+
+install -d -m 755 "$T" /usr/local/share/nshell
+install -m 644 "$SRC"/singularity/* "$T/"
+python3 - "$BMP" <<'P'
+import struct, sys
+w = h = 8; px = b"\0" * (w * h * 4)                      # крихітний чорний квадрат: прошивка заливає чорним увесь екран
+open(sys.argv[1], "wb").write(b"BM" + struct.pack("<IHHI", 54 + len(px), 0, 0, 54) + struct.pack("<IiiHHIIiiII", 40, w, h, 1, 32, 0, len(px), 2835, 2835, 0, 0) + px)
+P
+for f in "$CONF" "$PRE" "$PLY" "$LD"; do [ -f "$f.before-film" ] || cp -a "$f" "$f.before-film"; done
+back() { for f in "$CONF" "$PRE" "$PLY" "$LD"; do cp -a "$f.before-film" "$f"; done; rm -f "$NEW"; echo "НЕ ВСТАНОВЛЕНО: $1. Усе лишилось, як було."; exit 1; }
+sed -i 's/^Theme=.*/Theme=singularity/' "$PLY"
+sed -i "s#^default_options=.*#default_options=\"--splash $BMP\"#" "$PRE"
+# kms тягне прошивки всіх відеокарт; екран тут показує Intel — досить його драйвера, NVIDIA вантажиться вже із системи
+if [ -d /sys/module/i915 ]; then
+    sed -i '/^HOOKS=/s/ kms / /' "$CONF"
+    grep -q '^MODULES=.*i915' "$CONF" || sed -i 's/^MODULES=(\(.*\))/MODULES=(i915 \1)/; s/^MODULES=(i915 )/MODULES=(i915)/' "$CONF"
+fi
+rm -f "$NEW"
+mkinitcpio -k /boot/vmlinuz-linux -c "$CONF" -U "$NEW" --splash "$BMP" || back "mkinitcpio не зібрав образ"
+# ── перевірка до того, як чіпати завантаження ──
+L=$(lsinitcpio "$NEW")
+for need in usr/bin/plymouthd plymouth/themes/singularity/singularity.script plymouth/themes/singularity/f_149.png plymouth/script.so renderers/drm.so /i915.ko usr/bin/mount usr/bin/fsck.ext4; do
+    grep -q "$need" <<<"$L" || back "в образі немає $need"; done
+grep -q "root=" <(objcopy -O binary --only-section=.cmdline "$NEW" /dev/stdout 2>/dev/null | tr -d '\0') || back "в образі немає рядка завантаження"
+[ "$(stat -c %s "$NEW")" -gt 25000000 ] || back "образ підозріло малий"
+free=$(df --output=avail -B1 /boot | tail -1); [ "$free" -gt $(( $(stat -c %s "$NEW") + 5000000 )) ] || back "мало місця на /boot"
+# ── старий — запасним, новий — на його місце ──
+if [ ! -f "$OLD" ]; then mv "$UKI" "$OLD"; fi
+cp "$NEW" "$UKI.part" && sync && cmp "$NEW" "$UKI.part" && mv -f "$UKI.part" "$UKI" || { rm -f "$UKI.part"; [ -f "$UKI" ] || mv "$OLD" "$UKI"; back "не записався образ"; }
+grep -q '^default' "$LD" && sed -i 's/^default.*/default arch-linux.efi/' "$LD" || echo "default arch-linux.efi" >> "$LD"
+sync; rm -f "$NEW"
+echo "Готово: новий образ $(( $(stat -c %s "$UKI") / 1000000 )) МБ, старий ($(( $(stat -c %s "$OLD") / 1000000 )) МБ) — у меню завантаження як arch-linux-old."

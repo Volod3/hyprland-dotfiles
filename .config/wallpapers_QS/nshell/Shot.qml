@@ -75,7 +75,7 @@ Scope {
                 // що вибрано зараз: область, яку тягнуть, або вікно під курсором
                 property bool drag: false
                 property real ax: 0; property real ay: 0
-                readonly property var hoverWin: { for (const w of root.info.windows) if (ma.mouseX >= w.x && ma.mouseX < w.x + w.w && ma.mouseY >= w.y && ma.mouseY < w.y + w.h) return w; return null }
+                readonly property var hoverWin: { if (acts.over === "full" || acts.over === "esc") return null; for (const w of root.info.windows) if (ma.mouseX >= w.x && ma.mouseX < w.x + w.w && ma.mouseY >= w.y && ma.mouseY < w.y + w.h) return w; return null }
                 readonly property real tx: drag ? Math.min(ax, ma.mouseX) : hoverWin ? hoverWin.x : 0
                 readonly property real ty: drag ? Math.min(ay, ma.mouseY) : hoverWin ? hoverWin.y : 0
                 readonly property real tw: drag ? Math.abs(ma.mouseX - ax) : hoverWin ? hoverWin.w : width
@@ -111,17 +111,21 @@ Scope {
                         down = false
                         const x = Math.max(0, st.tx), y = Math.max(0, st.ty), w = Math.min(st.width - x, st.tw), h = Math.min(st.height - y, st.th)
                         if (st.drag && (w < 4 || h < 4)) { st.drag = false; return }
+                        if (!st.drag && acts.hit(m.x, m.y)) {              // клік по картці
+                            if (acts.over === "esc") root.cancel(); else if (acts.over === "full") root.take(0, 0, st.width, st.height)
+                            return
+                        }
                         root.take(x, y, w, h)
                     }
                 }
                 // розмір
                 Item {
-                    visible: st.on && (st.drag || st.hoverWin)
-                    width: szT.implicitWidth + 26; height: 32
+                    visible: st.on && (st.drag || st.hoverWin && acts.over === "" && y + height < acts.y)
+                    width: szT.implicitWidth + 32; height: 38
                     x: Math.max(8, Math.min(st.width - width - 8, sel.x + sel.width / 2 - width / 2))
-                    y: sel.y + sel.height + 44 < st.height ? sel.y + sel.height + 10 : Math.max(8, sel.y + sel.height - 44)
-                    Glass { r: 16; tint: S.a(S.bg, 0.86); rim: 0.6 }
-                    T { id: szT; anchors.centerIn: parent; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }); text: Math.round(st.tw * root.info.scale) + " × " + Math.round(st.th * root.info.scale) }
+                    y: sel.y + sel.height + 50 < st.height ? sel.y + sel.height + 10 : Math.max(8, sel.y + sel.height - 50)
+                    Glass { r: 19; tint: S.a(S.bg, 0.86); rim: 0.6 }
+                    T { id: szT; anchors.centerIn: parent; font.pixelSize: S.px(16); font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }); text: Math.round(st.tw * root.info.scale) + " × " + Math.round(st.th * root.info.scale) }
                 }
                 // лупа — точно влучити в піксель
                 Item {
@@ -137,14 +141,86 @@ Scope {
                     }
                     Glass { r: 18; rim: 1; lens: 9; glow: S.a(S.accent, 0.5) }
                 }
-                // підказка
+                // що можна зробити: чотири великі картки. Та, що спрацює від кліку просто зараз, підсвічена
                 Item {
+                    id: acts
+                    readonly property bool on: st.on && !st.drag
+                    readonly property string now: over !== "" ? over : st.hoverWin ? "win" : "full"
+                    readonly property string over: { if (!on) return ""
+                        const p = acts.mapFromItem(ma, ma.mouseX, ma.mouseY)
+                        for (let i = 0; i < reps.count; i++) { const c = reps.itemAt(i); if (c && p.x >= rowA.x + c.x && p.x < rowA.x + c.x + c.width && p.y >= rowA.y && p.y < rowA.y + c.height) return c.modelData.id }
+                        return "" }
+                    function hit(x, y) { const p = acts.mapFromItem(ma, x, y); return p.x >= 0 && p.y >= 0 && p.x < width && p.y < height }
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: st.on && !st.drag ? st.height - 84 : st.height + 10
-                    Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
-                    width: hintT.implicitWidth + 40; height: 44
-                    Glass { r: 22; tint: S.a(S.bg, 0.86); rim: 0.7; lens: 8 }
-                    T { id: hintT; anchors.centerIn: parent; text: "Тягни — область   ·   клік — вікно   ·   Enter — увесь екран   ·   Esc — скасувати" }
+                    width: rowA.width + 32; height: rowA.height + 32 + 38
+                    property real k: on ? 1 : 0                        // не через y: інакше на старті панель летіла б згори
+                    Behavior on k { NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
+                    y: st.height - height - 40 + (height + 60) * (1 - k)
+                    opacity: on ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 260 } }
+                    Glass { r: 34; tint: S.a(S.bg, 0.88); rim: 0.9; lens: 12; glow: S.a(S.accent, 0.18) }
+                    Row {
+                        id: rowA
+                        x: 16; y: 16; spacing: 10
+                        Repeater {
+                            id: reps
+                            model: [ { id: "area", t: "Область", k: "тягни мишкою" }, { id: "win", t: "Вікно", k: "клік по вікну" },
+                                     { id: "full", t: "Увесь екран", k: "Enter" }, { id: "esc", t: "Скасувати", k: "Esc" } ]
+                            Item {
+                                id: card
+                                required property var modelData
+                                required property int index
+                                readonly property bool hot: acts.now === modelData.id
+                                readonly property color ink: hot ? S.onAccent : S.text
+                                width: 186; height: 142
+                                property real k: 0
+                                transform: Translate { y: 34 * (1 - card.k) }
+                                opacity: k
+                                SequentialAnimation { running: st.on; PauseAnimation { duration: 60 + card.index * 55 } NumberAnimation { target: card; property: "k"; to: 1; duration: 480; easing.type: Easing.OutQuint } }
+                                Rectangle {
+                                    anchors.fill: parent; radius: 22; color: card.hot ? S.accent : S.a(S.text, 0.07)
+                                    scale: card.hot ? 1.03 : 1
+                                    Behavior on color { ColorAnimation { duration: 220 } }
+                                    Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                                }
+                                // малюнок дії
+                                Item {
+                                    anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 54; height: 38
+                                    Repeater {                           // область — рамка з куточків, що дихає
+                                        model: card.modelData.id === "area" ? 4 : 0
+                                        Item {
+                                            id: cor
+                                            required property int index
+                                            property real p: 0
+                                            width: 14; height: 14; x: index % 2 ? 40 - p : p; y: index > 1 ? 24 - p : p
+                                            rotation: [0, 90, 270, 180][index]
+                                            SequentialAnimation on p { running: acts.on; loops: Animation.Infinite; NumberAnimation { to: 4; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 0; duration: 700; easing.type: Easing.InOutSine } }
+                                            Rectangle { width: 14; height: 3; radius: 1.5; color: card.ink } Rectangle { width: 3; height: 14; radius: 1.5; color: card.ink }
+                                        }
+                                    }
+                                    Rectangle { visible: card.modelData.id === "win"; anchors.centerIn: parent; width: 50; height: 36; radius: 9; color: "transparent"; border.width: 3; border.color: card.ink
+                                        Rectangle { x: 3; y: 9; width: parent.width - 6; height: 3; color: card.ink } }
+                                    Item { visible: card.modelData.id === "full"; anchors.fill: parent
+                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 52; height: 30; radius: 6; color: "transparent"; border.width: 3; border.color: card.ink
+                                            Rectangle { anchors.fill: parent; anchors.margins: 6; radius: 2; color: card.ink } }
+                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 35; width: 22; height: 3; radius: 1.5; color: card.ink } }
+                                    Item { visible: card.modelData.id === "esc"; anchors.centerIn: parent; width: 30; height: 30; rotation: 45
+                                        Rectangle { anchors.centerIn: parent; width: 34; height: 3.4; radius: 2; color: card.ink } Rectangle { anchors.centerIn: parent; width: 3.4; height: 34; radius: 2; color: card.ink } }
+                                }
+                                T { anchors.horizontalCenter: parent.horizontalCenter; y: 66; text: card.modelData.t; font.pixelSize: S.px(18); font.weight: Font.DemiBold; color: card.ink }
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter; y: 99; width: kt.implicitWidth + 24; height: 28; radius: 9
+                                    color: card.hot ? S.a(S.onAccent, 0.14) : S.a(S.text, 0.10); border.width: 1; border.color: S.a(card.ink, 0.22)
+                                    T { id: kt; anchors.centerIn: parent; text: card.modelData.k; color: card.ink; font.pixelSize: S.px(14) }
+                                }
+                            }
+                        }
+                    }
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 15; spacing: 9
+                        Text { text: "󰅌"; font.family: S.icon; font.pixelSize: 16; color: S.accent; anchors.verticalCenter: parent.verticalCenter }
+                        T { text: "Знімок одразу в буфері: вставити — Ctrl+V, історія — Win+V"; font.pixelSize: S.px(14); color: S.a(S.text, 0.85); anchors.verticalCenter: parent.verticalCenter }
+                    }
                 }
             }
         }

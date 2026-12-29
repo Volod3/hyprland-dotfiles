@@ -60,6 +60,7 @@ DEFAULTS = {
     # віддалений доступ (tools/remote-access; системне — /usr/local/bin/remote-access-root)
     "remote.autologin": False, "remote.autologin_lock": True, "remote.tailscale": True, "remote.vnc": True,
     "remote.ssh": True, "remote.claude_phone": True,
+    "boot.film": True, "boot.film_sound": True,              # фільм входу (tools/remote-access session-start, bg_welcome/Intro.qml)
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
@@ -70,6 +71,7 @@ DEFAULTS = {
     # динамічна підсвітка (tools/ambilight → Hyperion)
     "led.on": True, "led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
     "led.saturation": 100, "led.temperature": 6600, "led.smooth": 150, "led.fps": 30, "led.border": False,
+    "game.background": True, "game.latency": False, "gpu.games": True,
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
@@ -819,7 +821,7 @@ def cmd_set(key, raw):
             run([POPCTL, "bt-" + a, mac])
     elif key == "game.on":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "on" if str(raw).lower() in ("1", "true", "on") else "off"])
-    elif key == "game.auto":
+    elif key in ("game.auto", "game.background", "game.latency", "boot.film", "boot.film_sound"):
         d[key] = coerce(key, raw); save(d)
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),

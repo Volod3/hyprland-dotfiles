@@ -4,6 +4,7 @@
   remote-access status         стан у JSON (справжній, із системи)
   remote-access apply          привести систему до налаштувань remote.* з user-settings.json
   remote-access session-start  викликає hyprland.lua на старті: після автовходу — одразу заблокувати екран
+                               (з фільмом входу після ввімкнення ПК), інакше — вітання bg_welcome
 
 Системне (автовхід SDDM, автозапуск Tailscale, SSH) — через sudo без пароля: /usr/local/bin/remote-access-root.
 """
@@ -20,6 +21,7 @@ LOG = os.path.join(HOME, ".cache/remote-access.log")
 DEFAULTS = {
     "remote.autologin": False,          # SDDM сам входить після увімкнення ПК (щоб VNC працював після перезавантаження)
     "remote.autologin_lock": True,      # …і одразу блокує екран (розблокувати — паролем через VNC)
+    "boot.film": True,                  # фільм і вітання після ввімкнення ПК
     "remote.tailscale": True,           # Tailscale стартує разом із системою
     "remote.vnc": True,                 # керування екраном (wayvnc лише на адресі Tailscale)
     "remote.ssh": True,                 # SSH через Tailscale
@@ -122,13 +124,18 @@ def uptime():
 def session_start():
     """Автовхід = будь-хто з ноутбуком у руках у твоєму сеансі. Тож одразу після нього — блокування.
     Ручний вхід (після виходу з сеансу) не блокуємо: тоді ПК працює вже довше за 5 хв."""
-    if not cfg("remote.autologin_lock"):
-        return
-    if not os.path.exists("/etc/sddm.conf.d/30-autologin.conf") or uptime() > 300:
-        return
-    log("автовхід — блокую екран")
-    subprocess.Popen(["setsid", "-f", os.path.join(TOOLS, "lock")],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env = dict(os.environ)
+    mark = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "nshell-film-shown")       # зникає разом із вимкненням
+    if cfg("boot.film") and uptime() < 600 and not os.path.exists(mark):
+        env["NSHELL_FILM"] = "1"                                                              # продовження заставки завантаження
+        open(mark, "w").close()
+    lock = cfg("remote.autologin_lock") and os.path.exists("/etc/sddm.conf.d/30-autologin.conf") and uptime() < 300
+    if lock:
+        log("автовхід — блокую екран")
+        cmd = [os.path.join(TOOLS, "lock")]
+    else:
+        cmd = ["qs", "-p", os.path.join(os.path.dirname(TOOLS), "bg_welcome/shell.qml")]
+    subprocess.Popen(["setsid", "-f"] + cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 if __name__ == "__main__":

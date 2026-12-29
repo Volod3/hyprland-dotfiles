@@ -49,7 +49,8 @@ ShellRoot {
     }
     Connections { target: Sh; function onSettings(page, find) { root.settings(page, find) } }
     onSetOpenChanged: if (!setOpen) setKeep.restart()
-    Timer { id: setKeep; interval: 180000 }
+    Timer { id: setKeep; interval: 45000; onTriggered: gcT.start() }      // вікно налаштувань тримає ~100 МБ — закрите вивантажуємо
+    Timer { id: gcT; interval: 1500; onTriggered: gc() }
     LazyLoader {
         id: setL
         activeAsync: root.setOpen || setKeep.running

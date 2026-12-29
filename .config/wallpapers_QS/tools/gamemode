@@ -8,7 +8,8 @@
 
 У грі:  пет ховається (процес зупиняється), модель Ollama вивантажується з відеопам'яті,
         паралакс-шпалери (і cava, годинник) замінюються статичною картинкою через hyprpaper,
-        вимикаються блюр, тіні та анімації Hyprland.
+        вимикаються блюр, тіні та анімації Hyprland; браузер, редактор тощо поступаються грі процесором і диском;
+        ядро — без пауз (root: /usr/local/bin/nshell-game); перевірка, що гра справді на NVIDIA.
 Після:  усе повертається як було (значення Hyprland — ті, що були до гри).
 
 Що вважається грою (суворо, щоб не вмикалось просто так):
@@ -44,6 +45,12 @@ NOT_GAME_CLASS = re.compile(r"^(steam|steamwebhelper|steam_proton|steam_app_0|st
 NOT_GAME = re.compile(r"(chrome|chromium|firefox|brave|vivaldi|opera|mpv|vlc|haruna|celluloid|kitty|alacritty|konsole|"
                       r"code|kate|dolphin|gwenview|okular|telegram|discord|obs|spectacle|zen)", re.I)
 HYPR_OPTS = ["decoration:blur:enabled", "decoration:shadow:enabled", "animations:enabled", "misc:vfr"]
+#  «Найменша затримка»: кадр гри — одразу на екран (game.latency)
+FAST_OPTS = {"general:allow_tearing": 1, "render:direct_scanout": 2}
+KERNEL = "/var/lib/nshell/game"                              # 1 → /usr/local/bin/nshell-game (root) готує ядро, 0 → повертає
+#  програми, які під час гри поступаються їй процесором і диском. Голосовий зв'язок, запис, звук і саму гру не чіпаємо
+QUIET = re.compile(r"^(chrome|chromium|firefox|brave|vivaldi|zen|code|cursor|electron|telegram-deskto|Telegram|cpptools.*|clangd|node|java|"
+                   r"claude|copilot.*|agy|ollama|hyperiond|syncthing|baloo.*|tracker.*|thunderbird|slack|spotify|dolphin|okular|python3?|pip|cargo|rustc|cc1.*|ninja|make)$", re.I)
 
 
 
@@ -90,9 +97,113 @@ def hypr_get(name):
     return None
 
 
+INT_OPTS = ("render:direct_scanout", "decoration:rounding")
+
+
+def cfg(key, default):
+    try:
+        with open(os.path.join(HOME, ".config/hypr/user-settings.json")) as f:
+            return json.load(f).get(key, default)
+    except (OSError, ValueError):
+        return default
+
+
+def kernel(on_):
+    try:
+        with open(KERNEL, "w") as f:
+            f.write("1" if on_ else "0")
+    except OSError:
+        pass                                      # системна частина не встановлена (system/nshell-root) — не біда
+
+
+def tree(pids):
+    """процеси гри з усіма нащадками та предками (Proton, wineserver, Steam) — їх не притишуємо"""
+    par = {}
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            with open(d + "/stat") as f:
+                s = f.read()
+            par[int(d[6:])] = int(s[s.rindex(")") + 2:].split()[1])
+        except (OSError, ValueError):
+            pass
+    keep = set()
+    for p in pids or []:
+        while p and p > 1 and p not in keep:
+            keep.add(p)
+            p = par.get(p, 0)
+    grow = set(pids or [])
+    while grow:
+        grow = {c for c, p in par.items() if p in grow} - keep
+        keep |= grow
+    return keep, par
+
+
+def quiet_others(pids):
+    """nice +10 і диск «коли вільно» для браузера, редактора тощо; повертає, що змінено: {pid: [старт, nice, ioprio]}"""
+    keep, par = tree(pids)
+    out, me = {}, os.getuid()
+    for p in par:
+        if p in keep or p == os.getpid():
+            continue
+        try:
+            if os.stat("/proc/%d" % p).st_uid != me:
+                continue
+            with open("/proc/%d/comm" % p) as f:
+                if not QUIET.match(f.read().strip()):
+                    continue
+            n = os.getpriority(os.PRIO_PROCESS, p)
+            if n >= 10:
+                continue
+            out[str(p)] = [os.stat("/proc/%d" % p).st_ctime, n]
+            for t in os.listdir("/proc/%d/task" % p):
+                os.setpriority(os.PRIO_PROCESS, int(t), 10)
+        except OSError:
+            continue
+    if out:
+        sh(["ionice", "-c", "3", "-p"] + list(out))
+    return out
+
+
+def unquiet(saved):
+    back = []
+    for p, (st, n) in (saved or {}).items():
+        try:
+            if abs(os.stat("/proc/" + p).st_ctime - st) > 1:      # той самий номер уже в іншого процесу
+                continue
+            for t in os.listdir("/proc/%s/task" % p):
+                os.setpriority(os.PRIO_PROCESS, int(t), n)
+            back.append(p)
+        except OSError:
+            continue
+    if back:
+        sh(["ionice", "-c", "0", "-p"] + back)
+    return len(back)
+
+
+def on_nvidia(pids):
+    """чи малює гра на NVIDIA; None — невідомо (немає NVIDIA або гра ще вантажиться)"""
+    if not os.path.exists("/proc/driver/nvidia") or not pids:
+        return None
+    _, par = tree(pids)
+    mine, grow = set(pids), set(pids)
+    while grow:                                    # сама гра та її нащадки (без Steam — він може бути на іншій карті)
+        grow = {c for c, p in par.items() if p in grow} - mine
+        mine |= grow
+    igpu = False
+    for p in mine:
+        try:
+            fds = [os.readlink("/proc/%d/fd/%s" % (p, f)) for f in os.listdir("/proc/%d/fd" % p)]
+        except OSError:
+            continue
+        if any(x.startswith("/dev/nvidia") and x[11:12].isdigit() for x in fds):
+            return True
+        igpu = igpu or any(x.startswith("/dev/dri/") for x in fds)
+    return False if igpu else None
+
+
 def hypr_set(name, value):
     parts = name.split(":")
-    lua_val = "true" if value in (1, True, "1", "true") else "false"
+    lua_val = str(value) if name in INT_OPTS else "true" if value in (1, True, "1", "true") else "false"
     expr = "".join('{["%s"]=' % p for p in parts) + lua_val + "}" * len(parts)
     sh(["hyprctl", "eval", "hl.config(%s)" % expr])
 
@@ -150,6 +261,16 @@ def on(manual=False, pids=None):
     # бот hermes у грі не потрібен (~270 МБ і фонові запити) — повернеться після гри
     if st["hermes"]:
         sh(["systemctl", "--user", "stop", "--no-block", "hermes-gateway.service"])
+    kernel(True)
+    if cfg("game.background", True):
+        st["quiet"] = quiet_others(pids)
+    if cfg("game.latency", False):
+        for o in FAST_OPTS:
+            st["hypr"][o] = hypr_get(o)
+        for o, v in FAST_OPTS.items():
+            hypr_set(o, v)
+        sh(["hyprctl", "eval", 'hl.window_rule({ name = "nshell-game", match = { fullscreen = true }, immediate = true })'])
+    save(st)
     for o in HYPR_OPTS:
         hypr_set(o, o == "misc:vfr")        # vfr лишаємо увімкненим (менше зайвих кадрів робочого столу)
     sh(["powerprofilesctl", "set", "performance"])
@@ -176,13 +297,21 @@ def on(manual=False, pids=None):
     log("звільнено кеш моделі ~%d МБ" % freed)
     sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
         "Ігровий режим", "звільнено %d МБ · ефекти вимкнено · «Потужність»" % freed])
-    log("ON" + (" (вручну)" if manual else ""))
+    log("ON" + (" (вручну)" if manual else "") + " · притишено програм: %d" % len(st.get("quiet") or {}))
+    if on_nvidia(pids) is False and cfg("gpu.games", True):
+        log("гра працює на вбудованій відеокарті")
+        sh(["notify-send", "-a", "Ігровий режим", "-i", "input-gaming", "Гра працює на слабшій, вбудованій відеокарті",
+            "Закрий Steam і відкрий його з меню програм — тоді ігри підуть на NVIDIA."])
 
 
 def off():
     st = load()
     if not st.get("active"):
         return
+    kernel(False)
+    unquiet(st.get("quiet"))
+    if "general:allow_tearing" in (st.get("hypr") or {}):
+        sh(["hyprctl", "eval", 'hl.window_rule({ name = "nshell-game", match = { fullscreen = true }, immediate = false })'])
     for o, v in (st.get("hypr") or {}).items():
         if v is not None:
             hypr_set(o, v)

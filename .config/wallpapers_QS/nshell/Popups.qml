@@ -1560,7 +1560,7 @@ Scope {
                         icon: modelData.kind === "igpu" ? "󰍹" : "󰢮"
                         label: modelData.name
                         value: modelData.util / 100
-                        rtext: modelData.sleeping ? "спить 󰒲" : [modelData.util + "%", modelData.temp ? modelData.temp + "°C" : "",
+                        rtext: modelData.sleeping ? "вимкнена — ввімкнеться для гри" : [modelData.util + "%", modelData.temp ? modelData.temp + "°C" : "",
                                modelData.watts ? modelData.watts + " Вт" : "", modelData.freq ? modelData.freq + " МГц" : ""].filter(x => x).join(" · ")
                     }
                 }

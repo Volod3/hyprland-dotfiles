@@ -3,6 +3,7 @@
 
   clipd watch            стежити за буфером (автозапуск із hyprland.lua)
   clipd store            (викликає wl-paste --watch) зберегти поточний вміст
+  clipd image <файл>     додати картинку в історію напряму (знімки екрана)
   clipd list             історія у JSON (для вікна bg_clipboard)
   clipd copy <id>        покласти запис назад у буфер
   clipd pin <id>         закріпити / відкріпити
@@ -28,7 +29,7 @@ DB = os.path.join(DIR, "history.json")
 LOCK = os.path.join(DIR, ".lock")
 MAX_ITEMS = 60            # незакріплених записів
 MAX_TEXT = 200_000        # байтів тексту на запис
-MAX_IMAGE = 12_000_000
+MAX_IMAGE = 48_000_000
 
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg")
 IMAGE_TYPES = ("image/png", "image/jpeg", "image/webp", "image/bmp", "image/gif")
@@ -94,6 +95,17 @@ def add(entry):
         save(trim(items))
 
 
+def add_image(raw, mime):
+    h = hashlib.sha1(raw).hexdigest()[:16]
+    name = "%s.%s" % (h, mime.split("/")[1].replace("jpeg", "jpg"))
+    os.makedirs(IMG, exist_ok=True)
+    path = os.path.join(IMG, name)
+    if not os.path.exists(path):
+        with open(path, "wb") as f:
+            f.write(raw)
+    add({"id": "i" + h, "kind": "image", "file": name, "mime": mime, "size": len(raw), "time": int(time.time())})
+
+
 def store():
     types = run(["wl-paste", "--list-types"]).decode(errors="ignore").split()
     if not types or any("passwordManagerHint" in t or t == "x-kde-passwordManagerHint" for t in types):
@@ -107,14 +119,7 @@ def store():
         raw = run(["wl-paste", "--no-newline", "--type", img_t], timeout=6)
         if not raw or len(raw) > MAX_IMAGE:
             return
-        h = hashlib.sha1(raw).hexdigest()[:16]
-        ext = img_t.split("/")[1].replace("jpeg", "jpg")
-        name = f"{h}.{ext}"
-        path = os.path.join(IMG, name)
-        if not os.path.exists(path):
-            with open(path, "wb") as f:
-                f.write(raw)
-        add({"id": "i" + h, "kind": "image", "file": name, "mime": img_t, "size": len(raw), "time": now})
+        add_image(raw, img_t)
         return
     # wl-paste --watch дає вміст у ПЕРШОМУ запропонованому форматі — у браузерах, VS Code, Telegram це часто
     # text/html, і в історію потрапляла розмітка замість тексту. Беремо саме звичайний текст.
@@ -215,6 +220,9 @@ def main():
         watch()
     elif cmd == "store":
         store()
+    elif cmd == "image":
+        with open(arg, "rb") as f:
+            add_image(f.read(), "image/png")
     elif cmd == "list":
         listing()
     elif cmd == "copy":

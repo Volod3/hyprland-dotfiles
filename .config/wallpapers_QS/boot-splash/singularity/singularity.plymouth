@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=singularity
+Description=Чорна діра загоряється з темряви (продовження — фільм після входу)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/singularity
+ScriptFile=/usr/share/plymouth/themes/singularity/singularity.script

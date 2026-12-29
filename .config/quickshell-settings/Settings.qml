@@ -56,7 +56,10 @@ Scope {
         ]},
         { title: "Після увімкнення ПК", icon: "\uf011", items: [
             { type: "toggle", key: "remote.autologin", label: "Автоматичний вхід", hint: "без екрана входу SDDM: ПК сам входить у сеанс. Пароль гаманця (KWallet, Chrome) — той, що вводиш на екрані блокування" },
-            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" }
+            { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" },
+            { type: "toggle", key: "boot.film", label: "Фільм входу", hint: "раз після ввімкнення: чорна діра, схід сонця й вітання · клавіша пропускає" },
+            { type: "toggle", key: "boot.film_sound", label: "Звук фільму", hint: "музика в тональності поточної теми, гучність — як у звуків інтерфейсу" },
+            { type: "button", label: "Подивитися фільм зараз", text: "Показати", cmd: "NSHELL_FILM=1 qs -p ~/.config/wallpapers_QS/bg_welcome/shell.qml" }
         ]},
         { needs: "hw.lid", title: "Коли закриваєш кришку", icon: "\uf109", items: [
             { type: "choice", key: "lid.battery", label: "Від батареї", options: [
@@ -290,7 +293,10 @@ Scope {
             { type: "toggle", key: "game.on", label: "Ігровий режим", hintKey: "game.status" },
             { type: "toggle", key: "game.auto", label: "Вмикати сам, коли запускаєш гру",
               hint: "закрив гру — ефекти, шпалери й пет повертаються самі" },
-            { type: "note", label: "Що робить", hint: "вимикає розмиття й анімації, звільняє пам'ять (модель пета), профіль «Потужність», не засинає" }
+            { type: "note", label: "Що робить", hint: "без ефектів і живих шпалер, більше пам'яті, гра — перша в черзі, «Потужність»" },
+            { type: "toggle", key: "game.background", label: "Притишити інші програми", hint: "браузер, редактор і месенджери поступаються грі процесором і диском" },
+            { type: "toggle", key: "game.latency", label: "Найменша затримка", hint: "кадр одразу на екран; при різких рухах картинка може «рватися»" },
+            { needs: "hw.dgpu", type: "toggle", key: "gpu.games", label: "Ігри — на дискретній відеокарті", hint: "Steam та ігри з меню запускаються на NVIDIA; у «Економії» — на вбудованій" }
         ]},
         { title: "Шпалери й теми", icon: "\uf03e", items: [
             { type: "button", label: "Теми та шпалери", hint: "6 тем з анімованими шпалерами · швидко — клавіша Pause", text: "Відкрити",
@@ -301,7 +307,7 @@ Scope {
         { title: "Знімки екрана", icon: "\uf030", items: [
             { type: "button", label: "Знімок частини екрана", hint: "клік по вікну або своя рамка · Win+Shift+S чи Shift+Print", text: "Зняти",
               cmd: "~/.config/wallpapers_QS/tools/shot region" },
-            { type: "note", label: "Весь екран", hint: "клавіша Print — знімок одразу зберігається в «Знімки вікон» і копіюється в буфер" },
+            { type: "note", label: "Весь екран", hint: "клавіша Print. Кожен знімок зберігається в «Знімки вікон», копіюється в буфер і є в історії буфера (Win+V)" },
             { type: "button", label: "Папка зі знімками", text: "Відкрити",
               cmd: "d=\"$(xdg-user-dir PICTURES)/Знімки вікон\"; [ -d \"$d\" ] || d=\"$(xdg-user-dir PICTURES)/Screenshots\"; xdg-open \"$d\"" }
         ]}

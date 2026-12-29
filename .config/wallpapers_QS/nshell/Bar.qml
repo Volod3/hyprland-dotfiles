@@ -281,7 +281,7 @@ Variants {
                 id: bat; order: 4
                 rigid: dwA.running
                 HoverHandler { id: hh; onHoveredChanged: { if (hovered) { Stat.watchers++; drawer.want = true } else { Stat.watchers--; closeT.restart() } } }
-                Timer { id: closeT; interval: 120; onTriggered: if (!hh.hovered) drawer.want = false }
+                Timer { id: closeT; interval: 260; onTriggered: if (!hh.hovered) drawer.want = false }
                 Item {                              // при наведенні виїжджають температура, процесор і пам'ять — разом із краєм бульбашки, як у waybar
                     id: drawer
                     property bool want: false
@@ -292,7 +292,7 @@ Variants {
                     clip: true; height: S.barH
                     width: want ? full : 0
                     visible: width > 0
-                    Behavior on width { NumberAnimation { id: dwA; duration: 460; easing.type: Easing.OutQuint } }
+                    Behavior on width { NumberAnimation { id: dwA; duration: drawer.want ? 820 : 640; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.32, 0.02, 0.12, 1, 1, 1] } }      // м'який старт і довге гальмування
                     // показники стоять на місці, а край бульбашки, від'їжджаючи, відкриває їх по одному
                     component Load: Cell {
                         still: true; pad: bar.u(4); widest: "88%"; bub: bat; ox: drawer.x + drow.x

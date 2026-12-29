@@ -3,6 +3,7 @@
 #  1) /var/lib/nshell — тека користувача, з якої екран входу бере кольори й фон поточної теми
 #  2) тема SDDM «nothing» (стара «glass» лишається на місці)
 #  4) nshell-eco — глибша економія енергії в режимі «Економія» (вмикає й вимикає її powerd через /var/lib/nshell/eco)
+#  5) nshell-game — ядро без пауз, поки триває гра (tools/gamemode пише /var/lib/nshell/game)
 #  3) nshell-battery.service — ліміт заряду одразу при ввімкненні й після сну, ще до входу в сеанс
 set -eu
 [ "$(id -u)" = 0 ] || { echo "Запусти через sudo"; exit 1; }
@@ -14,6 +15,9 @@ if [ "${1:-}" = remove ]; then
     systemctl disable nshell-battery.service 2>/dev/null || true
     systemctl disable --now nshell-eco.path 2>/dev/null || true
     [ -x /usr/local/bin/nshell-eco ] && /usr/local/bin/nshell-eco off
+    systemctl disable --now nshell-game.path 2>/dev/null || true
+    [ -x /usr/local/bin/nshell-game ] && /usr/local/bin/nshell-game off
+    rm -f /etc/systemd/system/nshell-game.{path,service} /usr/local/bin/nshell-game
     rm -f "$U" /etc/systemd/system/nshell-eco.{path,service} /usr/local/bin/nshell-eco; systemctl daemon-reload
     [ -n "$CONF" ] && sed -i 's/^Current=nothing$/Current=glass/' "$CONF"
     echo "Повернуто тему glass, службу ліміту прибрано."; exit 0
@@ -109,9 +113,55 @@ Unit=nshell-eco.service
 [Install]
 WantedBy=multi-user.target
 B
+cat > /usr/local/bin/nshell-game <<'B'
+#!/bin/bash
+# nshell-game [on|off] — параметри ядра на час гри. Без аргументу читає /var/lib/nshell/game (1 — гра йде).
+# Старі значення — у /run/nshell-game, після гри повертаються; після перезавантаження все й так типове.
+W="${1:-}"; [ -n "$W" ] || { [ "$(head -c 1 /var/lib/nshell/game 2>/dev/null)" = 1 ] && W=on || W=off; }
+D=/run/nshell-game
+put() { [ -w "$1" ] || return 0; local old; old=$(cat "$1" 2>/dev/null) || return 0; [ "$old" = "$2" ] && return 0
+        echo "$2" > "$1" 2>/dev/null && printf '%s\t%s\n' "$1" "$old" >> "$D/saved"; }
+wifi() { command -v iw >/dev/null || return 0; for i in /sys/class/net/*/wireless; do [ -e "$i" ] && iw dev "$(basename "$(dirname "$i")")" set power_save "$1" 2>/dev/null; done; return 0; }
+off() {
+    [ -f "$D/saved" ] || return 0
+    tac "$D/saved" | while IFS=$'\t' read -r f v; do [ -w "$f" ] && echo "$v" > "$f" 2>/dev/null; done
+    [ -f "$D/wifi" ] && wifi on; rm -f "$D/saved" "$D/wifi"
+}
+[ "$W" = off ] && { off; exit 0; }
+[ -f "$D/saved" ] && exit 0
+mkdir -p "$D"; : > "$D/saved"
+put /proc/sys/kernel/sched_autogroup_enabled 0      # інакше пріоритет (nice) діє лише всередині однієї програми, а не між ними
+put /proc/sys/kernel/split_lock_mitigate 0          # деякі ігри через Proton ядро навмисно гальмувало в 10 разів
+put /proc/sys/kernel/nmi_watchdog 0
+put /proc/sys/vm/compaction_proactiveness 0         # не перекладати пам'ять посеред кадру
+put /proc/sys/vm/stat_interval 10
+for i in /sys/class/net/*/wireless; do [ -e "$i" ] || continue; command -v iw >/dev/null && iw dev "$(basename "$(dirname "$i")")" get power_save 2>/dev/null | grep -q on && { : > "$D/wifi"; wifi off; }; done
+exit 0
+B
+chmod 755 /usr/local/bin/nshell-game
+cat > /etc/systemd/system/nshell-game.service <<'B'
+[Unit]
+Description=Ядро для гри (nshell)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nshell-game
+B
+cat > /etc/systemd/system/nshell-game.path <<'B'
+[Unit]
+Description=Стежити за ігровим режимом (nshell)
+
+[Path]
+PathModified=/var/lib/nshell/game
+Unit=nshell-game.service
+
+[Install]
+WantedBy=multi-user.target
+B
+[ -e "$D/game" ] || { echo 0 > "$D/game"; chown "$OWNER:$OWNER" "$D/game"; }
 [ -e "$D/eco" ] || { echo 0 > "$D/eco"; chown "$OWNER:$OWNER" "$D/eco"; }
 systemctl daemon-reload
-systemctl enable --now nshell-eco.path
+systemctl enable --now nshell-eco.path nshell-game.path
 systemctl enable nshell-battery.service
 systemctl start nshell-battery.service
 sudo -u "$OWNER" "$SRC/tools/theme" sddm || true

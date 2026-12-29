@@ -39,8 +39,20 @@ def out_path():
 
 def done(path):
     """буфер → звук → сповіщення з діями"""
-    with open(path, "rb") as f:
-        subprocess.run(["wl-copy", "--type", "image/png"], stdin=f, timeout=5)
+    hist = subprocess.Popen([os.path.join(QS, "tools/clipd"), "image", path])        # в історію (Win+V) — напряму, а не «якщо встигне помітити»
+    copied = False
+    for _ in range(3):                                                             # скопіювати й переконатися, що знімок справді в буфері
+        try:
+            with open(path, "rb") as f:
+                subprocess.run(["wl-copy", "--type", "image/png"], stdin=f, timeout=5)
+            time.sleep(0.05)
+            copied = "image/png" in subprocess.run(["wl-paste", "--list-types"], capture_output=True, text=True, timeout=3).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if copied:
+            break
+        time.sleep(0.2)
+    hist.wait(timeout=10)
     subprocess.Popen([os.path.join(QS, "tools/sfx"), "screenshot"], start_new_session=True)
     if os.fork():
         return
@@ -48,7 +60,7 @@ def done(path):
     from PIL import Image
     w, h = Image.open(path).size
     r = subprocess.run(["notify-send", "-a", "Знімок екрана", "-i", path, "-t", "6000", "-A", "default=Відкрити", "-A", "dir=У теці", "-A", "del=Видалити",
-                        "Знімок скопійовано", "%d × %d · збережено в «Знімки вікон»" % (w, h)], capture_output=True, text=True, timeout=600).stdout.strip()
+                        "Знімок скопійовано" if copied else "Знімок збережено, але не скопійовано", "%d × %d · вставити — Ctrl+V, історія — Win+V" % (w, h)], capture_output=True, text=True, timeout=600).stdout.strip()
     if r == "default":
         subprocess.Popen(["xdg-open", path], start_new_session=True)
     elif r == "dir":
