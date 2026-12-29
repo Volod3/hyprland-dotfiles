@@ -4,17 +4,17 @@
   ~/.local/share/parallax-venv/bin/python sfx_gen.py [тема …] [подія …]   → sounds/<тема>/<подія>.ogg
 
 Кожна тема — свій інструмент, акорд і простір:
-  nothing    — маримба й сухий «гліф», маленька кімната
-  sky        — арфа й челеста, світла зала
-  neon       — електропіаніно й скло, відлуння ліворуч-праворуч
-  mountains  — фетрове піаніно й калімба, великий простір
-  synthwave  — теплий аналоговий синт із хорусом
-  aurora     — скляні дзвони й повітряний хор
+  nothing    — кишеньковий синтезатор: сухі 8-бітні сигнали, клац реле, ритм-машинка; поруч пишеться світло Glyph (sounds/nothing/glyph.json)
+  sky        — арфа й челеста, світла зала; легіт і пташки
+  neon       — електропіаніно й скло, відлуння ліворуч-праворуч; неонова трубка вмикається й гасне, дощ
+  mountains  — теплий синт із живою шириною імпульсу (настрій «Pulsewidth» Aphex Twin), нічний вітер, сова
+  synthwave  — теплий аналоговий синт із хорусом; касета розганяється й зупиняється, ігровий автомат
+  aurora     — скляні дзвони й повітряний хор; сяйво пливе вгору чи вниз (без тріску й писку)
 
 Події: короткі дотики (notify, …; гучність — окремо, sfx_volume.py), «theme» — підпис теми, коли її вмикаєш,
 «welcome» — вітання після входу, «intro» — звук фільму завантаження (10 с, тональність теми).
 """
-import os, subprocess, sys
+import json, os, subprocess, sys
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 import numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve
@@ -217,9 +217,108 @@ def shimmer(f, n=9, d=1.6, v=.2, inst=None, scale=(0, 4, 7, 11, 14), seed=5): # 
     return score(p)
 
 
+def crush(x, bits=7, hold=3, cut=8500):       # старий цифровий звук: менше бітів і відліків, верх пригладжено, щоб не різало
+    m = np.abs(x).max() + 1e-9; q = 2 ** (bits - 1); y = np.round(x / m * q) / q; k = np.arange(len(y)) // hold * hold
+    return lp(y[k], cut) * m
+
+
+def po(f, d=.09, v=.7, duty=.25, bend=0., tau=None):  # кишеньковий синтезатор: коротка прямокутна хвиля, суха й зерниста
+    d = min(d, .5); t = T(d + .02); ph = np.cumsum(f * 2 ** (bend * t / d / 12)) / SR
+    s = np.where(ph % 1 < duty, 1., -1.) - (2 * duty - 1); e = np.exp(-t / (tau or d * .55)) * np.clip(t / .0015, 0, 1) * np.clip((d + .02 - t) / .02, 0, 1)
+    return (crush(lp(s, min(7000, f * 7)) * e, 6, 3, 6500) * .55 + np.sin(TAU * ph) * e * .55) * v
+
+
+def relay(v=.6, f=1750):                      # клац реле / світлодіода, що засвітився
+    t = T(.03); n = np.random.default_rng(int(f)).standard_normal(len(t))
+    return (bp(n, f * .7, f * 2.2) * np.exp(-t / .0016) + .5 * np.sin(TAU * f * .5 * t) * np.exp(-t / .004)) * v
+
+
+def drum(kind, v=.7):                         # ритм-машинка в кишені
+    r = np.random.default_rng(3)
+    if kind == "kick": t = T(.16); return crush(np.sin(TAU * np.cumsum(52 + 130 * np.exp(-t / .016)) / SR) * np.exp(-t / .055), 6, 3, 5000) * v
+    if kind == "snare": t = T(.13); return crush((bp(r.standard_normal(len(t)), 900, 5200) * .8 + np.sin(TAU * 210 * t) * .5) * np.exp(-t / .035), 5, 4, 7000) * v * .8
+    t = T(.04); return crush(hp(r.standard_normal(len(t)), 5000), 5, 3, 11000) * np.exp(-t / .009) * v * .35
+
+
+def pwm(f, d=1.6, v=.7, cut=1300, rate=.7):   # пилка-імпульс, ширина якого повільно дихає; плівка трохи пливе
+    d = max(d, .9); t = T(d); wow = 1 + .0016 * np.sin(TAU * .55 * t + f); out = np.zeros((len(t), 2))
+    for c, (det, ph0) in enumerate(((.9985, 0.), (1.0015, 1.9))):
+        ph = np.cumsum(f * det * wow) / SR; w = .5 + .34 * np.sin(TAU * rate * t + ph0)
+        s = np.zeros_like(t)
+        for k in range(1, min(26, int(7000 / f)) + 1): s += (np.sin(TAU * k * ph) - np.sin(TAU * k * (ph - w))) / k
+        e = np.exp(-t / .16); y = lp(s, cut * .55, 2) * (1 - e) + lp(s, cut * 1.7, 2) * e
+        out[:, c] = np.tanh(y * .5) + .35 * np.sin(TAU * f / 2 * t * det)
+    return fade(out * (np.exp(-t / (d * .42)))[:, None], .012, min(.35, d * .3)) * v * .6
+
+
+def pwpad(notes, d=4., v=.5, a=.6, r=1.6, cut=900, **k):
+    t = T(d); out = np.zeros((len(t), 2)); q = np.clip(t / a, 0, 1); q = q * q * (3 - 2 * q); z = np.clip((d - t) / r, 0, 1)
+    for i, n in enumerate(notes):
+        f = M(n)
+        for c, det in enumerate((.9978, 1.0022)):
+            ph = np.cumsum(f * det * (1 + .0018 * np.sin(TAU * .4 * t + i + c * 2))) / SR; w = .5 + .36 * np.sin(TAU * (.21 + .05 * i) * t + i * 1.3 + c)
+            for h in range(1, min(12, int(4000 / f)) + 1): out[:, c] += (np.sin(TAU * h * ph) - np.sin(TAU * h * (ph - w))) / h
+    return lp(out, cut) * (q * z * z * (3 - 2 * z))[:, None] * v / len(notes) ** .75 * .5
+
+
+# ── світ кожної теми: те, що чути навколо ─────────────────────────
+def bird(f=3000, v=.10, seed=1):              # пташка: два-три м'які пересвисти
+    g = np.random.default_rng(seed); p = []; s = 0.
+    for i in range(int(g.integers(2, 4))):
+        d = g.uniform(.06, .11); t = T(d); up = f * (1 + g.uniform(-.12, .15)) * (1 + .22 * np.sin(np.pi * t / d) * (1 if g.random() > .4 else -1))
+        p.append((s, np.sin(TAU * np.cumsum(up) / SR) * np.sin(np.pi * t / d) ** 1.5 * v, g.uniform(-.7, .7))); s += d + g.uniform(.03, .07)
+    return score(p)
+
+
+def owl(v=.3, f=370):                         # сова вдалині: «ху-хуу»
+    def hoo(d):
+        t = T(d); e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.3; b = bp(np.random.default_rng(8).standard_normal(len(t)), f * .8, f * 1.4) * .12
+        return (np.sin(TAU * np.cumsum(f * (1 - .07 * t / d)) / SR) + .12 * np.sin(TAU * 2 * f * t) + b) * e * v
+    return score([(0, hoo(.16), -.35), (.25, hoo(.42), -.3)])
+
+
+def tube(d=.9, on=True, v=.16):               # неонова трубка: блимнула, загула — або згасла з клацанням реле
+    t = T(d); s = lp(np.sign(np.sin(TAU * 100 * t)) * .5 + saws(200, t, .001, 14) * .4, 2600) + .25 * bp(np.random.default_rng(6).standard_normal(len(t)), 3000, 6000)
+    g = np.zeros_like(t)
+    for a, b, l in (((0, .035, .9), (.09, .12, .6), (.17, .23, .8), (.27, d, .55)) if on else ((0, .20, .6), (.23, .27, .5))): g[int(a * SR):int(b * SR)] = l
+    g = lp(g, 90, 1); g *= np.clip((d - t) / (d * .6), 0, 1) if on else np.exp(-t / .2)
+    return score([(0, s * g * v, -.2), (0 if on else .235, relay(v * 1.8, 1100), .1)])
+
+
+def zap(v=.25):                               # коротке електричне «дзз»
+    t = T(.16); s = np.sign(np.sin(TAU * np.cumsum(140 * np.exp(-t / .09) + 60) / SR)) * (np.random.default_rng(2).random(len(t)) > .3)
+    return lp(hp(s, 200), 3000) * np.exp(-t / .05) * v
+
+
+def rain(d, v=.05):
+    x = np.random.default_rng(14).standard_normal((int(SR * d), 2)); y = bp(x, 1200, 6500) * .5
+    r = np.random.default_rng(15)
+    for _ in range(int(d * 26)):
+        i = int(r.integers(0, max(1, len(y) - 700))); k = np.arange(600) / SR; y[i:i + 600, int(r.integers(0, 2))] += np.sin(TAU * r.uniform(1400, 3200) * k) * np.exp(-k / .0035) * r.uniform(.3, 1.1)
+    return fade(y, min(.5, d * .3), min(1.2, d * .45)) * v
+
+
+def tape(x, on=True, d=.55):                  # касета: мотор розганяється або зупиняється, і звук пливе разом із ним
+    x = st(x); n = len(x); t = np.arange(n) / SR; sp = np.clip(t / d, 0, 1) ** .7 if on else np.clip(1 - (t - .12) / d, 0, 1) ** 1.2
+    pos = np.cumsum(sp); return fade(np.stack([np.interp(pos, np.arange(n), x[:, c], right=0) for c in (0, 1)], 1) * np.clip(sp * 2.5, 0, 1)[:, None], .003, .03)
+
+
+def coin(f=1320, v=.22):                      # ігровий автомат
+    return score([(0, po(f, .06, v, .5), -.2), (.06, po(f * 1.335, .30, v, .5, tau=.10), .2)])
+
+
+def swish(up=True, d=1.6, v=.18, notes=(55, 62, 66)): # сяйво пропливло: повітря й голоси ковзають вгору чи вниз
+    k = 1 if up else -1; t = T(d); e = np.sin(np.pi * t / d) ** 1.6; out = np.zeros((len(t), 2))
+    for i, n in enumerate(notes):
+        ph = np.cumsum(M(n + 12) * 2 ** (k * 5 * (t / d) ** 1.2 / 12)) / SR
+        for c in (0, 1): out[:, c] += np.sin(TAU * ph + i + c * .9) * (1 + .3 * np.sin(TAU * .9 * t + i * 2 + c * 1.6))
+    return (out * e[:, None] / len(notes) + air(d, *((350, 2400) if up else (2400, 350)), .5, a=d * .45, r=d * .45)[:len(t)] * .8) * v
+
+
 # ── теми ───────────────────────────────────────────────────────────
 #  голос — головний інструмент; спів — другий, для верху; лад — ступені; акорд — пад; простір; відлуння
 class Theme:
+    name = ""
     def __init__(s, root, scale, chord, chord2, lead, top, bed, room, ech, bright=6000):
         s.root, s.scale, s.chord, s.chord2, s.lead, s.top, s.bed, s.room, s.ech, s.bright = root, scale, chord, chord2, lead, top, bed, room, ech, bright
     def n(s, deg, o=0):
@@ -230,16 +329,18 @@ class Theme:
 
 MAJ, LYD, MIN = [0, 2, 4, 7, 9], [0, 2, 4, 6, 7, 9, 11], [0, 3, 5, 7, 10]
 THEMES = {
-    "nothing":   Theme(76, MAJ, (52, 59, 64, 68, 71), (57, 64, 68, 71), lambda f, d, v: marimba(f, max(d, .5), v), lambda f, d, v: glyph(f, .07, v * .55),
-                       lambda n, d, v, **k: pad(n, d, v * .8, 900, **k), (.55, .14), None, 7000),
+    "nothing":   Theme(76, MAJ, (52, 59, 64, 68, 71), (57, 64, 68, 71), lambda f, d, v: po(f, min(max(d * .12, .07), .22), v), lambda f, d, v: glyph(f, .05, v * .7),
+                       lambda n, d, v, **k: crush(pad(n, d, v * .5, 1100, **k), 8, 2, 5000), (.30, .07), None, 7000),
     "sky":       Theme(74, LYD, (50, 57, 62, 66, 69, 73), (55, 62, 66, 69, 74), harp, celesta, lambda n, d, v, **k: pad(n, d, v, 1500, **k), (2.2, .34), None, 7000),
     "neon":      Theme(69, MIN, (45, 52, 57, 60, 64, 67, 71), (41, 53, 57, 60, 64, 67), rhodes, lambda f, d, v: glass(f, max(d, 1.2), v * .8),
                        lambda n, d, v, **k: chorus(pad(n, d, v, 1900, **k)), (1.4, .24), (.21, .30, 4), 6500),
-    "mountains": Theme(74, MAJ, (38, 50, 57, 62, 66, 69), (43, 55, 59, 62, 69), piano, kalimba, lambda n, d, v, **k: pad(n, d, v, 1100, **k), (2.9, .36), (.36, .20, 3), 4600),
+    "mountains": Theme(66, MAJ, (42, 54, 58, 61, 65, 68), (47, 54, 58, 63, 66), pwm, lambda f, d, v: glass(f, max(d, 1.2), v * .7), lambda n, d, v, **k: pwpad(n, d, v * 1.1, a=k.get("a", .8), r=k.get("r", 1.6)), (2.4, .30), (.33, .24, 4), 4200),
     "synthwave": Theme(74, MIN, (38, 50, 53, 57, 60, 64), (34, 53, 58, 62, 65), lambda f, d, v: analog(f, max(d, .7), v), lambda f, d, v: rhodes(f, max(d, 1.), v * .8),
                        lambda n, d, v, **k: chorus(pad(n, d, v * 1.05, 2300, **k), mix=.6), (1.6, .26), (.24, .32, 4), 6000),
     "aurora":    Theme(79, LYD, (43, 55, 59, 62, 66, 69), (45, 57, 61, 64, 69), glass, celesta, lambda n, d, v, **k: choir(n, d, v, **k) + pad(n, d, v * .5, 900, **k), (3.6, .44), None, 5200),
 }
+
+for _n, _t in THEMES.items(): _t.name = _n
 
 #  дотики: (ступінь, октава, старт, тривалість, сила)
 EVENTS = {
@@ -255,6 +356,70 @@ EVENTS = {
 }
 
 
+def around(th, name):                                               # подія чує свій світ
+    w = {
+        ("sky", "notify"): [(.30, bird(3100, .075, 1), 0)], ("sky", "unlock"): [(0, air(1.3, 350, 2400, .05, a=.7, r=.5), 0), (.42, bird(2900, .085, 3), 0), (.86, bird(3500, .05, 6), 0)],
+        ("sky", "lock"): [(0, air(1.7, 1900, 260, .07, a=.2, r=1.2), 0)], ("sky", "error"): [(0, air(.8, 900, 240, .10, a=.05, r=.6), 0)],
+        ("neon", "unlock"): [(0, tube(1.1, True, .15), 0)], ("neon", "lock"): [(0, tube(.5, False, .17), 0)], ("neon", "error"): [(0, zap(.22), -.3), (.13, zap(.14), .3)], ("neon", "notify"): [(0, relay(.12, 1500), 0)],
+        ("mountains", "lock"): [(0, air(2.0, 900, 220, .09, a=.4, r=1.3), 0)], ("mountains", "unlock"): [(0, air(1.7, 240, 900, .06, a=.9, r=.7), 0), (.75, owl(.07), 0)], ("mountains", "error"): [(0, owl(.42, 294), 0)],
+        ("synthwave", "notify"): [(.24, coin(th.n(5), .10), 0)], ("synthwave", "error"): [(.05, po(th.n(0, -1), .4, .22, .5, -7, .2), 0)],
+        ("aurora", "notify"): [(0, swish(True, 1.1, .05), 0)], ("aurora", "unlock"): [(0, swish(True, 1.7, .15), 0)], ("aurora", "lock"): [(0, swish(False, 1.8, .15), 0)], ("aurora", "error"): [(0, swish(False, .9, .13, (50, 53)), 0)],
+    }
+    return w.get((th.name, name), [])
+
+
+# ── Nothing: свій повний набір. Ритм — шістнадцяті на 132 удари; кожен сигнал — ще й засвічений Glyph ──
+Q = 60 / 132 / 4
+def nothing(th, name):
+    n, z = th.n, lambda i, x, q=0: (i * Q, x, q); up = lambda s0, k, o=0, v=.6, d=.055: [z(s0 + i, po(n(i, o), d, v + .05 * i), -.5 + i / max(1, k - 1)) for i in range(k)]
+    P = {
+        "notify":   [z(0, relay(.5)), z(.5, po(n(3), .05, .65), -.35), z(1, po(n(3), .05, .45), -.35), z(2, po(n(5), .12, .8), .35), z(2, glyph(n(5, 1), .05, .22), .5)],
+        "error":    [z(0, po(n(0, -2), .10, .9, .5, -2), 0), z(1.5, po(n(0, -2), .16, .9, .5, -5), 0), z(0, relay(.6, 900)), z(1.5, relay(.5, 800))],
+        "critical": [z(k * 4 + i, po(n(4 if i % 2 == 0 else 2), .07, .85, .35), -.4 + .8 * (i % 2)) for k in range(2) for i in range(3)] + [z(k * 4, drum("kick", .5)) for k in range(2)],
+        "lock":     [z(0, relay(.8, 1300)), z(.6, po(n(4), .05, .55), .3), z(1.4, po(n(2), .05, .5), 0), z(2.2, po(n(0), .10, .6, bend=-4), -.3), z(3.2, relay(.5, 800))],
+        "unlock":   [z(0, relay(.6, 1500)), z(.6, po(n(0), .05, .5), -.3), z(1.4, po(n(2), .05, .55), 0), z(2.2, po(n(4), .05, .6), .2), z(3, po(n(5), .16, .8), .35), z(3, glyph(n(3, 1), .06, .25), -.4)],
+        "plug":     [z(0, relay(.7, 1100))] + [(.05 + i * .055, po(n(i, -1), .045, .42 + .04 * i), -.6 + i * .15) for i in range(9)] + [(.05 + 9 * .055, po(n(5), .16, .75), 0)],       # смужка заряду біжить угору
+        "unplug":   [z(0, relay(.7, 1300))] + [(.04 + i * .055, po(n(4 - i, 0), .045, .6 - .07 * i), .4 - i * .2) for i in range(5)],
+        "usb-in":   [z(0, relay(.8, 1000)), z(.8, po(n(0), .05, .6), -.3), z(1.6, po(n(4), .10, .75), .3)], "usb-out": [z(0, po(n(4), .05, .6), .3), z(.8, po(n(0), .10, .65), -.3), z(1.6, relay(.7, 900))],
+        "screenshot": [z(0, relay(.9, 2300)), (.03, drum("hat", 1.), 0), (.075, relay(1., 1500), 0), (.14, po(n(5), .06, .5), .3), (.14 + Q, po(n(3, 1), .08, .4), -.3)],
+        "game-on":  [z(0, drum("kick", 1.)), z(4, drum("kick", 1.)), z(2, drum("snare", .7)), z(6, drum("snare", .8)), *up(0, 6, -1, .5), z(6, po(n(5), .06, .7), 0), z(7, po(n(3, 1), .30, .8, tau=.12), 0)] + [z(i, drum("hat", .8), .4) for i in range(8)],
+        "game-off": [z(0, drum("snare", .6))] + [z(i, po(n(5 - i), .055, .65 - .05 * i), .5 - i * .2) for i in range(5)] + [z(5, po(n(0, -1), .3, .7, .5, -5), 0), z(5, drum("kick", .8))],
+    }
+    P["tap"] = [z(0, relay(.6, 1900)), (.012, po(n(3), .035, .4), 0)]
+    if name in P: PARTS[name] = P[name]; return hall(score(P[name]), .28, .05, 6000, .006)
+    bars = 2 if name == "theme" else 3; p = []                          # «theme» і «welcome» — короткий рингтон: барабанчик, бас і мелодія з пауз
+    mel = [(0, 0, 0), (2, 3, 0), (3, 3, 0), (6, 2, 0), (8, 4, 0), (11, 5, 0), (12, 3, 1), (14, 5, 0)]
+    for b in range(bars):
+        o = b * 16
+        if name == "welcome" and b == 0: p += [z(i, drum("hat", .5 + .04 * i), .4) for i in range(0, 16, 2)] + [z(s, po(n(g, k), .05, .5), -.4 + s / 20) for s, g, k in mel[:5]]; continue
+        p += [z(o + i, drum("kick", .95)) for i in (0, 7, 10)] + [z(o + i, drum("snare", .7), .1) for i in (4, 12)] + [z(o + i, drum("hat", .8 if i % 4 == 2 else .45), .4) for i in range(16)]
+        p += [z(o + i, po(M(40 if b % 2 == 0 else 45), .11, .55, .5), 0) for i in (0, 3, 6, 10)] + [z(o + s, po(n(g if b % 2 == 0 else g + (1 if s > 7 else 0), k), .055 if s < 14 else .10, .7), -.45 + s / 16) for s, g, k in mel]
+    e = bars * 16; p += [z(e, drum("kick", 1.)), z(e, po(n(5), .35, .8, tau=.12), 0), z(e, po(n(3), .35, .5, .5, tau=.12), -.3), z(e + 1, glyph(n(5, 1), .08, .3), .5), z(e, relay(.6))]
+    PARTS[name] = p; return hall(score(p), .32, .06, 6500, .006)
+
+
+PARTS = {}
+def lights(x, name):
+    """Glyph: п'ять зон (верхні дужки, смуги, ліва, права, крапки), 30 кадрів/с. Кожна нота засвічує свою зону — як на справжньому телефоні"""
+    f = SR // 30; n = len(x) // f + 9; z = np.zeros((n, 5))
+    def put(k, i, y, top):
+        a = np.array([np.sqrt((y[q:q + f] ** 2).mean()) for q in range(0, len(y), f)]); a = (a / (top + 1e-9)) ** .6
+        for q, v in enumerate(a):
+            if i + q < n: z[i + q, k] = max(z[i + q, k], min(1., v))
+    if name in PARTS:
+        for s0, y, q in PARTS[name]:
+            m = y if y.ndim == 1 else y.mean(1); g = np.abs(np.fft.rfft(m[:4800], 8192)); c = float((g * np.fft.rfftfreq(8192, 1 / SR)).sum() / g.sum()); d = len(m) / SR
+            k = 4 if d < .045 else 1 if c < 700 else 0 if q > .3 and c > 2200 else 2 if q < -.12 else 3 if q > .12 else 1
+            put(k, int(s0 * 30), m, np.sqrt((m[:f] ** 2).mean()) + 1e-9)
+    else:
+        for k, y in enumerate((hp(x.mean(1), 2500), lp(x.mean(1), 260), bp(x[:, 0], 300, 2500), bp(x[:, 1], 300, 2500), bp(x.mean(1), 900, 6000))):
+            e = [np.sqrt((y[q:q + f] ** 2).mean()) for q in range(0, len(y), f)]; put(k, 0, y, max(e))
+    for q in range(1, n): z[q] = np.maximum(z[q], z[q - 1] * .70)             # засвітилось миттєво, гасне м'яко
+    z[z < .05] = 0
+    while len(z) > 1 and z[-1].max() == 0: z = z[:-1]
+    return [[int(round(v * 100)) for v in r] for r in z] + [[0] * 5]
+
+
 def touch(th, name):
     p, notes = [], EVENTS[name]
     for i, (g, o, s, d, v) in enumerate(notes):
@@ -262,8 +427,10 @@ def touch(th, name):
         p.append((s, th.lead(f, d, v), q))
         if name in ("notify", "unlock", "plug", "usb-in") and i == len(notes) - 1: p.append((s + .02, th.top(f * 2, 1.2, v * .28), -q))       # іскра зверху
     if name in ("lock", "unlock"): p.append((0, th.bed([x for x in th.chord[1:5]], 1.9, .34, a=.12, r=1.4), 0))
+    p += around(th, name)
     if name == "critical": p.append((0, boom(55, .5, .3, .4), 0)); p.append((.42, boom(55, .5, .3, .4), 0))
     x = score(p)
+    if th.name == "synthwave" and name in ("lock", "unlock"): x = tape(x, name == "unlock", .45 if name == "unlock" else .9)
     return th.space(x, .55 if name in ("error", "critical") else .8)
 
 
@@ -288,7 +455,7 @@ TUNE = {
     "nothing":   [(0, 0, 0, .7), (0, 0, .16, .5), (3, 0, .32, .75), (2, 0, .64, .6), (4, 0, .80, .7), (5, 0, 1.12, .85), (3, 1, 1.60, .5), (5, 1, 1.76, .5)],
     "sky":       [(0, -1, 0, .6), (2, -1, .13, .6), (4, -1, .26, .65), (6, -1, .39, .7), (1, 0, .52, .7), (4, 0, .72, .8), (3, 0, 1.24, .7), (4, 0, 1.44, .7), (6, 0, 1.76, .85)],
     "neon":      [(0, 0, 0, .7), (3, 0, .21, .6), (4, 0, .42, .65), (3, 0, .84, .6), (2, 0, 1.05, .6), (4, 0, 1.26, .75), (5, 0, 1.68, .8)],
-    "mountains": [(0, 0, 0, .62), (2, 0, .40, .58), (4, 0, .80, .66), (3, 0, 1.30, .6), (5, 0, 1.70, .74), (4, 0, 2.10, .5)],
+    "mountains": [(0, 0, 0, .7), (2, 0, .33, .55), (4, 0, .66, .65), (3, 0, .99, .55), (4, 0, 1.32, .6), (1, 0, 1.65, .5), (2, 0, 1.98, .7)],
     "synthwave": [(0, 0, 0, .75), (3, -1, .24, .6), (0, 0, .48, .65), (2, 0, .72, .75), (3, 0, 1.08, .75), (4, 0, 1.44, .8), (5, 0, 1.92, .85)],
     "aurora":    [(0, 0, 0, .6), (4, -1, .45, .6), (2, 0, .90, .62), (3, 0, 1.45, .6), (4, 0, 1.95, .7)],
 }
@@ -301,6 +468,11 @@ def tune(th, name, bass=True):
         if i % 2 == 0 or last: p.append((s + .012, th.top(th.n(g, o + 1), 1.8, v * .26), -q))
     p += [(0, th.bed(th.chord, e * .62 + 1.2, .8, a=.35, r=1.1), 0), (e * .62, th.bed(th.chord2, 3.0, .75, a=.6, r=2.1), 0)]
     if bass: p += [(0, fade(partials(M(th.chord[0]), 2.2, [(1, 1, 1.1), (2, .25, .5)], .34), .05, .6), 0), (e * .62 + .1, fade(partials(M(th.chord2[0]), 2.8, [(1, 1, 1.3), (2, .25, .5)], .32), .08, .8), 0)]
+    if name == "sky": p += [(0, air(e + 1.6, 400, 1500, .05, a=1.2, r=1.4), 0), (.95, bird(3000, .05, 3), 0), (e + .5, bird(3300, .06, 9), 0)]
+    if name == "neon": p += [(0, rain(e + 2.2, .10), 0), (0, tube(1.0, True, .07), 0)]
+    if name == "mountains": p += [(0, air(e + 2., 260, 620, .06, a=1.4, r=1.8), 0), (e + .75, owl(.045), 0)] + [(i * .66 + .33, fade(np.sin(TAU * M(42) * T(.4)) * np.exp(-T(.4) / .15), .008, .1) * .5, 0) for i in range(4)]
+    if name == "synthwave": p += [(e + .45, coin(th.n(5), .06), 0)]
+    if name == "aurora": p += [(0, swish(True, 2.4, .10), 0), (e * .7, swish(False, 2.6, .07), 0)]
     return p, e
 
 
@@ -332,7 +504,7 @@ def intro(th, name):
 
 
 # ── зведення ───────────────────────────────────────────────────────
-LOUD = {"notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090}
+LOUD = {"notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090, "tap": .035}
 def master(x, name):
     x = hp(x, 28); x = x - .18 * hp(x, 7500, 1)                                                                          # зрізати гул, трохи пригладити верх
     m = hp(x.mean(1), 110) ** 2; w = int(SR * (.4 if len(x) > SR * 2 else .1)); e = np.sqrt(np.convolve(m, np.ones(w) / w, "valid").max() if len(m) > w else m.sum() / w)
@@ -345,13 +517,19 @@ def master(x, name):
 
 
 def render(name, th, only=None):
-    os.makedirs(os.path.join(OUT, name), exist_ok=True); rep = []
-    for ev in only or list(EVENTS) + ["screenshot", "game-on", "game-off", "theme", "welcome", "intro"]:
-        x = (touch(th, ev) if ev in EVENTS else shot(th) if ev == "screenshot" else game(th, ev == "game-on") if ev.startswith("game") else intro(th, name) if ev == "intro" else welcome(th, name) if ev == "welcome"
+    os.makedirs(os.path.join(OUT, name), exist_ok=True); rep = []; glow = {}
+    for ev in only or list(EVENTS) + ["screenshot", "game-on", "game-off", "theme", "welcome", "intro"] + (["tap"] if name == "nothing" else []):
+        x = (nothing(th, ev) if name == "nothing" and ev != "intro" else touch(th, ev) if ev in EVENTS else shot(th) if ev == "screenshot" else game(th, ev == "game-on") if ev.startswith("game") else intro(th, name) if ev == "intro" else welcome(th, name) if ev == "welcome"
              else th.space(score(tune(th, name)[0])))
         x = master(x, ev)
+        if name == "nothing":
+            glow[ev] = lights(x, ev)
+            if ev in ("theme", "welcome"): x = x * .62                   # бас рахується тихішим, ніж чути
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "6", os.path.join(OUT, name, ev + ".ogg")], input=x.astype("<f4").tobytes(), check=True)
         rep.append("%s %.1f с" % (ev, len(x) / SR))
+    if glow:
+        g = os.path.join(OUT, name, "glyph.json"); old = json.load(open(g)) if os.path.exists(g) else {}
+        old.update(glow); json.dump(old, open(g, "w"), separators=(",", ":"))
     return name + ": " + ", ".join(rep)
 
 

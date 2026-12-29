@@ -60,6 +60,8 @@ def tick(f, i):
 
 
 def themed(th):
+    if th.name == "nothing":                                # Nothing: сходинка індикатора — клац і сухий сигнал
+        return lambda f, i: G.hall(add(G.po(f, .075, .8), G.relay(.35, 1700)), .28, .05, 6000, .006)
     def go(f, i):
         d = .55; x = G.st(th.lead(f, d, .8))[:int(SR * d)]; t = np.arange(len(x)) / SR
         return G.hall(x * np.exp(-t / .17)[:, None], min(1.1, th.room[0]), min(.18, th.room[1]), th.bright, .010)

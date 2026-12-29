@@ -74,6 +74,7 @@ Scope {
             const p = Math.max(0, Math.min(100, percent))
             root.show(root.levelIcon(kind, p, muted), muted ? root.cSub : root.cAccent, root.levelTitle[kind] || kind,
                       muted ? "вимкнено" : p + "%", p / 100, muted, 1500)
+            Sh.glyphLevel(muted ? 0 : p / 100)
         }
         function event(kind: string, title: string, sub: string): void {
             root.sfx(root.eventSfx(kind, title))
@@ -178,6 +179,7 @@ Scope {
                 id: card
                 anchors.horizontalCenter: parent.horizontalCenter
                 property bool up: false
+                readonly property bool dots: S.themeId === "nothing"
                 scale: on ? 1 : 0.8
                 Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
                 readonly property bool on: up && root.shown
@@ -202,12 +204,24 @@ Scope {
                     T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: S.px(11); width: Math.min(implicitWidth, 290) }
                 }
                 Rectangle {
-                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 12; radius: 6; color: S.card
+                    visible: root.value >= 0 && !card.dots; x: 64; anchors.verticalCenter: parent.verticalCenter; width: 200; height: 12; radius: 6; color: S.card
                     Glass { rim: 0.35; lens: 3 }
                     Rectangle { height: 12; radius: 6; Glass { rim: 0.7; lens: 3 } width: Math.max(12, parent.width * Math.min(1, root.value)); visible: root.value > 0; color: root.muted ? S.sub : S.accent
                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } } }
                 }
-                Dot { visible: root.value >= 0; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100) + "%"; font.pixelSize: S.hpx(22); color: root.muted ? S.sub : S.text }
+                Row {                               // тема Nothing: рівень — двадцять діодів, останній червоний
+                    visible: root.value >= 0 && card.dots; x: 64; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                    Repeater { model: card.dots ? 20 : 0
+                        Rectangle { required property int index
+                            readonly property real v: Math.max(0, Math.min(1, root.value * 20 - index))
+                            width: 7; height: 7; radius: 3.5; anchors.verticalCenter: parent.verticalCenter
+                            color: index === 19 && v > 0.5 ? S.red : S.text; opacity: root.muted ? 0.16 : 0.16 + 0.84 * v; scale: 0.8 + 0.35 * v
+                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } } }
+                }
+                Text { visible: root.value >= 0 && card.dots; anchors.right: parent.right; anchors.rightMargin: 22; height: parent.height; verticalAlignment: Text.AlignVCenter
+                       text: Math.round(root.value * 100); color: root.muted ? S.sub : S.text; font.family: "Doto"; font.weight: Font.Black; font.pixelSize: 25 }
+                Dot { visible: root.value >= 0 && !card.dots; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100) + "%"; font.pixelSize: S.hpx(22); color: root.muted ? S.sub : S.text }
             }
         }
     }

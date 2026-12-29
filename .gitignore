@@ -8,3 +8,4 @@ __pycache__/
 chat_history*.json
 .config/wallpapers_QS/bg_pet/brave-api-key
 .config/fish/fish_variables
+.config/wallpapers_QS/sounds/custom/

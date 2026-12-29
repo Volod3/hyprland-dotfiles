@@ -21,6 +21,7 @@ mkdir -p "$REPO/.local/bin" && cp -a "$HOME/.local/bin/ambilight" "$REPO/.local/
 mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "$REPO/.local/share/fonts/" 2>/dev/null || true
 
 cd "$REPO/.config"
+rm -rf wallpapers_QS/sounds/custom      # власні звуки користувача — не для публікації
 # резервні копії, кеші, логи, особисте
 find . \( -name '*.before*' -o -name '*.bak' -o -name '*.bak.*' -o -name '*-bak' -o -name '*.zip' -o -name '*.tmp' \
           -o -name '*.pyc' -o -name '*.onnx' -o -name 'chat_history*' -o -name '*.log' -o -name 'fish_variables' \

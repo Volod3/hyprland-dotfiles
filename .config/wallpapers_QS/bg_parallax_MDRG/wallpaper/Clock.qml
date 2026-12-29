@@ -19,8 +19,8 @@ Item {
     z: parallax.zOf(cfg)
     readonly property real depth: parallax.depthOf(cfg)
 
-    width: row.implicitWidth
-    height: row.implicitHeight
+    width: dots ? dotRow.implicitWidth : row.implicitWidth
+    height: dots ? dotRow.implicitHeight : row.implicitHeight
     x: opt("x", 0) - (centered ? width / 2 : 0)
     y: opt("y", 0) - (centered ? height / 2 : 0)
     transform: Translate { x: root.parallax.dx(root.depth); y: root.parallax.dy(root.depth) }
@@ -52,10 +52,45 @@ Item {
 
     readonly property string timeText: Qt.formatDateTime(clock.date, root.format)
 
+    // ===== КРАПКОВА МАТРИЦЯ ("dots": true, тема Nothing) =====
+    // 5×7 круглих крапок на цифру; на зміні хвилини зайві крапки гаснуть, нові — розгоряються
+    readonly property bool dots: opt("dots", false) === true
+    readonly property var glyphs: ["01110100011001110101110011000101110", "00100011000010000100001000010001110", "01110100010000100010001000100011111",
+        "11111000100010000010000011000101110", "00010001100101010010111110001000010", "11111100001111000001000011000101110", "00110010001000011110100011000101110",
+        "11111000010001000100010000100001000", "01110100011000101110100011000101110", "01110100011000101111000010001001100"]
+    readonly property real pitch: opt("pitch", 30)
+    Row {
+        id: dotRow
+        visible: root.dots; spacing: root.pitch
+        Repeater {
+            model: root.dots ? root.timeText.length : 0
+            Item {
+                id: dc
+                required property int index
+                readonly property string ch: root.timeText.charAt(index)
+                readonly property bool sep: ch === ":"
+                width: (sep ? 1 : 5) * root.pitch; height: 7 * root.pitch
+                Repeater {
+                    model: dc.sep ? 2 : 35
+                    Rectangle {
+                        required property int index
+                        readonly property bool lit: dc.sep || (root.glyphs[Number(dc.ch)] || "")[index] === "1"
+                        width: root.pitch * 0.86; height: width; radius: width / 2; color: root.opt("color", "#ffffff")
+                        x: (dc.sep ? 0 : index % 5) * root.pitch + root.pitch * 0.07; y: (dc.sep ? 2 + index * 2 : Math.floor(index / 5)) * root.pitch + root.pitch * 0.07
+                        scale: lit ? 1 : 0.16; opacity: lit ? 1 : 0.14
+                        Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+                        Behavior on opacity { NumberAnimation { duration: 300 } }
+                    }
+                }
+            }
+        }
+    }
+
     Row {
         id: row
+        visible: !root.dots
         Repeater {
-            model: root.timeText.length
+            model: root.dots ? 0 : root.timeText.length
             Item {
                 id: cell
                 required property int index

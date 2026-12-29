@@ -60,6 +60,7 @@ Singleton {
 
     // ── хвилька звуку на панелі: cava працює, лише поки щось грає ──
     property var wave: []
+    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     readonly property bool waveOn: S.user["ui.wave"] !== false && profile !== "power-saver" && Mpris.players.values.some(p => p.isPlaying)
     onWaveOnChanged: if (!waveOn) wave = []
     Process {

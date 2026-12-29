@@ -2,6 +2,7 @@
 # sfx <подія> — звук інтерфейсу поточної теми (~/.config/wallpapers_QS/sounds/<тема>/<подія>.ogg).
 #   події: volume notify error critical plug unplug usb-in usb-out screenshot theme game-on game-off lock unlock
 #   sfx volume 45   — нота рівня: 21 сходинка, гучніше = вище (sounds/volume/<стиль>, tools/themes/sfx_volume.py)
+#   подія notify для звичайних сповіщень — лише коли увімкнено «Звук сповіщень» (sound.notify)
 #   sfx volume-demo — перебір угору, послухати стиль        sfx test — програти всі по черзі
 # Налаштування: ~/.config/wallpapers_QS/sounds/config.json
 #   {"enabled": true, "volume": 0.7, "volumeFeedback": true, "volumeStyle": "crystal"}   (Win+I → Сповіщення)
@@ -48,18 +49,24 @@ if [ "$ev" = volume ]; then
     p=${2%%[!0-9]*}
     [ -n "$p" ] || p=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%d", $2 * 100 + .5}')
     i=$(((p + 2) / 5)); [ $i -gt 20 ] && i=20
-    st=$(get volumeStyle); st=${st:-crystal}; [ "$st" = theme ] && st="theme-${theme:-sky}"
+    st=$(get volumeStyle); st=${st:-theme}; [ "$st" = theme ] && st="theme-${theme:-sky}"
     f="$SND/volume/$st/$i.ogg"; [ -f "$f" ] || f="$SND/volume/crystal/$i.ogg"
 fi
-# підключення — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах
+# підключення — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах; у Nothing — свої.
+# sound.connect:  auto — саме так,  kde — KDE скрізь,  theme — скрізь у стилі теми
 KDE=/usr/share/sounds/ocean/stereo
+cn=$(get connect); case "${cn:-auto}:$theme" in theme:*|auto:nothing) KDE=/nonexistent ;; esac
 case "$ev" in
     usb-in)  [ -f "$KDE/device-added.oga" ]   && f="$KDE/device-added.oga" ;;
     usb-out) [ -f "$KDE/device-removed.oga" ] && f="$KDE/device-removed.oga" ;;
     plug)    [ -f "$KDE/power-plug.oga" ]     && f="$KDE/power-plug.oga" ;;
     unplug)  [ -f "$KDE/power-unplug.oga" ]   && f="$KDE/power-unplug.oga" ;;
 esac
+# своє: поклади файл у sounds/custom/<тема>/<подія>.ogg (або .mp3 / .wav) — він грає замість нашого
+for x in ogg mp3 wav; do [ -f "$SND/custom/${theme:-sky}/$ev.$x" ] && f="$SND/custom/${theme:-sky}/$ev.$x" && break; done
 [ -f "$f" ] || f="$SND/sky/$ev.ogg"
 [ -f "$f" ] || exit 0
+# Nothing: разом зі звуком блимає світло Glyph (nshell/GlyphLight.qml)
+[ "$theme" = nothing ] && [ "$ev" != volume ] && [ "$ev" != tap ] && { qs -p "$QS/nshell/shell.qml" ipc call glyph play "$ev" >/dev/null 2>&1 & }
 
 setsid -f pw-play --volume "$vol" "$f" >/dev/null 2>&1

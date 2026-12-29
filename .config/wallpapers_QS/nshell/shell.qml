@@ -17,6 +17,7 @@ ShellRoot {
     id: root
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
+    LazyLoader { active: S.themeId === "nothing" && Quickshell.env("NSHELL_NOBAR") !== "1"; Nothing {} }
     Guard {}
     Menu {}
     // бокова панель (bg_sidepanel): плитки, обране, повзунки, плеєр, підсвітка й пошук програм поруч

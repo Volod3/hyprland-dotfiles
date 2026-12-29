@@ -33,7 +33,7 @@
    },
    "clock": {
     "format": "hh:mm",
-    "y": 330,
+    "dots": true, "y": 330,
     "color": "#f4f4f4",
     "font": {
      "family": "Doto",

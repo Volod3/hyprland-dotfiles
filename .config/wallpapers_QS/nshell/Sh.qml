@@ -45,6 +45,8 @@ Singleton {
         if (bounced("menu") && menuTitle === title) return
         menuTitle = title; menuItems = items; menuX = x === undefined ? 8 : x; active = "menu"
     }
+    signal glyph(string ev)                // … блимнути під подію без звуку
+    signal glyphLevel(real v)              // тема Nothing: смуга світла показує рівень 0…1
     signal shot(string mode)               // знімок екрана: region | screen | window
     function run(cmd) { Quickshell.execDetached(["setsid", "-f", "sh", "-c", cmd]) }
     function tool(args) { Quickshell.execDetached([S.tools + "/" + args[0]].concat(args.slice(1))) }

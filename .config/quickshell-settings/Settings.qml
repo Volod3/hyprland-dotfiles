@@ -176,6 +176,10 @@ Scope {
         { title: "Теми робочого столу", icon: "\uf1fc", items: [
             { type: "themes", key: "theme", label: "Шпалери й кольори всього інтерфейсу", hint: "клік — перемкнути з анімацією; швидке меню — клавіша Pause / Break" }
         ]},
+        { title: "Тема Nothing", icon: "\uf111", items: [
+            { type: "toggle", key: "nothing.lights", label: "Світло Glyph", hint: "краї екрана блимають у такт звукам; гучність і яскравість — смугою світла" },
+            { type: "toggle", key: "nothing.matrix", label: "Glyph Matrix на столі", hint: "клік — наступна іграшка, утримати — дія: таймер, секундомір, куля, пляшечка…" }
+        ]},
         { title: "Зимовий режим", icon: "\uf2dc", items: [
             { type: "choice", key: "winter.mode", label: "Сніг і зимовий вайб",
               hint: "сніг, замет, снігові шапки",
@@ -403,7 +407,10 @@ Scope {
             { type: "toggle", key: "sound.enabled", label: "Звуки", hint: "помилки, флешки, зарядка, знімки екрана, блокування, теми — у стилі поточної теми" },
             { type: "toggle", key: "sound.volumeFeedback", label: "Звук при зміні гучності", hint: "нота на кожній сходинці: гучніше — вище" },
             { type: "choice", key: "sound.volumeStyle", label: "Звучання гучності", hint: "одразу грає", options: [
-                { v: "crystal", t: "Кришталь" }, { v: "bubble", t: "Бульбашка" }, { v: "wood", t: "Дерево" }, { v: "tick", t: "Тихий дотик" }, { v: "theme", t: "Як у теми" } ] },
+                { v: "theme", t: "Як у теми" }, { v: "crystal", t: "Кришталь" }, { v: "bubble", t: "Бульбашка" }, { v: "wood", t: "Дерево" }, { v: "tick", t: "Тихий дотик" } ] },
+            { type: "choice", key: "sound.connect", label: "Флешка й зарядка", hint: "звук підключення", options: [
+                { v: "auto", t: "KDE, у Nothing свої" }, { v: "kde", t: "Скрізь KDE" }, { v: "theme", t: "Як у теми" } ] },
+            { type: "toggle", key: "sound.notify", label: "Звук сповіщень", hint: "Telegram і Discord мають свій — тоді буде два" },
             { type: "slider", key: "sound.volume", label: "Гучність звуків", from: 5, to: 100, step: 5, suffix: "%" },
             { type: "button", label: "Прослухати всі звуки теми", hint: "по черзі, ~20 с", text: "Грати", cmd: "~/.config/wallpapers_QS/tools/sfx test" }
         ]}
