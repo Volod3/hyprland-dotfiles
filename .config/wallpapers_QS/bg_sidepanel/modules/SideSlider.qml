@@ -42,6 +42,14 @@ Item {
         }
         Behavior on width { enabled: !s.dragging; NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
         Glass { rim: 0.9; lens: 7 }
+        Rectangle {                     // ручка: проступає під мишкою, а коли тягнеш — витягується
+            anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
+            width: 4; radius: 2; color: s.theme.onAccent
+            height: s.dragging ? 22 : sma.containsMouse ? 16 : 6
+            opacity: fill.width < 64 ? 0 : s.dragging ? 0.85 : sma.containsMouse ? 0.55 : 0
+            Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+        }
     }
 
     Glyph {
@@ -51,6 +59,8 @@ Item {
         font.family: s.theme.iconFont
         font.pixelSize: 15
         color: s.theme.onAccent
+        scale: s.dragging ? 1.22 : sma.containsMouse ? 1.1 : 1
+        Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
     }
 
     Text {
@@ -65,7 +75,9 @@ Item {
     }
 
     MouseArea {
+        id: sma
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         preventStealing: true           // щоб Flickable панелі не «вкрав» перетягування
 

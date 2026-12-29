@@ -25,6 +25,7 @@ Singleton {
     property bool clipShown: false
     property bool kittyShown: false
     readonly property bool busy: active !== "" || popupMode !== "" || clipShown || kittyShown
+    property real dashSpan: 0              // відкрита бокова панель: скільки px від краю вона займає (праворуч — з мінусом)
     property bool guarded: false           // шар уже на екрані — вікна з'являються над ним
     function dismiss() { close(); opened("") }
     signal opened(string who)              // відкрилося вікно who — решта має закритися

@@ -16,7 +16,8 @@ Scope {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ", "Шрифти й панель"]
+                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ", "Шрифти й панель", "Підсвітка"]
+    property bool shown: true              // оболонка тримає вікно напоготові й лише показує / ховає
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
         "відступи, рамка, заокруглення, прозорість, розмиття",
@@ -35,7 +36,8 @@ Scope {
         "пристрої, автопідключення, видимість для телефона",
         "синхронізація з інтернетом, часовий пояс, годинник на панелі",
         "Tailscale, автовхід, керування з телефона",
-        "шрифти, розмір тексту й панелі, скло, хвилька звуку"
+        "шрифти, розмір тексту й панелі, скло, хвилька звуку",
+        "світлодіодна стрічка: екран, колір або ефект — Hyperion"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -83,7 +85,9 @@ Scope {
             { needs: "hw.turbo", type: "toggle", key: "eco.no_turbo", label: "Без турбобусту процесора", hint: "трохи повільніше, але холодніше й набагато економніше" },
             { needs: "hw.kbdlight", type: "toggle", key: "eco.kbd_light", label: "Гасити підсвітку клавіатури" },
             { needs: "hw.dgpu", type: "toggle", key: "eco.dgpu_off", label: "Повністю вимикати NVIDIA", hint: "найбільша економія (~3–4 Вт): BIOS не дає їй засинати самій. Після «Економії» вмикається знову" },
-            { type: "toggle", key: "eco.ambilight", label: "Вимикати Ambilight", hint: "hyperiond і захоплення екрана 30 разів/с; після «Економії» підсвітка повертається" },
+            { type: "toggle", key: "eco.ambilight", label: "Вимикати динамічну підсвітку", hint: "інакше вона працює далі, але вдвічі рідше бере кадри екрана" },
+            { type: "toggle", key: "eco.snow", label: "Без снігу на вікнах", hint: "взимку: шапки на вікнах і замет унизу столу зникають, поки триває економія" },
+            { type: "toggle", key: "eco.deep", label: "Глибока економія", hint: "диск і незайняті пристрої засинають, відеочіп Intel — до 2/3 частоти; USB не чіпається" },
             { needs: "hw.backlight", type: "slider", key: "eco.brightness", label: "Обмежити яскравість до", from: 0, to: 100, step: 5, suffix: "%", zeroText: "не змінювати" }
         ]},
         { title: "Батарея без втрати краси", icon: "\uf1e6", items: [
@@ -96,7 +100,7 @@ Scope {
               hint: "коли вікна закривають стіл, сніг у проміжках падає з меншою частотою кадрів, але все одно трохи навантажує процесор. На весь екран (F11) він зупиняється завжди",
               options: [ { v: "never", t: "Падає завжди" }, { v: "battery", t: "Замирає від батареї" }, { v: "always", t: "Замирає завжди" } ] },
             { needs: "hw.highhz", type: "toggle", key: "perf.battery_hz60", label: "60 Гц від батареї", hint: "і в «Балансі»; на зарядці — знову максимум" },
-            { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Зупиняти Ambilight і в «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },
+            { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Вимикати підсвітку й у «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },
             { needs: "hw.dgpu", type: "toggle", key: "perf.dgpu_battery", label: "Вимикати NVIDIA від батареї", hint: "і в «Балансі», не лише в «Економії»: −3–4 Вт, довше працює від батареї. На зарядці й під час гри вмикається знову" },
         ]},
         { title: "Google Chrome", icon: "\uf268", items: [
@@ -124,6 +128,30 @@ Scope {
     ]
     readonly property var fontList: [ { v: "Geologica", t: "Geologica" }, { v: "Onest", t: "Onest" }, { v: "Wix Madefor Display", t: "Wix Madefor" }, { v: "Geist", t: "Geist" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
                                       { v: "Montserrat", t: "Montserrat" }, { v: "Inter", t: "Inter" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ]
+    readonly property var ledSchema: [
+        { title: "Стрічка за монітором", icon: "\uf0eb", items: [
+            { type: "toggle", key: "led.on", label: "Динамічна підсвітка", hintKey: "led.status" },
+            { type: "choice", key: "led.mode", label: "Що показує", options: [ { v: "screen", t: "Екран" }, { v: "color", t: "Колір" }, { v: "effect", t: "Ефект" } ] },
+            { when: ["led.mode", "color"], type: "colors", key: "led.color", label: "Колір",
+              options: ["#ffffff", "#ffb46b", "#ff8a00", "#ff2d2d", "#ff3ea5", "#9b4dff", "#2f6bff", "#00c2ff", "#00d98b", "#7ddc1f"] },
+            { when: ["led.mode", "effect"], type: "chips", key: "led.effect", label: "Ефект", optionsKey: "led.effects" },
+            { type: "button", label: "Перевірити стрічку", hint: "червоний, зелений, синій, білий — по секунді", text: "Блимнути", cmd: "~/.config/wallpapers_QS/tools/ambilight test" }
+        ]},
+        { title: "Світло", icon: "\uf185", items: [
+            { type: "slider", key: "led.brightness", label: "Яскравість", from: 5, to: 100, step: 5, suffix: "%" },
+            { type: "slider", key: "led.saturation", label: "Насиченість", from: 0, to: 200, step: 10, suffix: "%", hint: "100% — як на екрані" },
+            { type: "slider", key: "led.temperature", label: "Теплота білого", from: 2700, to: 9000, step: 100, suffix: " K", hint: "менше — тепліше, 6600 — без змін" }
+        ]},
+        { when: ["led.mode", "screen"], title: "Реакція на екран", icon: "\uf108", items: [
+            { type: "slider", key: "led.smooth", label: "Плавність переходів", from: 0, to: 600, step: 50, suffix: " мс", zeroText: "миттєво", hint: "менше — різкіше йде за картинкою; після зміни стрічка на мить гасне" },
+            { type: "slider", key: "led.fps", label: "Кадрів за секунду", from: 10, to: 60, step: 5, hint: "нерухомий екран однаково майже нічого не коштує" },
+            { type: "toggle", key: "led.border", label: "Не враховувати чорні смуги", hint: "у фільмах стрічка бере колір із самої картинки" }
+        ]},
+        { needs: "hw.battery", title: "Від батареї", icon: "\uf240", items: [
+            { type: "toggle", key: "perf.ambilight_battery", label: "Вимикати без зарядки" },
+            { type: "toggle", key: "eco.ambilight", label: "Вимикати в режимі економії" }
+        ]}
+    ]
     readonly property var lookSchema: [
         { title: "Шрифти", icon: "\uf031", items: [
             { type: "fonts", key: "ui.font", label: "Основний шрифт", hint: "панель, меню, налаштування, сповіщення", sample: "Привіт, їжаче", options: fontList },
@@ -376,7 +404,7 @@ Scope {
     // ── пошук: індекс з описів сторінок (той самий файл читає лаунчер) ──
     readonly property var index: {
         const pages = [[2, effectsSchema], [4, powerSchema], [5, displaySchema], [6, keyboardSchema], [7, mouseSchema], [8, windowsSchema], [9, notifySchema],
-                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema]]
+                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema], [18, ledSchema]]
         const out = titles.map((t, i) => ({ n: i, t: t, p: "Розділ", h: subtitles[i] }))
         for (const [n, sc] of pages) for (const sec of sc) for (const it of sec.items || [])
             if (it.label) out.push({ n: n, t: it.label, p: titles[n] + " · " + sec.title, h: (it.hint || "") + " " + sec.title })
@@ -414,6 +442,7 @@ Scope {
 
     PanelWindow {
         id: win
+        visible: root.shown || panel.opacity > 0.01
         screen: { const o = Quickshell.env("NSHELL_SCREEN"); return (o && Quickshell.screens.find(x => x.name === o)) || Quickshell.screens[0] }
 
         implicitWidth: 940
@@ -423,8 +452,9 @@ Scope {
         margins { top: ((screen ? screen.height : 1080) - 720) / 2; left: ((screen ? screen.width : 1920) - 940) / 2 }
 
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.namespace: "glass"
+        WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        mask: Region { width: root.shown ? win.width : 0; height: root.shown ? win.height : 0 }
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
         Shortcut {
@@ -448,13 +478,13 @@ Scope {
                 anchors.fill: parent
                 radius: 26
                 color: "transparent"
-                Backdrop { id: bd; screen: win.screen; active: true; onReadyChanged: if (ready) { panel.up = true; ncs.run(nav, 14, 10) } }
+                Backdrop { id: bd; screen: win.screen; active: win.visible; onReadyChanged: if (ready) ncs.run(nav, 14, 10) }
                 Cascade { id: ncs }
                 Liquid { backdrop: bd; tint: Theme.a(Theme.bg1, Theme.glass ? 0.52 : 1); r: 26; band: 24; bend: 56; glow: Theme.a(Theme.accent, 0.3); shine: panel.up; at: Qt.point(win.margins.left + 20, win.margins.top + 20) }
 
                 // поява: картка м'яко підростає
-                property bool up: false
-                opacity: up ? 1 : 0; scale: up ? 1 : 0.88
+                readonly property bool up: bd.ready && root.shown
+                opacity: up ? 1 : 0; scale: up ? 1 : root.shown ? 0.88 : 0.94
                 Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
@@ -552,6 +582,7 @@ Scope {
                                 { "p": 14, "icon": "\uf293", "label": "Bluetooth" },
                                 { "p": 12, "icon": "\uf028", "label": "Звук" },
                                 { "p": 5, "icon": "\uf108", "label": "Екран" },
+                                { "p": 18, "icon": "\uf0eb", "label": "Підсвітка" },
                                 { "p": 6, "icon": "\uf11c", "label": "Клавіатура" },
                                 { "p": 7, "icon": "\uf245", "label": "Миша й тачпад" },
                                 { "p": 8, "icon": "\uf2d2", "label": "Вікна" },
@@ -758,16 +789,16 @@ Scope {
                         component Pg: Loader {
                             id: pg
                             property int n: 0
-                            readonly property bool on: root.page === n
+                            readonly property bool on: root.shown && root.page === n        // закрите вікно нічого не оновлює
                             property bool seen: on
                             onOnChanged: if (on) { seen = true; wave() }
                             onLoaded: if (on) wave()
                             Cascade { id: pcs }                     // рядки сторінки підпливають по черзі
                             function wave() { if (item && item.flow) pcs.run(item.flow, 26, 18) }
                             anchors.fill: parent
-                            active: seen
+                            active: seen; asynchronous: true
                             visible: on
-                            opacity: on ? 1 : 0
+                            opacity: on && status === Loader.Ready ? 1 : 0
                             Behavior on opacity { enabled: pg.on; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                             transform: Translate { y: pg.on ? 0 : 12; Behavior on y { enabled: pg.on; NumberAnimation { duration: 340; easing.type: Easing.OutQuint } } }
                         }
@@ -788,6 +819,7 @@ Scope {
                         Pg { n: 15; sourceComponent: Component { SchemaPage { schema: root.timeSchema; find: root.page === 15 ? root.find : ""; live: true } } }
                         Pg { n: 16; sourceComponent: Component { SchemaPage { schema: root.remoteSchema; find: root.page === 16 ? root.find : ""; live: true } } }
                         Pg { n: 17; sourceComponent: Component { SchemaPage { schema: root.lookSchema; find: root.page === 17 ? root.find : "" } } }
+                        Pg { n: 18; sourceComponent: Component { SchemaPage { schema: root.ledSchema; find: root.page === 18 ? root.find : ""; live: true } } }
                         Pg { n: 3; sourceComponent: Component { SystemPage { bridge: root.br } } }
                     }
 
@@ -837,8 +869,11 @@ Scope {
         }
     }
 
+    // стан читаємо після появи вікна, щоб анімація відкриття йшла без ривків
+    Timer { id: refT; interval: 450; onTriggered: bridge.refreshAll() }
+    onShownChanged: if (shown) refT.restart()
     Component.onCompleted: {
-        bridge.refreshAll();
+        if (shown) refT.restart();
         idxOut.setText(JSON.stringify(root.index));
         console.log("[hypr-settings] shellDir=" + (Quickshell.env("HOME") + "/.config/quickshell-settings"));
     }

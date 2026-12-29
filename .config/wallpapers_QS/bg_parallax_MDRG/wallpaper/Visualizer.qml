@@ -87,6 +87,7 @@ Item {
         "[general]\n" +
         "bars = " + barCount + "\n" +
         "framerate = " + framerate + "\n" +
+        "sleep_timer = 3\n" +                  // три секунди тиші — cava засинає
         "[input]\n" +
         "method = " + inputMethod + "\n" +
         "source = " + inputSource + "\n" +
@@ -155,8 +156,13 @@ Item {
     height: ridgeMode ? parent.height : (bidirectional ? maxHeight * 2 : maxHeight)
 
     // ===== СЯЙВО =====
+    // у тиші смуги сховані за рельєфом — сяйво (розмиття на весь екран) не потрібне
+    readonly property bool loud: { for (let i = 0; i < levels.length; i++) if (levels[i] > 0) return true; return false }
+    property bool glowLive: false
+    onLoudChanged: if (loud) { glowOff.stop(); glowLive = true } else glowOff.restart()
+    Timer { id: glowOff; interval: 700; onTriggered: root.glowLive = false }
     MultiEffect {
-        visible: root.glowOn
+        visible: root.glowOn && root.glowLive
         source: barsContent
         anchors.fill: barsContent
         z: -1

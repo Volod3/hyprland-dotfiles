@@ -34,7 +34,8 @@ void main() {
     float e = min(p.x, sz.x - p.x), arc = e < r ? r - sqrt(max(0.0, r * r - (r - e) * (r - e))) : 0.0;
     float base = line + arc, top = base - h;
     float body = smoothstep(0.4, 3.0, h);
-    float hang = lip > 0.0 ? min(lip, 1.2 + h * 0.42) * (0.45 + 0.55 * vn(p.x / 34.0) + 0.18 * vn(p.x / 11.0)) * body : sz.y;
+    // нижній край: м'які «язики» різної довжини й де-не-де крапля, без дрібної рваності
+    float hang = lip > 0.0 ? min(lip, 1.0 + h * 0.62) * (0.24 + 0.62 * vn(p.x / 41.0) + 0.20 * vn(p.x / 97.0 + 31.0) + 0.42 * pow(vn(p.x / 15.0 + 57.0), 5.0)) * body : sz.y;
     float bot = base + hang, k = 1.0 / sqrt(1.0 + s * s);
     float dt = (p.y - top) * k, db = bot - p.y;
     float cov = smoothstep(-0.55, 0.65, dt) * (lip > 0.0 ? smoothstep(-0.55, 0.65, db) : 1.0) * body;
@@ -42,7 +43,8 @@ void main() {
     float sh = lip > 0.0 ? 0.34 * body * exp(-max(0.0, p.y - bot) / 3.2) * step(top, p.y) * smoothstep(sz.y, sz.y - 5.0, p.y) : 0.0;
     float dep = clamp(dt / max(6.0, min(h + hang, 46.0)), 0.0, 1.0);
     float side = s * k;                                                       // світло зліва-згори: правий бік горбика в тіні
-    vec3 col = mix(vec3(1.0), tint.rgb, 0.92 * pow(dep, 1.25));
+    vec3 col = mix(vec3(1.0), tint.rgb, 0.80 * pow(dep, 1.35));
+    col *= 1.0 - 0.055 * smoothstep(0.35, 0.8, vn(p.x / 23.0 + p.y / 9.0)) * smoothstep(1.0, 7.0, dt);      // ледь помітні грудки
     col *= 1.0 - 0.13 * clamp(-side * 1.6, 0.0, 1.0) * exp(-dt / 9.0);
     col += 0.10 * exp(-dt / 1.6) * (0.6 + 0.4 * side);
     if (lip > 0.0) col = mix(col, vec3(0.90, 0.95, 1.0), 0.45 * exp(-max(db, 0.0) / 1.5));      // нижній край просвічує

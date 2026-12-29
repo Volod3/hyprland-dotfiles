@@ -43,5 +43,11 @@
   "remote.tailscale": false,
   "eco.ambilight": false,
   "perf.ambilight_battery": false,
-  "ui.font": "Geologica"
+  "ui.font": "Geologica",
+  "led.mode": "screen",
+  "led.color": "#ff8a00",
+  "led.brightness": 100,
+  "led.saturation": 100,
+  "led.border": false,
+  "led.smooth": 150
 }

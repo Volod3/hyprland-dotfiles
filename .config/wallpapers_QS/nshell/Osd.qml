@@ -126,7 +126,7 @@ Scope {
             root.kbdLast = k
         }
     }
-    Timer { interval: 1000; running: root.kbdPath.length > 0; repeat: true; onTriggered: kbF.reload() }
+    Timer { interval: Stat.profile === "power-saver" ? 4000 : 1000; running: root.kbdPath.length > 0; repeat: true; onTriggered: kbF.reload() }
     Connections { target: Stat; function onAcChanged() { root.acOnline = Stat.ac ? 1 : 0; batP.running = true } }
 
     // ── флешки ──
@@ -172,7 +172,7 @@ Scope {
             implicitWidth: 380; implicitHeight: 72
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "nshell"
+            WlrLayershell.namespace: "glass"
             mask: Region {}
             Rectangle {
                 id: card

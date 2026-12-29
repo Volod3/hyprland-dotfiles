@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""ambilight — динамічна підсвітка (Hyperion + drm2hyperion): налаштування «led.*» → Hyperion.
+
+  ambilight status          JSON для сторінки налаштувань
+  ambilight changed KEY     застосувати щойно змінене налаштування (наживо; перезапуск — лише коли інакше ніяк)
+  ambilight prepare         записати сталі параметри в базу Hyperion (кличе запускач, поки hyperiond ще не працює)
+  ambilight apply           яскравість, насиченість, теплота, колір / ефект — у працюючий Hyperion
+  ambilight env             параметри захоплювача для запускача (sh)
+  ambilight test            по черзі червоний, зелений, синій, білий — перевірити стрічку
+"""
+import glob, json, os, re, shutil, socket, sqlite3, subprocess, sys, time
+
+HOME = os.path.expanduser("~")
+STORE = os.path.join(HOME, ".config/hypr/user-settings.json")
+DB = os.path.join(HOME, ".hyperion/db/hyperion.db")
+UNIT = "ambilight.service"
+PORT = 19444
+FIXED = 40               # пріоритет кольору / ефекту: вищий за екран (50)
+DEFAULTS = {"led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
+            "led.saturation": 100, "led.temperature": 6600, "led.smooth": 150, "led.fps": 30, "led.border": False}
+NAMES = {"Warm mood blobs": "Теплі плями", "Cold mood blobs": "Холодні плями", "Blue mood blobs": "Сині плями",
+         "Full color mood blobs": "Різнобарвні плями", "Rainbow mood": "Веселка (вся стрічка)", "Rainbow swirl": "Веселка по колу",
+         "Rainbow swirl fast": "Швидка веселка", "Breath": "Дихання", "Candle": "Свічка", "Fire": "Вогонь", "Sea waves": "Морські хвилі",
+         "Plasma": "Плазма", "Atomic swirl": "Атомний вихор", "Double swirl": "Подвійний вихор", "Knight rider": "Рухомий вогник",
+         "Sparks": "Іскри", "X-Mas": "Різдво", "Matrix": "Матриця"}
+
+
+def cfg(k):
+    try:
+        with open(STORE) as f:
+            return json.load(f).get(k, DEFAULTS.get(k))
+    except (OSError, ValueError):
+        return DEFAULTS.get(k)
+
+
+def num(k, lo, hi):
+    try:
+        return max(lo, min(hi, float(cfg(k))))
+    except (TypeError, ValueError):
+        return float(DEFAULTS[k])
+
+
+def sh(*a):
+    try:
+        return subprocess.run(a, capture_output=True, text=True, timeout=15).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def api(*msgs, timeout=2.0):
+    """Команди JSON-API одним з'єднанням; повертає відповіді ([] — Hyperion не відповідає)."""
+    out = []
+    try:
+        with socket.create_connection(("127.0.0.1", PORT), timeout) as s, s.makefile("r") as f:
+            for m in msgs:
+                s.sendall(json.dumps(m).encode() + b"\n")
+                out.append(json.loads(f.readline() or "{}"))
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def serial_port():
+    """Справжній порт стрічки: ttyACM0 може дістатися іншій платі, тому шукаємо за незмінним іменем."""
+    for p in sorted(glob.glob("/dev/serial/by-id/*STMicroelectronics*Virtual_ComPort*")):
+        return os.path.basename(os.path.realpath(p))
+    return ""
+
+
+def adjustment():
+    return {"brightness": int(num("led.brightness", 5, 100)), "saturationGain": round(num("led.saturation", 0, 200) / 100, 2),
+            "temperature": int(num("led.temperature", 2700, 9000))}
+
+
+def prepare():
+    if not os.path.exists(DB):
+        return
+    bk = DB + ".orig"
+    if not os.path.exists(bk):
+        shutil.copy2(DB, bk)
+    c = sqlite3.connect(DB, timeout=5)
+    try:
+        def patch(kind, fn):
+            for rowid, raw in c.execute("SELECT rowid, config FROM settings WHERE type=?", (kind,)).fetchall():
+                try:
+                    old = json.loads(raw)
+                except ValueError:
+                    continue
+                new = json.loads(raw)
+                fn(new)
+                if new != old:
+                    c.execute("UPDATE settings SET config=?, updated_at=? WHERE rowid=?",
+                              (json.dumps(new, separators=(",", ":")), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), rowid))
+        # кадри дає drm2hyperion; вбудований захоплювач лише заважав і сипав помилками
+        patch("framegrabber", lambda d: d.update(enable=False))
+        patch("instCapture", lambda d: d.update(systemEnable=False))
+        ms = int(num("led.smooth", 0, 1000))
+        patch("smoothing", lambda d: d.update(enable=ms >= 25, time_ms=max(25, ms), updateFrequency=50, interpolationRate=50, updateDelay=0))
+        patch("blackborderdetector", lambda d: d.update(enable=bool(cfg("led.border"))))
+
+        def dev(d):
+            if d.get("type") != "adalight":
+                return
+            p = serial_port()
+            if p:
+                d["output"] = p
+            # 105 байт на 115200 бод — 9 мс; 30 мс паузи обмежували стрічку ~30 кадрами
+            d["latchTime"] = 12
+        patch("device", dev)
+
+        def color(d):
+            for a in d.get("channelAdjustment", []):
+                a.update(adjustment())
+        patch("color", color)
+        c.commit()
+    finally:
+        c.close()
+
+
+def fixed_cmd():
+    mode = cfg("led.mode")
+    if mode == "color":
+        m = re.fullmatch(r"#?([0-9a-fA-F]{6})", str(cfg("led.color")))
+        h = m.group(1) if m else "ff8a00"
+        return {"command": "color", "priority": FIXED, "origin": "settings", "color": [int(h[i:i + 2], 16) for i in (0, 2, 4)]}
+    if mode == "effect":
+        return {"command": "effect", "priority": FIXED, "origin": "settings", "effect": {"name": str(cfg("led.effect"))}}
+    return {"command": "clear", "priority": FIXED}
+
+
+def apply():
+    return api({"command": "adjustment", "adjustment": adjustment()}, fixed_cmd())
+
+
+def gpu_nodes():
+    """Відеокарта, до якої під'єднаний екран (номери card* міняються між завантаженнями)."""
+    best = None
+    for st in sorted(glob.glob("/sys/class/drm/card*-*/status")):
+        try:
+            if open(st).read().strip() != "connected":
+                continue
+        except OSError:
+            continue
+        con = os.path.basename(os.path.dirname(st))
+        card = con.split("-")[0]
+        r = glob.glob("/sys/class/drm/%s/device/drm/renderD*" % card)
+        if r and (best is None or "eDP" in con):
+            best = ("/dev/dri/" + card, "/dev/dri/" + os.path.basename(r[0]))
+    return best or ("/dev/dri/card1", "/dev/dri/renderD128")
+
+
+def eco():
+    try:
+        with open(os.path.join(HOME, ".cache/eco.json")) as f:
+            return bool(json.load(f).get("active"))
+    except (OSError, ValueError):
+        return False
+
+
+def env():
+    card, render = gpu_nodes()
+    print("CARD=%s RENDER=%s FPS=%d MODE=%s" % (card, render, min(num("led.fps", 5, 60), 15 if eco() else 60),
+                                                cfg("led.mode") if cfg("led.mode") in ("screen", "color", "effect") else "screen"))
+
+
+def active():
+    return sh("systemctl", "--user", "is-active", UNIT) in ("active", "activating")
+
+
+def changed(key):
+    if not active():
+        return
+    if key in ("led.brightness", "led.saturation", "led.temperature", "led.color", "led.effect"):
+        apply()
+    elif key == "led.border":
+        api({"command": "componentstate", "componentstate": {"component": "BLACKBORDER", "state": bool(cfg(key))}})
+    elif key in ("led.mode", "led.fps"):
+        apply()
+        sh("systemctl", "--user", "kill", "--kill-whom=main", "-s", "USR1", UNIT)      # запускач увімкне / вимкне захоплення екрана
+    else:                                                                           # led.smooth
+        sh("systemctl", "--user", "restart", "--no-block", UNIT)
+
+
+def status():
+    installed = os.path.exists(os.path.join(HOME, ".local/bin/hyperiond")) and os.path.exists(DB)
+    v = {"hw.led": installed}
+    if installed:
+        v.update({k: cfg(k) for k in DEFAULTS})
+        v["led.on"] = sh("systemctl", "--user", "is-enabled", UNIT) == "enabled"
+        run = active()
+        r = api({"command": "serverinfo"}) if run else []
+        i = r[0].get("info", {}) if r else {}
+        have = [e["name"] for e in i.get("effects", [])]
+        v["led.effects"] = [{"v": n, "t": t} for n, t in NAMES.items() if not have or n in have]
+        port = serial_port()
+        if not v["led.on"]:
+            t = "вимкнено"
+        elif not run:
+            t = "на паузі — її зупинила економія енергії"
+        elif not i:
+            t = "запускається…"
+        elif not port:
+            t = "Hyperion працює, але плату стрічки не видно — перевір USB"
+        else:
+            src = {"screen": "повторює екран", "color": "один колір", "effect": "ефект"}.get(cfg("led.mode"), "")
+            t = "працює · %s · %d LED · %s" % (src, len(i.get("leds", [])), port)
+        v["led.status"] = t
+    print(json.dumps(v, ensure_ascii=False))
+
+
+def test():
+    for c in ([255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]):
+        if not api({"command": "color", "priority": 30, "origin": "test", "color": c, "duration": 1500}):
+            return
+        time.sleep(1.1)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:] or ["status"]
+    fn = {"status": status, "prepare": prepare, "apply": apply, "env": env, "test": test}.get(a[0])
+    if a[0] == "changed" and len(a) > 1:
+        changed(a[1])
+    elif fn:
+        fn()
+    else:
+        print(__doc__)
+        sys.exit(2)

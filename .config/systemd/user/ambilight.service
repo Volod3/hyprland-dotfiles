@@ -1,0 +1,13 @@
+[Unit]
+After=graphical-session.target
+PartOf=graphical-session.target
+Description=Ambilight (Hyperion + DRM grabber)
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/ambilight
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

@@ -20,13 +20,21 @@ Scope {
     readonly property bool scoop: S.user["snow.scoop"] !== false
     readonly property var scr: Sh.screen
     readonly property var mon: Hyprland.monitors.values.find(m => scr && m.name === scr.name) || null
-    readonly property bool onWins: tc.winter && tc.winterWindows
+    readonly property bool eco: Stat.profile === "power-saver" && S.user["eco.snow"] !== false      // «Економія»: без снігу на вікнах і столі
+    readonly property bool onWins: tc.winter && tc.winterWindows && !eco
 
     property var caps: ({})                 // адреса → { x, y, w, max, cuts }
     property var ids: []
     property bool busyMove: false           // вікна їдуть (стіл, відкриття) — сніг на мить зникає, щоб не висіти в повітрі
     property bool floating: false
     property bool game: false
+    property bool boot: true                // вхід у сеанс / перезапуск оболонки: на вікнах, що вже відкриті, сніг є одразу
+    Timer { interval: 9000; running: true; onTriggered: sc.boot = false }
+    // під відкритою боковою панеллю сніг вікон відступає: дві шапки на одній висоті зливались в одну смугу
+    property real span: Math.abs(Sh.dashSpan)
+    readonly property bool spanR: Sh.dashSpan < 0
+    Behavior on span { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+    function veil(g) { if (span < 1 || !scr) return g.cuts; return g.cuts.concat([spanR ? [scr.width - span - g.x, scr.width] : [-60, span - g.x]]) }
 
     // ── список вікон: напряму із сокета Hyprland, без запуску процесів ──
     property string buf: ""
@@ -126,13 +134,13 @@ Scope {
             Component.onDestruction: sc.store[modelData] = snow.state()
             anchors { top: true; left: true }
             margins { left: g.x; top: g.y - snow.line }
-            implicitWidth: g.w; implicitHeight: snow.line + 16
+            implicitWidth: g.w; implicitHeight: snow.height
             WlrLayershell.layer: WlrLayer.Top
-            snow { max: g.max; cuts: g.cuts; radius: 18; active: !sc.busyMove; seed: { let h = 7; for (const ch of modelData) h = (h * 31 + ch.charCodeAt(0)) % 99991; return h + 3 } }
+            snow { max: g.max; start: sc.boot ? 0.6 : 0; cuts: sc.veil(g); radius: 18; active: !sc.busyMove; seed: { let h = 7; for (const ch of modelData) h = (h * 31 + ch.charCodeAt(0)) % 99991; return h + 3 } }
         }
     }
     Variants {
-        model: tc.winter && (tc.winterFloor || Quickshell.env("NSHELL_SNOWTEST") === "1") && !sc.game ? Sh.screens : []
+        model: tc.winter && !sc.eco && (tc.winterFloor || Quickshell.env("NSHELL_SNOWTEST") === "1") && !sc.game ? Sh.screens : []
         Strip {
             required property var modelData
             screen: modelData

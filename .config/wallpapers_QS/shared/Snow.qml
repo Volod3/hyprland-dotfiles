@@ -21,7 +21,8 @@ Item {
     readonly property real room: 34    // місце над снігом для грудок, що летять
     readonly property real line: max * 1.4 + room
     property real lineY: line
-    height: drift ? line : line + 16
+    property real lip: Math.min(9, 3 + max * 0.26)      // наскільки сніг звисає на картку
+    height: drift ? line : line + lip + 9
     opacity: active ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutQuad } }
@@ -49,7 +50,7 @@ Item {
         for (let i = 0; i < m; i++) {
             const x = (i + 0.5) * cw, e = Math.min(x, width - x) - radius * 0.30
             const t = drift ? 1 : Math.max(0, Math.min(1, e / (radius * 1.1 + max)))
-            const w = 0.70 + 0.19 * Math.sin(x / a + p1) + 0.09 * Math.sin(x / b + p2) + 0.03 * Math.sin(x / 23 + p3)
+            const w = 0.68 + 0.18 * Math.sin(x / a + p1) + 0.11 * Math.sin(x / b + p2) + 0.03 * Math.sin(x / 23 + p3)
             L[i] = max * w * Math.sin(t * Math.PI / 2)
         }
         lim = L
@@ -76,6 +77,8 @@ Item {
         full = left < lim.length * max * 0.02
         settle(H); push()
     }
+    // щойно відкрита панель: снігу одразу багато, навіть якщо минулого разу його згребли
+    function refill(k) { if (!lim.length) { start = k; return } const H = h; for (let i = 0; i < H.length; i++) H[i] = Math.max(H[i], lim[i] * k * (0.92 + 0.08 * Math.random())); full = false; push() }
     function fill(k) { h = lim.map(v => v * k); full = false; push() }
     function shake() { const H = h; for (let i = 0; i < H.length; i++) H[i] *= 0.55; full = false; push() }        // вікно посунули — частина снігу злетіла
     // крутий схил осипається; повертає, чи ще щось рухалось
@@ -155,7 +158,8 @@ Item {
     // ── у шейдер: 12 матриць по 16 висот ──
     function push() {
         const H = h.slice(), m = H.length; if (!m) return
-        for (const c of cuts) for (let i = Math.max(0, Math.floor(c[0] / cw) - 1); i <= Math.min(m - 1, Math.floor(c[1] / cw) + 1); i++) H[i] = 0
+        // край накритої ділянки — пологий схил, а не зріз
+        for (const c of cuts) for (let i = 0; i < m; i++) { const x = (i + 0.5) * cw, d = Math.max(c[0] - x, x - c[1]); if (d < 30) { const t = Math.max(0, d / 30); H[i] *= t * (2 - t) } }
         for (let q = 0; q * 16 < m; q++) { const a = H.slice(q * 16, q * 16 + 16); while (a.length < 16) a.push(0); fx["h" + q] = Qt.matrix4x4(a) }
         const g = new Array(segN).fill(0)
         for (let i = 0; i < m; i++) { const s = Math.min(segN - 1, Math.floor((i + 0.5) * segN / m)); if (H[i] > g[s]) g[s] = H[i] }
@@ -170,7 +174,7 @@ Item {
         property real r: sn.drift ? 0 : sn.radius
         property real cw: sn.cw
         property real n: sn.n
-        property real lip: sn.drift ? 0 : Math.min(8, 3 + sn.max * 0.22)
+        property real lip: sn.drift ? 0 : sn.lip
         property real seed: sn.seed % 97
         property color tint: sn.shade
         property matrix4x4 h0; property matrix4x4 h1; property matrix4x4 h2; property matrix4x4 h3; property matrix4x4 h4; property matrix4x4 h5

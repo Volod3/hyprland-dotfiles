@@ -147,7 +147,7 @@ Scope {
         mask: Region { width: root.shown ? win.width : 0; height: root.shown ? win.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell"
+        WlrLayershell.namespace: "glass"
         WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {

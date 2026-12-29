@@ -25,7 +25,8 @@ Item {
 
     function val(k, d) { const x = vals[k]; return (x === undefined || x === null) ? d : x }
     // «needs»: розділ / рядок показується лише якщо таке залізо є (hw.battery, hw.lid, hw.touchpad, hw.kbdlight, hw.dgpu…)
-    function has(o) { return !o || !o.needs || page.val(o.needs, true) !== false }
+    // «when»: [ключ, значення] — рядок має сенс лише в цьому режимі (колір — у режимі «колір»)
+    function has(o) { return !o || ((!o.needs || page.val(o.needs, true) !== false) && (!o.when || String(page.val(o.when[0], "")) === o.when[1])) }
 
     // знайдене через пошук: прокрутити до рядка й підсвітити
     property var hitRow: null
@@ -220,7 +221,9 @@ Item {
             spacing: 20
 
             Repeater {
-                model: page.schema.filter(x => page.has(x))
+                // прапорці рядком: сторінка перебудовується, лише коли щось справді з'явилось чи зникло, а не на кожне оновлення значень
+                readonly property string flags: page.schema.map(x => page.has(x) ? "1" : "0").join("")
+                model: { const f = flags; return page.schema.filter((x, i) => f[i] === "1") }
                 Column {
                     id: sec
                     required property var modelData
@@ -242,7 +245,8 @@ Item {
                             width: parent.width - 28
 
                             Repeater {
-                                model: sec.modelData.items.filter(x => page.has(x))
+                                readonly property string flags: sec.modelData.items.map(x => page.has(x) ? "1" : "0").join("")
+                                model: { const f = flags; return sec.modelData.items.filter((x, i) => f[i] === "1") }
                                 Item {
                                     id: row
                                     required property var modelData
@@ -261,6 +265,8 @@ Item {
                                           : it.type === "themes" ? 68 + Math.ceil(Math.max(1, page.themeList.length) / 3) * Math.round((rows.width - 28) / 3 * 9 / 16 + 36 + 14)
                                           : it.type === "kbdlight" ? (kbLoader.item && kbLoader.item.present ? 24 + kbLoader.item.height : 44)
                                           : it.type === "mousebinds" ? (mbLoader.item ? mbLoader.item.implicitHeight + 24 : 60)
+                                          : it.type === "colors" ? 84
+                                          : it.type === "chips" ? 52 + chips.implicitHeight
                                           : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
                                           : (it.hint || it.hintKey ? 60 : 50)
                                     Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
@@ -274,7 +280,7 @@ Item {
 
                                     Column {
                                         visible: row.it.type !== "slider"
-                                        y: row.it.type === "fonts" || row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" || row.it.type === "list" ? 10 : (row.height - height) / 2
+                                        y: row.it.type === "fonts" || row.it.type === "colors" || row.it.type === "chips" || row.it.type === "layouts" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "themes" || row.it.type === "list" ? 10 : (row.height - height) / 2
                                         // ширина підпису = усе місце зліва від елемента керування (раніше фіксовані 170/300 px
                                         // обрізали текст трикрапкою, хоча місця вистачало)
                                         width: Math.max(120, parent.width - 16 - (
@@ -284,7 +290,7 @@ Item {
                                                  : row.it.type === "time" ? timeRow.width
                                                  : row.it.type === "text" ? (row.it.width || 240)
                                                  : row.it.type === "button" ? buttonCtl.width
-                                                 : row.it.type === "fonts" || row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
+                                                 : row.it.type === "fonts" || row.it.type === "colors" || row.it.type === "chips" || row.it.type === "note" || row.it.type === "cursors" || row.it.type === "displays" || row.it.type === "kbdlight" || row.it.type === "themes" || row.it.type === "list" || row.it.type === "mousebinds" ? 0
                                                  : 300))
                                         spacing: 2
                                         // labelKey — напис під конкретне залізо (напр. «60 Гц замість 144» — частота з монітора)
@@ -318,11 +324,11 @@ Item {
                                             height: 44; verticalAlignment: Text.AlignVCenter; leftPadding: 6
                                         }
                                         Repeater {
-                                            model: row.it.type === "list" ? page.listOf(row.it) : []
+                                            model: row.it.type === "list" ? page.listOf(row.it).length : 0
                                             Rectangle {
                                                 id: li
-                                                required property var modelData
-                                                readonly property var e: modelData
+                                                required property int index
+                                                readonly property var e: page.listOf(row.it)[index] || ({})
                                                 width: parent.width; height: 48; radius: 12
                                                 color: e.on ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                                                      : (lma.containsMouse && row.it.key ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07) : "transparent")
@@ -575,6 +581,83 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "У цього ноутбука немає керованої підсвітки клавіатури"
                                         color: Theme.textMute; font.pixelSize: Theme.px(12)
+                                    }
+
+                                    // ── кольори: кружечки + смужка відтінків ──
+                                    Row {
+                                        visible: row.it.type === "colors"
+                                        x: 2; y: 42; width: parent.width - 4; spacing: 10
+                                        Repeater {
+                                            model: row.it.type === "colors" ? row.it.options : []
+                                            Rectangle {
+                                                id: sw
+                                                required property var modelData
+                                                readonly property bool on: String(page.val(row.it.key, "")).toLowerCase() === modelData
+                                                width: 30; height: 30; radius: 15; color: modelData
+                                                border.width: on ? 3 : 1; border.color: on ? Theme.text : Theme.stroke
+                                                scale: swm.pressed ? 0.86 : on || swm.containsMouse ? 1.12 : 1
+                                                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                                                MouseArea { id: swm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, sw.modelData) }
+                                            }
+                                        }
+                                        Rectangle {
+                                            id: hue
+                                            readonly property color cur: row.it.type === "colors" ? page.val(row.it.key, "#ff8a00") : "#ff8a00"
+                                            property real drag: -1
+                                            width: parent.width - x; height: 14; radius: 7; anchors.verticalCenter: parent.verticalCenter
+                                            gradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0; color: "#ff0000" }
+                                                GradientStop { position: 0.167; color: "#ffff00" }
+                                                GradientStop { position: 0.333; color: "#00ff00" }
+                                                GradientStop { position: 0.5; color: "#00ffff" }
+                                                GradientStop { position: 0.667; color: "#0000ff" }
+                                                GradientStop { position: 0.833; color: "#ff00ff" }
+                                                GradientStop { position: 1; color: "#ff0000" }
+                                            }
+                                            Rectangle {
+                                                width: 22; height: 22; radius: 11; anchors.verticalCenter: parent.verticalCenter
+                                                x: (hue.width - width) * (hue.drag >= 0 ? hue.drag : Math.max(0, hue.cur.hsvHue))
+                                                color: hue.drag >= 0 ? Qt.hsva(hue.drag, 1, 1, 1) : hue.cur
+                                                border.width: 3; border.color: "white"
+                                                scale: hum.pressed ? 1.2 : 1
+                                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                                            }
+                                            MouseArea {
+                                                id: hum
+                                                anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; preventStealing: true
+                                                function put(m) { hue.drag = Math.max(0, Math.min(0.999, (m.x - 8) / hue.width)); hueT.restart() }
+                                                function send() { page.setVal(row.it.key, String(Qt.hsva(hue.drag, 1, 1, 1))) }
+                                                onPressed: (m) => put(m)
+                                                onPositionChanged: (m) => put(m)
+                                                onReleased: { hueT.stop(); send(); hue.drag = -1 }
+                                                Timer { id: hueT; interval: 180; onTriggered: hum.send() }
+                                            }
+                                        }
+                                    }
+
+                                    // ── «чипи»: багато варіантів, що переносяться рядками ──
+                                    Flow {
+                                        id: chips
+                                        visible: row.it.type === "chips"
+                                        x: 0; y: 40; width: parent.width; spacing: 6
+                                        Repeater {
+                                            model: row.it.type === "chips" ? page.listOf(row.it).length : 0
+                                            Rectangle {
+                                                required property int index
+                                                readonly property var o: page.listOf(row.it)[index] || ({ v: "", t: "" })
+                                                readonly property bool on: String(page.val(row.it.key, "")) === o.v
+                                                width: chT.implicitWidth + 22; height: 30; radius: 15
+                                                color: on ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, chM.containsMouse ? 0.13 : 0.05)
+                                                border.width: on ? 0 : 1; border.color: Theme.stroke
+                                                scale: chM.pressed ? 0.94 : 1
+                                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                                Behavior on color { ColorAnimation { duration: 180 } }
+                                                Text { id: chT; anchors.centerIn: parent; text: parent.o.t; font.family: Theme.mono; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
+                                                       color: parent.on ? Theme.bg0 : Theme.text }
+                                                MouseArea { id: chM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, parent.o.v) }
+                                            }
+                                        }
                                     }
 
                                     // ── шрифти: картки зі зразком ──

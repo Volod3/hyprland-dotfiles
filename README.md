@@ -56,8 +56,29 @@
 ~/.config/wallpapers_QS/tools/nsh restart                      # перезапустити оболонку (ще: log, mem)
 ~/.config/wallpapers_QS/tools/theme set nothing                # чорно-біла тема з крапковим місяцем
 ~/.config/wallpapers_QS/tools/nsh rollback                     # повернути waybar і swaync
-sudo ~/.config/wallpapers_QS/system/nshell-root                # екран входу в кольорах теми + ліміт заряду одразу при старті
+sudo ~/.config/wallpapers_QS/system/nshell-root                # екран входу в кольорах теми, ліміт заряду одразу при старті, глибока економія
 ```
+
+## Динамічна підсвітка (Hyperion)
+
+![](screenshots/ui/settings-led.png)
+
+Світлодіодна стрічка за монітором: `Win+I` → «Підсвітка». Режими «Екран», «Колір» та «Ефект», яскравість, насиченість, теплота, плавність, частота, чорні смуги у фільмах.
+
+- `.local/bin/ambilight` — служба: запускає Hyperion, чекає на його готовність, стежить, щоб обидві програми жили;
+- `wallpapers_QS/system/drm2hyperion.c` — захоплювач екрана напряму з DRM: однакові кадри не надсилає, вимкнений екран гасить стрічку;
+- `wallpapers_QS/tools/ambilight` — налаштування `led.*` → Hyperion. Порт плати шукає за незмінним іменем USB, базу Hyperion перед першою зміною зберігає як `hyperion.db.orig`.
+
+```bash
+cd ~/.config/wallpapers_QS/system
+gcc -O2 -o ~/.local/bin/drm2hyperion drm2hyperion.c $(pkg-config --cflags --libs libdrm gbm egl glesv2)
+sudo setcap cap_sys_admin+ep ~/.local/bin/drm2hyperion     # без цього кадр екрана не прочитати
+systemctl --user enable --now ambilight
+```
+
+## Економія енергії
+
+Режим «Економія» (клік по батареї): 60 Гц, без розмиття, снігу й рухомих шпалер, без турбобусту, NVIDIA вимкнено, підсвітка вдвічі рідше бере кадри. Після `nshell-root` додається глибока економія (`nshell-eco`): незайняті пристрої засинають, відеочіп Intel — до 2/3 частоти. USB не чіпається. Після виходу кожне значення повертається. Кожен пункт окремо — `Win+I` → «Живлення та сон».
 
 ## Термінал (kitty + fish)
 
@@ -83,7 +104,7 @@ sudo ~/.config/wallpapers_QS/system/nshell-root                # екран вх
 | ├ `bg_themes` | меню тем з анімаціями (**Pause**) |
 | ├ `bg_lock`, `bg_welcome`, `bg_osd` | екран блокування, заставка входу, OSD гучності / яскравості / флешок |
 | ├ `bg_pet` | улюблениця на робочому столі (необов'язково, мозок — Ollama); `tools/pet show / hide / toggle` |
-| ├ `tools/` | бекенди: `theme`, `clipd`, `powerd` (економія, ліміт заряду), `devices` (флешки), `gamemode`, `osdctl`, `lock` |
+| ├ `tools/` | бекенди: `theme`, `clipd`, `powerd` (економія, ліміт заряду), `ambilight` (підсвітка), `devices` (флешки), `gamemode`, `osdctl`, `lock` |
 | ├ `sddm-theme/nothing` | тема екрана входу SDDM у кольорах поточної теми |
 | └ `boot-splash/archglass` | заставка завантаження Plymouth |
 | `.config/quickshell-settings` | вікно налаштувань (**Win+I**): теми, дисплеї, курсор, диски, батарея… |

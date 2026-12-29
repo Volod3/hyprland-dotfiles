@@ -1,0 +1,46 @@
+#!/bin/bash
+# Динамічна підсвітка: hyperiond (веде стрічку) + drm2hyperion (дає йому кадри екрана).
+# Налаштування: Win+I → «Підсвітка». Сигнал USR1 — перечитати режим і частоту без перезапуску Hyperion.
+CTL="$HOME/.config/wallpapers_QS/tools/ambilight"
+BIN="$HOME/.local/bin"
+CONF="${AMBILIGHT_CONF:-$HOME/.config/ambilight.conf}"
+H= G= again=
+
+up() { (exec 3<>/dev/tcp/127.0.0.1/19444) 2>/dev/null; }
+
+grab() {                         # захоплення екрана — лише в режимі «екран»
+    [ -n "$G" ] && { kill "$G" 2>/dev/null; wait "$G" 2>/dev/null; G=; }
+    WIDTH=96 HEIGHT=54 FLIP=0 PRIORITY=50 HOST=127.0.0.1
+    [ -f "$CONF" ] && . "$CONF"
+    eval "$("$CTL" env)"
+    [ "$MODE" = screen ] || return 0
+    "$BIN/drm2hyperion" -c "$CARD" -r "$RENDER" -w "$WIDTH" -h "$HEIGHT" -f "$FPS" \
+        -H "$HOST" -p "$PRIORITY" $([ "$FLIP" = 1 ] && echo -F) &
+    G=$!
+}
+
+bye() {
+    trap '' TERM INT USR1
+    [ -n "$G" ] && { kill "$G" 2>/dev/null; wait "$G" 2>/dev/null; }
+    [ -n "$H" ] && { kill "$H" 2>/dev/null; wait "$H" 2>/dev/null; }
+    exit "${1:-0}"
+}
+trap 'bye 0' TERM INT
+trap 'again=1' USR1
+
+if ! up; then
+    "$CTL" prepare
+    "$BIN/hyperiond" >/dev/null 2>&1 &
+    H=$!
+    for _ in {1..150}; do up && break; kill -0 "$H" 2>/dev/null || bye 1; sleep 0.2; done
+fi
+"$CTL" apply
+grab
+
+while :; do
+    if [ -n "$H$G" ]; then wait -n $H $G; else sleep 5 & wait $!; fi
+    if [ -n "$again" ]; then again=; grab; continue; fi
+    [ -n "$H" ] && ! kill -0 "$H" 2>/dev/null && { echo "hyperiond зупинився" >&2; bye 1; }
+    [ -n "$G" ] && ! kill -0 "$G" 2>/dev/null && { echo "drm2hyperion зупинився" >&2; bye 1; }
+    [ -z "$H" ] && ! up && bye 1
+done

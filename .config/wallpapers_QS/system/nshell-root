@@ -2,6 +2,7 @@
 # nshell-root — одноразове налаштування від root:  sudo ~/.config/wallpapers_QS/system/nshell-root [remove]
 #  1) /var/lib/nshell — тека користувача, з якої екран входу бере кольори й фон поточної теми
 #  2) тема SDDM «nothing» (стара «glass» лишається на місці)
+#  4) nshell-eco — глибша економія енергії в режимі «Економія» (вмикає й вимикає її powerd через /var/lib/nshell/eco)
 #  3) nshell-battery.service — ліміт заряду одразу при ввімкненні й після сну, ще до входу в сеанс
 set -eu
 [ "$(id -u)" = 0 ] || { echo "Запусти через sudo"; exit 1; }
@@ -11,7 +12,9 @@ CONF="$(grep -lsE '^Current=' /etc/sddm.conf /etc/sddm.conf.d/*.conf | tail -n1 
 
 if [ "${1:-}" = remove ]; then
     systemctl disable nshell-battery.service 2>/dev/null || true
-    rm -f "$U"; systemctl daemon-reload
+    systemctl disable --now nshell-eco.path 2>/dev/null || true
+    [ -x /usr/local/bin/nshell-eco ] && /usr/local/bin/nshell-eco off
+    rm -f "$U" /etc/systemd/system/nshell-eco.{path,service} /usr/local/bin/nshell-eco; systemctl daemon-reload
     [ -n "$CONF" ] && sed -i 's/^Current=nothing$/Current=glass/' "$CONF"
     echo "Повернуто тему glass, службу ліміту прибрано."; exit 0
 fi
@@ -47,7 +50,68 @@ ExecStart=/usr/local/bin/nshell-battery
 [Install]
 WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 B
+cat > /usr/local/bin/nshell-eco <<'B'
+#!/bin/bash
+# nshell-eco [on|off] — параметри ядра для режиму «Економія». Без аргументу читає /var/lib/nshell/eco (1 — увімкнути).
+# Старі значення лежать у /run/nshell-eco і повертаються при виході; після перезавантаження все й так типове.
+# USB не чіпаємо взагалі (мишка, інтернет з телефона, стрічка), NVIDIA — теж (нею керує dgpu-power).
+W="${1:-}"; [ -n "$W" ] || { [ "$(head -c 1 /var/lib/nshell/eco 2>/dev/null)" = 1 ] && W=on || W=off; }
+D=/run/nshell-eco
+put() {                                       # файл значення — запам'ятати старе й записати нове
+    [ -w "$1" ] || return 0
+    local old; old=$(cat "$1" 2>/dev/null) || return 0
+    case "$old" in *\[*\]*) old=${old#*[}; old=${old%%]*};; esac
+    [ "$old" = "$2" ] && return 0
+    echo "$2" > "$1" 2>/dev/null && printf '%s\t%s\n' "$1" "$old" >> "$D/saved"
+}
+off() {
+    [ -f "$D/saved" ] || return 0
+    tac "$D/saved" | while IFS=$'\t' read -r f v; do [ -w "$f" ] && echo "$v" > "$f" 2>/dev/null; done
+    rm -f "$D/saved"
+}
+[ "$W" = off ] && { off; exit 0; }
+[ -f "$D/saved" ] && exit 0
+mkdir -p "$D"; : > "$D/saved"
+put /sys/module/pcie_aspm/parameters/policy powersave
+put /proc/sys/kernel/nmi_watchdog 0
+put /proc/sys/vm/dirty_writeback_centisecs 3000
+put /sys/module/snd_hda_intel/parameters/power_save 1
+for f in /sys/class/scsi_host/host*/link_power_management_policy; do put "$f" med_power_with_dipm; done
+for c in /sys/class/drm/card[0-9]; do            # вбудована відеокарта Intel: стеля ~2/3 частоти, інтерфейсу вистачає
+    [ -r "$c/gt_RP0_freq_mhz" ] || continue
+    hi=$(cat "$c/gt_RP0_freq_mhz"); lo=$(cat "$c/gt_RPn_freq_mhz"); t=$(( hi * 2 / 3 / 50 * 50 )); [ "$t" -gt "$lo" ] || continue
+    put "$c/gt_boost_freq_mhz" "$t"; put "$c/gt_max_freq_mhz" "$t"
+done
+for d in /sys/bus/pci/devices/*; do              # пристрої без роботи — засинати; крім USB, відео, накопичувачів NVMe
+    [ "$(cat "$d/vendor")" = 0x10de ] && continue
+    case "$(cat "$d/class")" in 0x0c03*|0x03*|0x0108*) continue;; esac
+    put "$d/power/control" auto
+done
+exit 0
+B
+chmod 755 /usr/local/bin/nshell-eco
+cat > /etc/systemd/system/nshell-eco.service <<'B'
+[Unit]
+Description=Глибша економія енергії (nshell)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nshell-eco
+B
+cat > /etc/systemd/system/nshell-eco.path <<'B'
+[Unit]
+Description=Стежити за режимом «Економія» (nshell)
+
+[Path]
+PathModified=/var/lib/nshell/eco
+Unit=nshell-eco.service
+
+[Install]
+WantedBy=multi-user.target
+B
+[ -e "$D/eco" ] || { echo 0 > "$D/eco"; chown "$OWNER:$OWNER" "$D/eco"; }
 systemctl daemon-reload
+systemctl enable --now nshell-eco.path
 systemctl enable nshell-battery.service
 systemctl start nshell-battery.service
 sudo -u "$OWNER" "$SRC/tools/theme" sddm || true

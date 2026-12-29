@@ -27,6 +27,7 @@ ShellRoot {
         onOpenChanged: if (open) Sh.open("dash"); else if (Sh.active === "dash") Sh.close()
     }
     Connections { target: Sh; function onActiveChanged() { side.open = Sh.active === "dash" } }
+    Binding { target: Sh; property: "dashSpan"; value: side.open ? (side.isRight ? -side.spanW : side.spanW) : 0 }
     Launcher {}
     Notifs {}
     Osd {}
@@ -47,10 +48,12 @@ ShellRoot {
         setOpen = true
     }
     Connections { target: Sh; function onSettings(page, find) { root.settings(page, find) } }
+    onSetOpenChanged: if (!setOpen) setKeep.restart()
+    Timer { id: setKeep; interval: 180000 }
     LazyLoader {
         id: setL
-        active: root.setOpen
-        Settings { page: root.setPage; find: root.setFind; onCloseReq: { root.setOpen = false; Sh.hiddenAt = Date.now() } onPageChanged: root.setPage = page }
+        activeAsync: root.setOpen || setKeep.running
+        Settings { shown: root.setOpen; page: root.setPage; find: root.setFind; onCloseReq: { root.setOpen = false; Sh.hiddenAt = Date.now() } onPageChanged: root.setPage = page }
     }
 
     IpcHandler {

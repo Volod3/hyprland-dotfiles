@@ -611,7 +611,7 @@ hl.window_rule({
 -- waybar, бокова панель, пошук програм, вікна мережі/Bluetooth/системи/звуку, налаштування, сповіщення
 -- вікна nshell непрозорі: розмиття під ними не потрібне (і не навантажує відеокарту); анімацію вони малюють самі
 hl.layer_rule({ name = "nshell-noanim", match = { namespace = "^nshell.*$" }, no_anim = true })
-hl.layer_rule({ name = "shell-noanim", match = { namespace = "^(snow|shell-guard)$" }, no_anim = true })      -- сніг на вікнах і шар «клік поза вікном»
+hl.layer_rule({ name = "shell-noanim", match = { namespace = "^(snow|shell-guard|glass.*)$" }, no_anim = true })      -- сніг на вікнах і шар «клік поза вікном»
 hl.layer_rule({ name = "nshell-blur", match = { namespace = "^nshell.*$" }, blur = true, ignore_alpha = 0.35 })
 
 -------------------------------------------------

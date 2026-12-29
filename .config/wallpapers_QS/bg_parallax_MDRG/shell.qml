@@ -143,7 +143,11 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: shell.cursorPollMs; repeat: true; running: !shell.cursorPaused; onTriggered: { curSock.connected = false; curSock.connected = true } }
+    // курсор стоїть — питаємо рідко; рушив — знову щокадру паралаксу
+    property int still: 0
+    onCursorXChanged: still = 0
+    onCursorYChanged: still = 0
+    Timer { interval: shell.still > 45 ? 160 : shell.cursorPollMs; repeat: true; running: !shell.cursorPaused; onTriggered: { if (shell.still <= 45) shell.still++; curSock.connected = false; curSock.connected = true } }
 
     // ===== ЗИМОВИЙ РЕЖИМ: стан + щогодинна перевірка «чи вже зима» (авто: грудень–лютий) =====
     ThemeColors { id: tcw }

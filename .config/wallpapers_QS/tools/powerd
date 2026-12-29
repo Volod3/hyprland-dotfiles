@@ -58,6 +58,7 @@ DEFAULTS = {
     "perf.ambilight_battery": False,    # зупиняти Ambilight і в «Балансі» від батареї (типово — лише в «Економії»)
     "perf.dgpu_battery": False,         # повністю вимикати NVIDIA від батареї і в «Балансі» (на зарядці — знову вмикається)
     "eco.ambilight": True,
+    "eco.deep": True,                   # засинання пристроїв, PCIe, межа частоти відеочіпа — /usr/local/bin/nshell-eco (root)
     "eco.dgpu_off": True,               # «Економія» повністю вимикає NVIDIA (BIOS не дає їй засинати самій: ~3–4 Вт)
     "gpu.external": False,              # зовнішній монітор (HDMI / USB-C під'єднані до NVIDIA) — тоді Hyprland тримає і її              # «Економія» зупиняє Ambilight (hyperiond + захоплення екрана 30 к/с)
     "chrome.mode": "wayland",           # wayland | x11
@@ -302,7 +303,16 @@ def hz_apply(bs):
         set_mode(mon["name"], bs.pop("hz_prev"), mon["scale"])
 
 
+def deep_eco(on):
+    """Системна частина економії: служба nshell-eco.path (root) бачить зміну файла й перемикає параметри ядра."""
+    p = "/var/lib/nshell/eco"
+    want = "1" if on and cfg("eco.deep") else "0"
+    if os.path.isdir(os.path.dirname(p)) and read(p) != want:
+        write(p, want)
+
+
 def ambilight_apply():
+    deep_eco(jload(ECO).get("active"))
     if sh(["systemctl", "--user", "is-enabled", "ambilight.service"]).strip() != "enabled":
         return
     if jload(ECO).get("active") and cfg("eco.ambilight"):
@@ -312,9 +322,17 @@ def ambilight_apply():
     active = sh(["systemctl", "--user", "is-active", "ambilight.service"]).strip() == "active"
     if want and not active:
         sh(["systemctl", "--user", "start", "--no-block", "ambilight.service"])
+    elif want and active:                    # в «Економії» кадри екрана беруться вдвічі рідше
+        now = bool(jload(ECO).get("active"))
+        if ambilight_apply.eco is not None and now != ambilight_apply.eco:
+            sh(["systemctl", "--user", "kill", "--kill-whom=main", "-s", "USR1", "ambilight.service"])
+        ambilight_apply.eco = now
     elif not want and active:
         sh(["systemctl", "--user", "stop", "--no-block", "ambilight.service"])
         log("Ambilight зупинено")
+
+
+ambilight_apply.eco = None
 
 
 def chrome_apply():

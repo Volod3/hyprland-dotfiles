@@ -34,7 +34,7 @@ Scope {
             mask: Region { width: sheet.open ? win.width : 0; height: sheet.open ? card.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "nshell"
+            WlrLayershell.namespace: "glass"
             WlrLayershell.keyboardFocus: sheet.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             Timer { id: armT; property bool done: false; interval: 220; running: true; onTriggered: done = true }

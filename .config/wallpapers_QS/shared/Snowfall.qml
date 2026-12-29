@@ -3,7 +3,7 @@ import QtQuick
 // ═══════════════════════════════════════════════════════════════════
 //  Снігопад (зимовий режим): дрібний далекий, середній і кришталики, що кружляють. Усе чітке — без розмитих плям.
 //  Snowfall { anchors.fill: parent; active: tc.winter; amount: tc.snow }   мишу не чіпає.
-//  Такт власний (~60–72 кадри/с навіть на екрані 144 Гц): рух лишається плавним, а екран перемальовується вдвічі рідше —
+//  Такт власний (48 кадрів/с на екрані 144 Гц — рівно кожен третій, тож без тремтіння): рух лишається плавним, а екран перемальовується вдвічі рідше —
 //  відеокарта вільна для вікон та анімацій. Дрібні сніжинки падають купками по кілька штук (рухається одна купка, а не кожна).
 // ═══════════════════════════════════════════════════════════════════
 Item {
@@ -52,14 +52,14 @@ Item {
         running: root.visible && !root.paused && !root.slow
         onTriggered: {
             acc += Math.min(0.1, frameTime)
-            if (acc < 0.0125) return
+            if (acc < 0.0185) return
             root.step(acc)
             acc = 0
         }
     }
     Timer {
         property double last: 0
-        interval: 33; repeat: true
+        interval: 41; repeat: true
         running: root.visible && !root.paused && root.slow
         onRunningChanged: last = Date.now()
         onTriggered: { const n = Date.now(); root.step(Math.max(0, Math.min(0.1, (n - last) / 1000))); last = n }

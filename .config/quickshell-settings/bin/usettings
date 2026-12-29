@@ -55,7 +55,7 @@ DEFAULTS = {
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
     "eco.no_turbo": True, "eco.kbd_light": True, "eco.brightness": 0,
     # батарея без втрати краси (tools/powerd; perf.wall_pause читають шпалери напряму)
-    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "perf.dgpu_battery": False, "eco.ambilight": True, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True, "perf.snow_behind": "never",
+    "perf.border_anim": "ac", "perf.battery_hz60": False, "perf.ambilight_battery": False, "perf.dgpu_battery": False, "eco.ambilight": True, "eco.snow": True, "eco.deep": True, "eco.dgpu_off": True, "gpu.external": False, "perf.wall_pause": True, "perf.snow_behind": "never",
     "chrome.mode": "wayland", "chrome.hwvideo": True,
     # віддалений доступ (tools/remote-access; системне — /usr/local/bin/remote-access-root)
     "remote.autologin": False, "remote.autologin_lock": True, "remote.tailscale": True, "remote.vnc": True,
@@ -67,6 +67,9 @@ DEFAULTS = {
     "mouse.binds": "[]",
     "ui.font": "Geologica", "ui.font_head": "", "ui.font_digits": "Doto", "ui.font_bar": "", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,
     "snow.panels": True, "snow.max": 20, "snow.floor_max": 56, "snow.minutes": "6", "snow.scoop": True,      # вигляд nshell (читає сам)
+    # динамічна підсвітка (tools/ambilight → Hyperion)
+    "led.on": True, "led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
+    "led.saturation": 100, "led.temperature": 6600, "led.smooth": 150, "led.fps": 30, "led.border": False,
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
@@ -570,7 +573,7 @@ def cmd_get():
     ppd = ["busctl", "get-property", "org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
            "org.freedesktop.UPower.PowerProfiles", "ActiveProfile"]
     pre = [ppd, [POWERD, "status"], ["brightnessctl", "-m"], ["lspci", "-mm"], [T + "gamemode", "status"], [T + "winter", "status"],
-           [T + "touchpad", "status"], [REMOTE, "status"], [T + "notifyctl", "-D"], ["hyprctl", "monitors", "-j"],
+           [T + "touchpad", "status"], [T + "ambilight", "status"], [REMOTE, "status"], [T + "notifyctl", "-D"], ["hyprctl", "monitors", "-j"],
            [POPCTL, "audio"], [POPCTL, "net"], [POPCTL, "bt"]]
     if ts_alive():
         pre.append(["tailscale", "status", "--json"])
@@ -626,6 +629,10 @@ def cmd_get():
         vals["winter.windows"] = wj.get("windows", True) is not False; vals["winter.floor"] = wj.get("floor", True) is not False
     except ValueError:
         vals["winter.mode"] = "auto"; vals["winter.snow"] = 60
+    try:
+        vals.update(json.loads(run([T + "ambilight", "status"])[1]))
+    except ValueError:
+        vals["hw.led"] = False
     _, tp = run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"), "status"])
     vals["touchpad.enabled"] = not tp.startswith("off")
     try:
@@ -745,6 +752,13 @@ def cmd_set(key, raw):
     elif key.startswith(("ui.", "snow.")):
         d[key] = coerce(key, raw)
         save(d)
+    elif key == "led.on":
+        if os.path.exists(os.path.join(HOME, ".config/systemd/user/ambilight.service")):
+            run(["systemctl", "--user", "enable" if coerce(key, raw) else "disable", "--now", "ambilight.service"], timeout=20)
+    elif key.startswith("led."):
+        d[key] = coerce(key, raw)
+        save(d)
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/ambilight"), "changed", key], timeout=20)
     elif key.startswith("sound."):
         d[key] = coerce(key, raw)
         save(d)

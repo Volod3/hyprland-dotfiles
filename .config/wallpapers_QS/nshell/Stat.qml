@@ -23,7 +23,7 @@ Singleton {
     readonly property bool micMuted: mic && mic.audio ? mic.audio.muted : false
     readonly property bool headset: !!sink && /bluez|headphone|headset/i.test(sink.name || "")
     readonly property string volIcon: muted || vol <= 0 ? "󰝟" : headset ? "󰋋" : vol < 0.34 ? "󰕿" : vol < 0.67 ? "󰖀" : "󰕾"
-    function setVol(v) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(1, v)) } }
+    function setVol(v, top) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(top || 1, v)) } }
     function setMic(v) { if (mic && mic.audio) mic.audio.volume = Math.max(0, Math.min(1, v)) }
     function mute() { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted }
     function muteMic() { if (mic && mic.audio) mic.audio.muted = !mic.audio.muted }
@@ -84,10 +84,12 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: st.tempPath = text.trim() } }
     Timer {
         property int n: 0
-        interval: n < 2 ? 250 : 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0       // перші два виміри — одразу, щоб не показувати 0%
+        interval: n < 2 ? 180 : 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0       // перші два виміри — одразу, щоб не показувати 0%
         onRunningChanged: n = 0
-        onTriggered: {
-            n++
+        onTriggered: { n++; st.sample() }
+    }
+    Timer { interval: 900; running: true; onTriggered: st.sample() }      // один вимір на старті — перше наведення одразу показує справжнє число, а не 0%
+    function sample() {
             fStat.reload(); fMem.reload(); if (st.tempPath) fTemp.reload()
             const v = fStat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
             const tot = v.reduce((a, b) => a + b, 0), idle = v[3] + v[4]
@@ -96,7 +98,6 @@ Singleton {
             const m = k => { const r = new RegExp(k + ":\\s+(\\d+)").exec(fMem.text()); return r ? Number(r[1]) : 1 }
             st.ram = Math.round(100 * (1 - m("MemAvailable") / m("MemTotal")))
             if (st.tempPath) st.temp = Math.round(Number(fTemp.text()) / 1000)
-        }
     }
 
     // ── яскравість ──

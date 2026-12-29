@@ -69,7 +69,10 @@ Item {
                 property real k: 1
                 Component.onCompleted: now = ch
                 onChChanged: { if (now === "") return; was = now; now = ch; fade.restart() }
-                NumberAnimation { id: fade; target: cell; property: "k"; from: 0; to: 1; duration: 320; easing.type: Easing.InOutSine }
+                // перехід цифри — 8 кроків, а не кожен кадр екрана: з секундами це раніше тримало відеочіп зайнятим третину часу
+                Timer { id: fade; property int n: 0; interval: 33; repeat: true
+                        function restart() { n = 0; cell.k = 0; running = true }
+                        onTriggered: { n++; const x = n / 8; cell.k = x * x * (3 - 2 * x); if (n >= 8) running = false } }
                 Text { anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.was; opacity: 1 - cell.k; visible: cell.k < 1 }
                 Text { id: b; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; color: root.opt("color", "#ffffff"); font: root.clockFont; text: cell.now || cell.ch; opacity: cell.k }
             }

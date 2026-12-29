@@ -12,11 +12,12 @@ for d in "${DIRS[@]}"; do
     cp -a "$HOME/.config/$d" "$REPO/.config/"
 done
 cp -a "$HOME/.config/mimeapps.list" "$HOME/.config/chrome-flags.conf" "$REPO/.config/" 2>/dev/null || true
-for f in claude-phone.service; do
+for f in claude-phone.service ambilight.service; do
     [ -f "$HOME/.config/systemd/user/$f" ] && cp -a "$HOME/.config/systemd/user/$f" "$REPO/.config/systemd/user/"
 done
 cp -a "$HOME/.local/share/icons/Glass" "$HOME/.local/share/icons/Minimal" "$REPO/.local/share/icons/" 2>/dev/null || true
 
+mkdir -p "$REPO/.local/bin" && cp -a "$HOME/.local/bin/ambilight" "$REPO/.local/bin/" 2>/dev/null || true      # підсвітка; drm2hyperion збирається з wallpapers_QS/system/drm2hyperion.c
 mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "$REPO/.local/share/fonts/" 2>/dev/null || true
 
 cd "$REPO/.config"

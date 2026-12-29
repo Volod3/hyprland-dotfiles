@@ -705,6 +705,7 @@ Scope {
     // дані — ще до першого відкриття: панель одразу повна, без нулів і стрибків висоти
     Timer { interval: 300; running: true; onTriggered: { root.refreshAll(); appsProc.running = true } }
     readonly property int head: 54             // запас над карткою — щоб сніг і грудки, що летять, не обрізались краєм вікна
+    readonly property real spanW: panelW + (launcherEnabled ? 22 + launcherW : 0) + 12      // скільки ширини екрана займає відкрита панель
     readonly property bool snowOn: tcw.winter && user["snow.panels"] !== false
     readonly property real snowMax: Math.max(4, Math.min(14, Number(user["snow.max"]) || 14))
     readonly property real snowMin: Math.max(0.5, Number(user["snow.minutes"]) || 6)
@@ -714,6 +715,7 @@ Scope {
 
     onOpenChanged: {
         if (open) {
+            snowP.refill(0.95); snowS.refill(0.95)          // відкрив — снігу вже багато
             const m = Hyprland.focusedMonitor
             openScreenName = m ? m.name : ""
             flick.contentY = 0
@@ -860,7 +862,7 @@ Scope {
         screen: root.pickScreen()
         // Раніше показ залежав лише від win.visible — і вікно пошуку інколи лишалось на екрані після закриття
         // панелі: невидиме (opacity 0), але на шарі Overlay (вище навіть за F11) і ловило всі кліки в зоні 420×640.
-        visible: root.launcherEnabled && win.visible && (root.open || appSearch.opacity > 0.01)
+        visible: root.launcherEnabled && win.visible && (root.open || searchBox.opacity > 0.01)
         // кліки приймає лише відкрита панель; закрита / та, що зникає, — пропускає їх крізь себе
         mask: Region { y: root.head - 12; width: root.open ? appsWin.width : 0; height: root.open ? appsWin.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         color: "transparent"
@@ -874,17 +876,20 @@ Scope {
         implicitHeight: root.head + Math.min(640, (win.screen ? win.screen.height : 1080) - root.gopt("panel", "marginTop", 56, "top") - 40)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell-side"
+        WlrLayershell.namespace: "glass-side"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Backdrop { id: abd; settle: root.settle; screen: appsWin.screen; active: appsWin.visible }
-        Snow {
-            id: snowS
-            width: appSearch.width; y: root.head - line; max: root.snowMax; radius: 28; seed: 5; start: 0.9; live: root.open
-            minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn && appSearch.on
-            HoverHandler { onPointChanged: if (hovered) snowS.touch(point.position.x, point.position.y); onHoveredChanged: if (!hovered) snowS.leave() }
-            transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60); Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } } }
-        }
+        Item {
+        id: searchBox
+        anchors.fill: parent
+        // виростає з боку панелі трохи пізніше за неї; зсуву немає — нічого не обрізається об край вікна
+        opacity: appSearch.on ? 1 : 0
+        scale: appSearch.on ? 1 : root.open ? 0.86 : 0.95
+        transformOrigin: root.isRight ? Item.TopRight : Item.TopLeft
+        layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
+        Behavior on scale { NumberAnimation { duration: root.open ? 560 : 200; easing.type: root.open ? Easing.OutBack : Easing.InQuad; easing.overshoot: 0.8 } }
+        Behavior on opacity { NumberAnimation { duration: root.open ? 260 : 160; easing.type: Easing.OutCubic } }
         AppSearch {
             id: appSearch
             y: root.head
@@ -901,14 +906,13 @@ Scope {
             // виїжджає разом з панеллю, трохи із затримкою
             readonly property bool on: root.open && abd.ready
             onOnChanged: if (on) cascade()
-            opacity: on ? 1 : 0
-            scale: on ? 1 : 0.94
-            transformOrigin: root.isRight ? Item.Right : Item.Left
-            layer.enabled: searchSlide.running
-            layer.smooth: true
-            Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.OutQuint } }
-            transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60) ; Behavior on x { NumberAnimation { id: searchSlide; duration: 480; easing.type: Easing.OutQuint } } }
-            Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        }
+        Snow {
+            id: snowS
+            width: appSearch.width; y: root.head - line; max: root.snowMax; radius: 28; seed: 5; start: 1; live: root.open
+            lip: 12; minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn
+            HoverHandler { onPointChanged: if (hovered) snowS.touch(point.position.x, point.position.y); onHoveredChanged: if (!hovered) snowS.leave() }
+        }
         }
     }
 
@@ -935,7 +939,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
 
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell-side"
+        WlrLayershell.namespace: "glass-side"
         mask: Region { x: root.isRight ? 0 : 10; y: root.head - 12; width: root.open ? root.panelW : 0; height: root.open ? win.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -1480,8 +1484,8 @@ Scope {
             // зимовий режим: снігова шапка поверх картки (у картки clip — тому окремо від неї)
             Snow {
                 id: snowP
-                x: body.x; y: root.head - line; width: body.width; max: root.snowMax; radius: 28; seed: 11; start: 0.9; live: root.open
-                minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn
+                x: body.x; y: root.head - line; width: body.width; max: root.snowMax; radius: 28; seed: 11; start: 1; live: root.open
+                lip: 12; minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn
                 HoverHandler { onPointChanged: if (hovered) snowP.touch(point.position.x, point.position.y); onHoveredChanged: if (!hovered) snowP.leave() }
             }
         }

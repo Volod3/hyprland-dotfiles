@@ -18,6 +18,7 @@ Scope {
     property bool lastSide: false            // звук відкривається ліворуч (під своєю кнопкою); сторона тримається й під час закриття
     property string mode: ""                 // "" | "audio" | "net" | "bt" | "sys" | "power"
     readonly property bool open: mode !== ""
+    property bool cardOn: false              // картка вже видна — запускати вступні анімації вмісту
     property string view: ""                 // що намальовано: тримається, поки вікно плавно зникає
     Timer { id: viewT; interval: 260; onTriggered: root.view = "" }
     readonly property string ctl: S.qs + "/bg_popups/popctl"
@@ -137,6 +138,11 @@ Scope {
 
     function sh(cmd) { Quickshell.execDetached(["setsid", "-f", "sh", "-c", cmd]); root.mode = "" }
 
+    // рядок за номером; коли список щойно вкоротився — останній, щоб зникаючий рядок не лишився без даних
+    function at(l, i) { return l[i] || l[l.length - 1] || ({}) }
+    // нові дані — лише якщо справді щось змінилось: інакше всі рядки перераховувались щодві секунди даремно
+    property var seen: ({})
+    function fresh(k, t) { if (seen[k] === t) return false; seen[k] = t; return true }
     function parse(t) {
         if (!t || !String(t).trim().length) return null          // порожня відповідь (диск саме перепідключався тощо) — не помилка
         try { return JSON.parse(t) } catch (e) { console.warn("[popups] JSON: " + e); return null }
@@ -163,7 +169,7 @@ Scope {
     // перше відкриття — вже з даними (без «дозавантаження» і стрибків висоти)
     Timer { interval: 2500; running: true; onTriggered: { netP.running = true; btP.running = true; audP.running = true; sysP.running = true; devP.running = true } }
     Process { id: netP; command: [root.ctl, "net"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.onNet(j) } } }
-    Process { id: btP;  command: [root.ctl, "bt"];  stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.bt = j } } }
+    Process { id: btP;  command: [root.ctl, "bt"];  stdout: StdioCollector { onStreamFinished: { if (!root.fresh("bt", text)) return; const j = root.parse(text); if (j) root.bt = j } } }
     // вибраний режим живлення показуємо одразу (перемикання в «Економію» триває кілька секунд —
     // раніше кнопка «поверталась» на старий режим, поки не прийде наступне опитування)
     property string wantProfile: ""
@@ -179,8 +185,8 @@ Scope {
         if (root.wantProfile && j.profile !== root.wantProfile && Date.now() - root.wantT < 8000) j.profile = root.wantProfile
         else root.wantProfile = ""
         root.sys = j } } }
-    Process { id: devP; command: [root.devCtl, "list"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.dev = j } } }
-    Process { id: audP; command: [root.ctl, "audio"]; stdout: StdioCollector { onStreamFinished: { const j = root.parse(text); if (j) root.audio = j } } }
+    Process { id: devP; command: [root.devCtl, "list"]; stdout: StdioCollector { onStreamFinished: { if (!root.fresh("dev", text)) return; const j = root.parse(text); if (j) root.dev = j } } }
+    Process { id: audP; command: [root.ctl, "audio"]; stdout: StdioCollector { onStreamFinished: { if (!root.fresh("audio", text)) return; const j = root.parse(text); if (j) root.audio = j } } }
     Process {
         id: actP
         stdout: StdioCollector {
@@ -199,7 +205,7 @@ Scope {
         id: cavaP
         running: root.mode === "audio"
         command: ["sh", "-c",
-            'f="${XDG_RUNTIME_DIR:-/tmp}/popups-cava.conf"; printf "[general]\\nbars = 36\\nframerate = 40\\n[input]\\nmethod = pulse\\nsource = auto\\n[smoothing]\\nnoise_reduction = 70\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n" > "$f"; exec cava -p "$f"']
+            'f="${XDG_RUNTIME_DIR:-/tmp}/popups-cava.conf"; printf "[general]\\nbars = 36\\nframerate = 40\\nsleep_timer = 2\\n[input]\\nmethod = pulse\\nsource = auto\\n[smoothing]\\nnoise_reduction = 70\\n[output]\\nmethod = raw\\nraw_target = /dev/stdout\\ndata_format = ascii\\nascii_max_range = 100\\nbar_delimiter = 59\\nframe_delimiter = 10\\n" > "$f"; exec cava -p "$f"']
         stdout: SplitParser { onRead: (data) => root.cavaVals = data.split(";").filter(x => x.length).map(Number) }
     }
 
@@ -246,6 +252,16 @@ Scope {
         verticalAlignment: Text.AlignVCenter
         font.features: ({ "tnum": 1 })          // цифри однакової ширини — рядки не смикаються
     }
+    component Flow1: Item {                  // стрілка завантаження «дихає», поки йде трафік
+        id: fl
+        property bool on: false
+        property real dist: 3
+        property Translate tr: Translate {}
+        Component.onCompleted: parent.transform = [tr]
+        SequentialAnimation { running: fl.on; loops: Animation.Infinite; onStopped: fl.tr.y = 0
+            NumberAnimation { target: fl.tr; property: "y"; from: -fl.dist; to: fl.dist; duration: 520; easing.type: Easing.InOutSine }
+            NumberAnimation { target: fl.tr; property: "y"; from: fl.dist; to: -fl.dist; duration: 520; easing.type: Easing.InOutSine } }
+    }
     component SectionTitle: Label { font.pixelSize: S.px(11); font.weight: Font.DemiBold; color: root.cSub; font.letterSpacing: 1; topPadding: 2 }
 
     component Switch: Rectangle {
@@ -257,6 +273,8 @@ Scope {
         opacity: allowed ? 1 : 0.4
         color: on ? root.cAccent : Qt.rgba(1, 1, 1, 0.14)
         Behavior on color { ColorAnimation { duration: 180 } }
+        scale: swm.pressed ? 0.92 : 1
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.003 } }
         Glass { rim: 0.5; lens: 4 }
         Rectangle {
             height: 18; radius: 9; y: 3
@@ -267,7 +285,7 @@ Scope {
             x: x1; width: Math.max(14, x2 - x1)
             color: sw.on ? root.cOnAccent : root.cText
         }
-        MouseArea { anchors.fill: parent; enabled: sw.allowed; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
+        MouseArea { id: swm; anchors.fill: parent; enabled: sw.allowed; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
     }
 
     component Btn: Rectangle {
@@ -277,6 +295,7 @@ Scope {
         property bool primary: false
         property bool danger: false
         property bool active: false
+        property bool spin: false                // іконка крутиться (йде пошук)
         signal clicked()
         implicitWidth: row.implicitWidth + 24
         height: 32; radius: 11
@@ -291,7 +310,16 @@ Scope {
             id: row
             anchors.centerIn: parent
             spacing: 6
-            Icon { visible: b.icon.length > 0; anchors.verticalCenter: parent.verticalCenter; text: b.icon; font.pixelSize: 14; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
+            Icon { id: bic; visible: b.icon.length > 0; anchors.verticalCenter: parent.verticalCenter; text: b.icon; font.pixelSize: 14
+                   // іконка оживає під курсором: шестерня провертається, решта — пружинить; зміна значка — «поп»
+                   rotation: b.spin ? spinA.v : ma.containsMouse && b.icon === "󰒓" ? 90 : 0
+                   Behavior on rotation { enabled: !b.spin; NumberAnimation { duration: 520; easing.type: Easing.OutBack } }
+                   property real pop: 1; scale: pop * (ma.containsMouse ? 1.16 : 1)
+                   Behavior on scale { enabled: !bpop.running; SpringAnimation { spring: 5; damping: 0.24; epsilon: 0.004 } }
+                   NumberAnimation { id: bpop; target: bic; property: "pop"; from: 0.5; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                   onTextChanged: bpop.restart()
+                   NumberAnimation { id: spinA; property real v: 0; target: spinA; property: "v"; running: b.spin; loops: Animation.Infinite; from: 0; to: 360; duration: 1100 }
+                   color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
             Label { visible: b.text.length > 0; anchors.verticalCenter: parent.verticalCenter; text: b.text; font.pixelSize: S.px(12); font.weight: Font.DemiBold; color: b.primary || b.active ? root.cOnAccent : (b.danger ? root.cWarn : root.cText) }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
@@ -341,12 +369,15 @@ Scope {
             width: 36; height: 36; radius: 11
             color: ir.highlight ? root.cAccent : root.cCard
             Behavior on color { ColorAnimation { duration: 180 } }
+            scale: ma2.pressed ? 0.9 : ma2.containsMouse ? 1.08 : 1
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.004 } }
             Icon { anchors.centerIn: parent; text: ir.icon; color: ir.highlight ? root.cOnAccent : root.cText; font.pixelSize: 17 }
         }
         Column {
-            x: 54
+            x: 54 + (ma2.containsMouse ? 3 : 0)
+            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
             y: ir.buttonsBelow ? 9 : (parent.height - height) / 2
-            width: parent.width - 54 - (ir.buttonsBelow ? 12 : trail.width + 12)
+            width: parent.width - 57 - (ir.buttonsBelow ? 12 : trail.width + 12)
             spacing: 1
             Label { width: parent.width - (ir.battery >= 0 ? 86 : 0); text: ir.title; font.weight: Font.DemiBold }
             Label { width: parent.width; text: ir.sub; visible: text.length > 0; font.pixelSize: S.px(11); color: root.cSub }
@@ -399,6 +430,8 @@ Scope {
         signal moved(real v)
         signal iconClicked()
         property real shown: value
+        property real grow: 0                    // при відкритті заповнення набігає від нуля
+        SequentialAnimation on grow { running: root.cardOn; PauseAnimation { duration: 160 } NumberAnimation { from: 0; to: 1; duration: 900; easing.type: Easing.OutQuint } }
         property bool drag: false
         onValueChanged: if (!drag) shown = value
         width: parent ? parent.width : 300
@@ -412,7 +445,15 @@ Scope {
             color: ibm.containsMouse ? root.cCardHover : root.cCard
             Behavior on color { ColorAnimation { duration: 160 } }
             Glass { rim: 0.4; lens: 5 }
-            Icon { anchors.centerIn: parent; text: vs.muted ? "󰝟" : vs.icon; font.pixelSize: 16; color: vs.muted ? root.cWarn : root.cText }
+            Icon { id: vsi; anchors.centerIn: parent; text: vs.muted ? (vs.icon === "󰍬" ? "󰍭" : "󰝟") : vs.icon; font.pixelSize: 16; color: vs.muted ? root.cWarn : root.cText
+                   Behavior on color { ColorAnimation { duration: 200 } }
+                   onTextChanged: vsA.restart()
+                   scale: 1 + 0.16 * Math.min(1, vs.shown / vs.max) * (tma.pressed ? 1 : 0)            // тягнеш гучніше — іконка більшає
+                   Behavior on scale { SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.004 } }
+                   SequentialAnimation { id: vsA                                                       // вимкнули / увімкнули — хитнулась
+                       NumberAnimation { target: vsi; property: "rotation"; to: -16; duration: 70 }
+                       NumberAnimation { target: vsi; property: "rotation"; to: 12; duration: 110 }
+                       NumberAnimation { target: vsi; property: "rotation"; to: 0; duration: 260; easing.type: Easing.OutBack } } }
             MouseArea { id: ibm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: vs.iconClicked() }
         }
         Item {
@@ -434,11 +475,17 @@ Scope {
                 id: vk
                 width: 20; height: 20; radius: 10
                 anchors.verticalCenter: parent.verticalCenter
-                x: (track.width - width) * Math.max(0, Math.min(1, vs.shown / vs.max))
-                Behavior on x { enabled: !vs.drag; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+                x: (track.width - width) * Math.max(0, Math.min(1, vs.shown / vs.max)) * vs.grow
+                Behavior on x { enabled: !vs.drag && vs.grow === 1; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
                 color: Qt.rgba(1, 1, 1, 0.92); Glass { rim: 1; lens: 5; glow: S.a(vs.muted ? S.sub : S.accent, 0.8) }
                 scale: tma.pressed ? 1.3 : tma.containsMouse ? 1.15 : 1
                 Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+            }
+            Rectangle {                          // хвилька світла від ручки, коли її взяли
+                anchors.centerIn: vk; width: 20; height: 20; radius: 10; color: "transparent"; border.width: 2; border.color: vs.muted ? S.sub : S.accent
+                scale: tma.pressed ? 2 : 1; opacity: tma.pressed ? 0.5 : 0; visible: opacity > 0
+                Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
+                Behavior on opacity { NumberAnimation { duration: 260 } }
             }
             MouseArea {
                 id: tma
@@ -495,10 +542,14 @@ Scope {
                 width: parent.width
                 spacing: 2
                 Repeater {
-                    model: pk.options
+                    model: pk.options.length
                     Rectangle {
-                        required property var modelData
+                        required property int index; readonly property var modelData: root.at(pk.options, index)
+                        id: opr
                         width: optCol.width; height: 38; radius: 10
+                        property real k: pk.expanded ? 1 : 0              // пункти списку в'їжджають один за одним
+                        Behavior on k { SequentialAnimation { PauseAnimation { duration: pk.expanded ? 40 + opr.index * 35 : 0 } NumberAnimation { duration: 300; easing.type: Easing.OutQuint } } }
+                        opacity: k; transform: Translate { x: (1 - opr.k) * -14 }
                         color: om.containsMouse ? root.cCardHover : "transparent"
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; text: modelData.selected ? "󰄬" : ""; font.pixelSize: 15; color: root.cAccent; width: 18 }
@@ -525,6 +576,8 @@ Scope {
         property string label: ""
         property string rtext: ""
         property string icon: ""
+        property real grow: 0
+        SequentialAnimation on grow { running: root.cardOn; PauseAnimation { duration: 180 } NumberAnimation { from: 0; to: 1; duration: 1000; easing.type: Easing.OutQuint } }
         width: parent ? parent.width : 100
         height: 38
         Row {
@@ -540,14 +593,14 @@ Scope {
             Glass { rim: 0.35; lens: 3; z: 1 }
             color: Qt.rgba(1, 1, 1, 0.10)
             Rectangle {
-                width: Math.max(8, parent.width * Math.min(1, Math.max(0, bar.value)))
+                width: Math.max(8, parent.width * Math.min(1, Math.max(0, bar.value)) * bar.grow)
                 height: parent.height; radius: 4
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0; color: bar.value > 0.85 ? root.cWarn : root.cAccent }
                     GradientStop { position: 1; color: bar.value > 0.85 ? root.cWarn : S.grad }
                 }
-                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
+                Behavior on width { enabled: bar.grow === 1; NumberAnimation { duration: 700; easing.type: Easing.OutQuint } }
             }
         }
     }
@@ -566,6 +619,8 @@ Scope {
                 width: 30; height: 30; radius: 10
                 gradient: Gradient { GradientStop { position: 0; color: root.cAccent } GradientStop { position: 1; color: S.grad } }
                 Icon { anchors.centerIn: parent; text: hd.icon; font.pixelSize: 16; color: root.cOnAccent }
+                SequentialAnimation on scale { running: root.cardOn; NumberAnimation { from: 0.3; to: 0.3; duration: 60 } NumberAnimation { to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                NumberAnimation on rotation { running: root.cardOn; from: -50; to: 0; duration: 700; easing.type: Easing.OutBack }
             }
             Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: S.px(16); font.weight: Font.DemiBold }
         }
@@ -587,7 +642,7 @@ Scope {
         mask: Region { width: root.open ? card.width : 0; height: root.open ? card.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell"
+        WlrLayershell.namespace: "glass"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         Rectangle {
@@ -599,7 +654,7 @@ Scope {
             Backdrop { id: bd; settle: Sh.settle; screen: win.screen; active: win.visible; onReadyChanged: card.up = ready }
             Liquid { backdrop: bd; tint: S.liquid; glow: S.a(S.accent, 0.3); shine: card.on; at: Qt.point(root.lastSide ? 10 : bd.size.width - 10 - win.width, S.top) }
             Cascade { id: cs }
-            onOnChanged: if (on) cs.run(body.cur)
+            onOnChanged: { root.cardOn = on; if (on) cs.run(body.cur) }
             Connections { target: root; function onViewChanged() { if (card.on && root.view !== "") Qt.callLater(() => cs.run(body.cur)) } }
             focus: true
             Keys.onEscapePressed: root.mode = ""
@@ -689,6 +744,9 @@ Scope {
 
             // хвилька
             Rectangle {
+                id: waveBox
+                property real sweep: 0
+                SequentialAnimation on sweep { running: root.cardOn; PauseAnimation { duration: 200 } NumberAnimation { from: 0; to: 1; duration: 850; easing.type: Easing.OutSine } }
                 width: parent.width; height: 56; radius: 14
                 color: root.cCard
                 Glass { rim: 0.36; lens: 6 }
@@ -701,10 +759,11 @@ Scope {
                             required property int index
                             readonly property real v: root.cavaVals.length > index ? root.cavaVals[index] / 100 : 0
                             width: 7; radius: 3.5
-                            height: Math.max(4, v * 44)
+                            readonly property real d: waveBox.sweep * 26 - Math.abs(index - 17.5)          // при відкритті хвиля пробігає від середини до країв
+                            height: Math.max(4, v * 44, d > 0 && d < 8 ? 4 + 30 * Math.sin(d / 8 * Math.PI) : 0)
                             anchors.verticalCenter: parent.verticalCenter
                             color: S.a(Qt.tint(S.accent, S.a(S.accent2, Math.min(0.8, v))), 0.55 + v * 0.45)
-                            Behavior on height { NumberAnimation { duration: 60 } }
+                            Behavior on height { enabled: waveBox.sweep === 0 || waveBox.sweep === 1; NumberAnimation { duration: 60 } }
                         }
                     }
                 }
@@ -713,14 +772,13 @@ Scope {
             SectionTitle { text: "ВИХІД" }
             VolSlider {
                 visible: sink !== null
-                value: sink ? sink.vol : 0
+                value: Math.round(Stat.vol * 100)
                 max: 150
-                muted: sink ? sink.muted : false
+                muted: Stat.muted
                 icon: sink && sink.bt ? "󰋋" : "󰕾"
                 label: sink ? sink.desc : ""
-                onMoved: (v) => { sinkT.go(v); sinkSfx.restart() }
-                onIconClicked: root.fire(["audio-mute", "sink", String(sink.id)])
-                Timer { id: sinkT; property real v: 0; interval: 60; function go(x) { v = x; if (!running) start() } onTriggered: root.fire(["audio-vol", "sink", String(sink.id), String(v)]) }
+                onMoved: (v) => { Stat.setVol(v / 100, 1.5); sinkSfx.restart() }
+                onIconClicked: Stat.mute()
                 Timer { id: sinkSfx; interval: 260; onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume"]) }   // «тук» після зміни, як у KDE
             }
             DevPicker { options: opts(sinks, "sink") }
@@ -728,22 +786,21 @@ Scope {
             SectionTitle { text: "МІКРОФОН" }
             VolSlider {
                 visible: src !== null
-                value: src ? src.vol : 0
+                value: Math.round(Stat.micVol * 100)
                 max: 100
-                muted: src ? src.muted : false
+                muted: Stat.micMuted
                 icon: "󰍬"
                 label: src ? src.desc : ""
-                onMoved: (v) => srcT.go(v)
-                onIconClicked: root.fire(["audio-mute", "source", String(src.id)])
-                Timer { id: srcT; property real v: 0; interval: 60; function go(x) { v = x; if (!running) start() } onTriggered: root.fire(["audio-vol", "source", String(src.id), String(v)]) }
+                onMoved: (v) => Stat.setMic(v / 100)
+                onIconClicked: Stat.muteMic()
             }
             DevPicker { options: opts(sources, "source") }
 
             SectionTitle { text: "ПРОГРАМИ"; visible: apps.length > 0 }
             Repeater {
-                model: apps
+                model: apps.length
                 VolSlider {
-                    required property var modelData
+                    required property int index; readonly property var modelData: root.at(apps, index)
                     value: modelData.vol
                     max: 150
                     muted: modelData.muted
@@ -751,15 +808,15 @@ Scope {
                     label: modelData.name + (modelData.media ? " · " + modelData.media : "")
                     onMoved: (v) => appT.go(v)
                     onIconClicked: root.fire(["audio-mute", "app", String(modelData.id)])
-                    Timer { id: appT; property real v: 0; interval: 60; function go(x) { v = x; if (!running) start() } onTriggered: root.fire(["audio-vol", "app", String(modelData.id), String(v)]) }
+                    Timer { id: appT; property real v: 0; interval: 60; function go(x) { v = x; if (!running) start() } onTriggered: Quickshell.execDetached(["pactl", "set-sink-input-volume", String(modelData.id), Math.round(v) + "%"]) }
                 }
             }
 
             SectionTitle { text: "ПЛЕЄРИ"; visible: players.length > 0 }
             Repeater {
-                model: players
+                model: players.length
                 Rectangle {
-                    required property var modelData
+                    required property int index; readonly property var modelData: root.at(players, index)
                     readonly property var p: modelData
                     width: parent.width; height: 74; radius: 16
                     color: root.cCard
@@ -829,8 +886,8 @@ Scope {
                     }
                     Row {
                         spacing: 18
-                        Row { spacing: 6; Icon { text: "󰇚"; font.pixelSize: 14; color: root.cGood } Label { width: 92; text: root.fmtRate(root.rxRate); font.weight: Font.DemiBold } }
-                        Row { spacing: 6; Icon { text: "󰕒"; font.pixelSize: 14; color: root.cAccent } Label { width: 92; text: root.fmtRate(root.txRate); font.weight: Font.DemiBold } }
+                        Row { spacing: 6; Icon { text: "󰇚"; font.pixelSize: 14; color: root.cGood; Flow1 { on: root.rxRate > 20000; dist: 3 } } Label { width: 92; text: root.fmtRate(root.rxRate); font.weight: Font.DemiBold } }
+                        Row { spacing: 6; Icon { text: "󰕒"; font.pixelSize: 14; color: root.cAccent; Flow1 { on: root.txRate > 20000; dist: -3 } } Label { width: 92; text: root.fmtRate(root.txRate); font.weight: Font.DemiBold } }
                     }
                     Grid {
                         columns: 2; columnSpacing: 16; rowSpacing: 3
@@ -901,9 +958,9 @@ Scope {
                         width: parent.width
                         spacing: 2
                         Repeater {
-                            model: nets
+                            model: nets.length
                             Column {
-                                required property var modelData
+                                required property int index; readonly property var modelData: root.at(nets, index)
                                 width: netCol.width
                                 spacing: 4
                                 ItemRow {
@@ -953,9 +1010,9 @@ Scope {
             // ── збережені з'єднання ──
             SectionTitle { text: "ЗБЕРЕЖЕНІ З'ЄДНАННЯ"; visible: profiles.length > 0 }
             Repeater {
-                model: profiles
+                model: profiles.length
                 ItemRow {
-                    required property var modelData
+                    required property int index; readonly property var modelData: root.at(profiles, index)
                     width: parent.width; height: 44
                     icon: modelData.type === "wifi" ? "󰖩" : modelData.type === "vpn" ? "󰖂" : "󰈀"
                     title: modelData.name
@@ -1037,9 +1094,9 @@ Scope {
 
             SectionTitle { text: "МОЇ ПРИСТРОЇ"; visible: paired.length > 0 }
             Repeater {
-                model: paired
+                model: paired.length
                 ItemRow {
-                    required property var modelData
+                    required property int index; readonly property var modelData: root.at(paired, index)
                     width: parent.width
                     icon: devIcon(modelData.icon)
                     highlight: modelData.connected
@@ -1072,6 +1129,7 @@ Scope {
                 height: 36
                 primary: !scanning
                 active: scanning
+                spin: scanning
                 icon: scanning ? "󰑐" : "󰐕"
                 text: scanning ? "Шукаю пристрої поруч…" : "Додати пристрій"
                 onClicked: if (!scanning) root.act("scan", ["bt-scan"])
@@ -1101,9 +1159,9 @@ Scope {
                         width: parent.width
                         spacing: 2
                         Repeater {
-                            model: found
+                            model: found.length
                             ItemRow {
-                                required property var modelData
+                                required property int index; readonly property var modelData: root.at(found, index)
                                 width: foundCol.width
                                 icon: devIcon(modelData.icon)
                                 title: modelData.name
@@ -1150,10 +1208,10 @@ Scope {
             }
 
             Repeater {
-                model: drives
+                model: drives.length
                 Rectangle {
                     id: dcard
-                    required property var modelData
+                    required property int index; readonly property var modelData: root.at(drives, index)
                     readonly property var d: modelData
                     readonly property var ej: d.eject || ({})
                     readonly property bool ejecting: ej.stage === "sync" || ej.stage === "unmount" || ej.stage === "format"
@@ -1317,9 +1375,9 @@ Scope {
 
                         // розділи
                         Repeater {
-                            model: d.parts
+                            model: d.parts.length
                             Item {
-                                required property var modelData
+                                required property int index; readonly property var modelData: root.at(d.parts, index)
                                 readonly property var p: modelData
                                 width: dcol.width; height: 46
                                 Column {
@@ -1386,7 +1444,8 @@ Scope {
                 width: parent.width; height: 76; radius: 16
                 color: root.cCard; Glass { rim: 0.34; lens: 6 }
                 visible: bat !== null
-                Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 36; color: root.cAccent; text: bat ? batIcon(bat.pct, bat.status) : "" }
+                Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 36; color: root.cAccent; text: bat ? batIcon(bat.pct, bat.status) : ""
+                       SequentialAnimation on opacity { running: root.cardOn && Stat.charging; loops: Animation.Infinite; NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine } } }
                 Column {
                     x: 66; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 66 - 14
@@ -1451,9 +1510,9 @@ Scope {
                 width: parent.width
                 spacing: 4
                 Repeater {
-                    model: (root.dev.mounts || [])
+                    model: ((root.dev.mounts || [])).length
                     Rectangle {
-                        required property var modelData
+                        required property int index; readonly property var modelData: root.at((root.dev.mounts || []), index)
                         readonly property var m: modelData
                         readonly property real frac: m.used / Math.max(1, m.size)
                         width: parent.width; height: 46; radius: 12
@@ -1474,7 +1533,8 @@ Scope {
                                 color: Qt.rgba(1, 1, 1, 0.08)
                                 Rectangle {
                                     height: parent.height; radius: 2.5
-                                    width: parent.width * Math.min(1, frac)
+                                    width: Math.max(5, parent.width * Math.min(1, frac) * grow); property real grow: 0
+                                    SequentialAnimation on grow { running: root.cardOn; PauseAnimation { duration: 260 } NumberAnimation { from: 0; to: 1; duration: 1000; easing.type: Easing.OutQuint } }
                                     color: frac > 0.9 ? root.cWarn : root.cAccent
                                 }
                             }
@@ -1493,9 +1553,9 @@ Scope {
                 width: parent.width
                 spacing: 6
                 Repeater {
-                    model: root.sys.gpus || []
+                    model: (root.sys.gpus || []).length
                     Bar {
-                        required property var modelData
+                        required property int index; readonly property var modelData: root.at(root.sys.gpus || [], index)
                         width: parent.width
                         icon: modelData.kind === "igpu" ? "󰍹" : "󰢮"
                         label: modelData.name
@@ -1529,18 +1589,21 @@ Scope {
                 width: parent.width
                 spacing: 2
                 Repeater {
-                    model: root.sys.procs || []
+                    model: (root.sys.procs || []).length
                     Rectangle {
-                        required property var modelData
+                        required property int index; readonly property var modelData: root.at(root.sys.procs || [], index)
                         width: procCol.width; height: 28; radius: 8
                         color: pma.containsMouse ? root.cCardHover : "transparent"
                         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true }
+                        // без мишки числа стоять рівно по краю; навів — посуваються й дають місце хрестику
+                        property real gap: pma.containsMouse || kma.containsMouse ? 30 : 0
+                        Behavior on gap { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                         Label { x: 8; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: S.px(12) }
-                        Label { x: parent.width - 180; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: S.px(12); color: modelData.cpu > 50 ? root.cWarn : root.cText }
-                        Label { x: parent.width - 112; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + " МБ"; font.pixelSize: S.px(12); color: root.cSub }
+                        Label { x: parent.width - 144 - parent.gap; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: S.px(12); color: modelData.cpu > 50 ? root.cWarn : root.cText }
+                        Label { x: parent.width - 78 - parent.gap; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + " МБ"; font.pixelSize: S.px(12); color: root.cSub }
                         Icon {
                             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                            visible: pma.containsMouse || kma.containsMouse
+                            opacity: parent.gap / 30; visible: opacity > 0.05; scale: 0.6 + 0.4 * opacity
                             text: "󰅖"; font.pixelSize: S.px(14); color: root.cWarn
                             MouseArea { id: kma; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.act("kill", ["kill", String(modelData.pid)]) }
                         }
@@ -1571,13 +1634,14 @@ Scope {
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "nshell"
+        WlrLayershell.namespace: "glass"
         WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {
             id: dim
             anchors.fill: parent
-            color: Qt.rgba(0.0, 0.0, 0.02, 0.58)
+            color: "transparent"
+            Liquid { backdrop: pbd; tint: Qt.rgba(0, 0, 0.02, 0.58); r: 0; rim: 0; band: 1; bend: 0; gain: 0.9 }
             opacity: pwin.on ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 220 } }
             focus: pwin.visible
@@ -1692,8 +1756,9 @@ Scope {
         Column {
             id: cal
             spacing: 12
-            property int year: clk.date.getFullYear()
-            property int month: clk.date.getMonth()          // 0..11
+            readonly property string today: Qt.formatDate(clk.date, "yyyy-MM-dd")
+            property int year: Number(today.split("-")[0])
+            property int month: Number(today.split("-")[1]) - 1          // 0..11
             property int dir: 0                              // напрям гортання для анімації
             readonly property var monthsUk: ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень",
                                              "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"]
@@ -1716,7 +1781,7 @@ Scope {
                 for (let i = 0; i < 42; i++) {
                     const d = new Date(year, month, 1 - off + i)
                     out.push({ d: d.getDate(), cur: d.getMonth() === month, wk: (i % 7) >= 5,
-                               today: d.toDateString() === clk.date.toDateString() })
+                               today: Qt.formatDate(d, "yyyy-MM-dd") === cal.today })
                 }
                 return out
             }
@@ -1773,15 +1838,17 @@ Scope {
                         NumberAnimation { target: grid; property: "opacity"; from: cal.dir === 0 ? 0.4 : 0; to: 1; duration: 200; easing.type: Easing.OutQuint }
                     }
                     Repeater {
-                        model: cal.cells
+                        model: cal.cells.length
                         Rectangle {
-                            required property var modelData
+                            required property int index; readonly property var modelData: root.at(cal.cells, index)
                             width: cal.width / 7; height: 38; color: "transparent"
                             Rectangle {
                                 anchors.centerIn: parent; width: 36; height: 36; radius: 18
                                 color: modelData.today ? root.cAccent : (dm.containsMouse && modelData.cur ? root.cCardHover : "transparent")
                                 Behavior on color { ColorAnimation { duration: 160 } }
-                                Glass { rim: 0.7; lens: 5; visible: modelData.today }
+                                scale: dm.containsMouse ? 1.1 : 1
+                                Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.004 } }
+                                Glass { rim: 0.7; lens: 5; visible: modelData.today === true }
                             }
                             Label {
                                 anchors.centerIn: parent

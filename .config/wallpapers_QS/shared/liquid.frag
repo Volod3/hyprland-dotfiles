@@ -25,6 +25,13 @@ layout(std140, binding = 0) uniform buf {
 layout(binding = 1) uniform sampler2D src;
 float dist(vec2 p) { vec2 b = sz * 0.5 - 0.5; float k = min(r, min(b.x, b.y)); vec2 q = abs(p - sz * 0.5) - b + k; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - k; }
 vec3 bg(vec2 p, float lod) { return textureLod(src, clamp((pos + p) / scr, vec2(0.001), vec2(0.999)), lod).rgb; }
+// матове тло картки: 9 проб дрібного рівня знімка — рівно й без «кубиків». Розмиває сам шейдер, а не Hyprland на кожному кадрі
+vec3 frost(vec2 p) {
+    vec3 s = bg(p, 4.4) * 2.0;
+    for (int i = 0; i < 8; i++) { float w = float(i) * 0.785398, q = (i & 1) == 0 ? 17.0 : 30.0; s += bg(p + vec2(cos(w), sin(w)) * q, 4.4); }
+    s *= 0.1; float l = dot(s, vec3(0.299, 0.587, 0.114));
+    return min(mix(vec3(l), s, 1.22) * gain, vec3(0.94));
+}
 void main() {
     vec2 p = qt_TexCoord0 * sz;
     float d = dist(p), e = 0.75;
@@ -35,7 +42,9 @@ void main() {
     // густина: на світлому тлі скло темніше — текст завжди читається
     float lum = dot(bg(p, 5.0), vec3(0.299, 0.587, 0.114)) * ready;
     float a = tint.a >= 0.99 ? 1.0 : clamp(tint.a + 0.34 * smoothstep(0.30, 0.85, lum), 0.0, 0.92);
+    if (ready < 0.5 && tint.a < 0.99) a = max(a, 0.93);                            // знімка нема — майже суцільна картка
     vec3 c = tint.rgb * a; float al = a;
+    if (ready > 0.5 && tint.a < 0.99) { c = mix(frost(p), tint.rgb, a); al = 1.0; }
     // фаска
     float t = clamp(1.0 + d / band, 0.0, 1.0);
     float k = smoothstep(0.0, 0.7, t) * ready * step(tint.a, 0.989);
@@ -44,6 +53,7 @@ void main() {
         float lod = mix(3.6, 1.9, t);
         vec2 o = -n * bend * f;
         vec3 q = vec3(bg(p + o * 0.93, lod).r, bg(p + o, lod).g, bg(p + o * 1.07, lod).b);
+        q /= 1.0 + 1.5 * max(dot(q, vec3(0.299, 0.587, 0.114)) - 0.40, 0.0);     // дуже світле (цифри годинника, сніг) не лишає на краю білої смуги
         q = min(q * gain, vec3(0.92));
         float at = a * mix(1.0, 0.50, t);                                    // фаска прозоріша за середину
         vec3 edge = mix(q, tint.rgb, at);
