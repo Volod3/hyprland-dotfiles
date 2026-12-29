@@ -93,7 +93,7 @@ Scope {
             { type: "toggle", key: "perf.wall_pause", label: "Пауза шпалер під вікнами",
               hint: "паралакс, хвилька й самоплив замирають, поки шпалери закриті вікнами — непомітно, але не жере" },
             { type: "choice", key: "perf.snow_behind", label: "Сніг за вікнами (зимовий режим)",
-              hint: "сніг у проміжках між вікнами перемальовує екран 144 рази/с (~10–20% процесора). На весь екран (F11) він зупиняється завжди",
+              hint: "коли вікна закривають стіл, сніг у проміжках падає з меншою частотою кадрів, але все одно трохи навантажує процесор. На весь екран (F11) він зупиняється завжди",
               options: [ { v: "never", t: "Падає завжди" }, { v: "battery", t: "Замирає від батареї" }, { v: "always", t: "Замирає завжди" } ] },
             { needs: "hw.highhz", type: "toggle", key: "perf.battery_hz60", label: "60 Гц від батареї", hint: "і в «Балансі»; на зарядці — знову максимум" },
             { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Зупиняти Ambilight і в «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },
@@ -122,7 +122,7 @@ Scope {
               text: "Зарядити до 100% один раз", cmd: "~/.config/wallpapers_QS/tools/powerd full-once" }
         ]}
     ]
-    readonly property var fontList: [ { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
+    readonly property var fontList: [ { v: "Geologica", t: "Geologica" }, { v: "Onest", t: "Onest" }, { v: "Wix Madefor Display", t: "Wix Madefor" }, { v: "Geist", t: "Geist" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
                                       { v: "Montserrat", t: "Montserrat" }, { v: "Inter", t: "Inter" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ]
     readonly property var lookSchema: [
         { title: "Шрифти", icon: "\uf031", items: [
@@ -132,7 +132,7 @@ Scope {
             { type: "fonts", key: "ui.font_digits", label: "Годинник", sample: "12:45",
               options: [ { v: "Doto", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ] },
             { type: "fonts", key: "ui.font_bar", label: "Верхня панель", sample: "1 2 3 80%",
-              options: [ { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Montserrat", t: "Montserrat" } ] },
+              options: [ { v: "", t: "Як основний" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Montserrat", t: "Montserrat" } ] },
             { type: "slider", key: "ui.text", label: "Розмір тексту", from: 90, to: 115, step: 5, suffix: "%" }
         ]},
         { title: "Панель", icon: "\uf0c9", items: [
@@ -149,9 +149,15 @@ Scope {
             { type: "choice", key: "winter.mode", label: "Сніг і зимовий вайб",
               hint: "сніг, замет, снігові шапки",
               options: [ { v: "auto", t: "Авто (грудень – лютий)" }, { v: "on", t: "Завжди" }, { v: "off", t: "Вимкнено" } ] },
-            { type: "slider", key: "winter.snow", label: "Скільки снігу", from: 10, to: 100, step: 5, suffix: "%" },
-            { type: "toggle", key: "winter.windows", label: "Сніг на вікнах", hint: "снігові шапки на верхніх краях вікон" },
-            { type: "toggle", key: "winter.floor", label: "Замет унизу екрана", hint: "поволі наростає, поки йде сніг" }
+            { type: "slider", key: "winter.snow", label: "Скільки снігу падає", from: 10, to: 100, step: 5, suffix: "%" },
+            { type: "toggle", key: "winter.windows", label: "Сніг на вікнах", hint: "накопичується на верхніх краях; у грі та на весь екран його немає" },
+            { type: "toggle", key: "winter.floor", label: "Замет унизу робочого столу", hint: "поволі наростає, поки йде сніг" },
+            { type: "toggle", key: "snow.panels", label: "Сніг на бічній панелі" },
+            { type: "toggle", key: "snow.scoop", label: "Згрібати мишкою", hint: "проведи курсором по снігу — він розлетиться, а потім набереться знову" },
+            { type: "slider", key: "snow.max", label: "Ліміт на вікнах", hint: "товще за це сніг не набирається; між вікнами — не вище за проміжок", from: 6, to: 40, step: 2, suffix: " px" },
+            { type: "slider", key: "snow.floor_max", label: "Ліміт замету внизу", from: 20, to: 140, step: 4, suffix: " px" },
+            { type: "choice", key: "snow.minutes", label: "Як швидко набирається",
+              options: [ { v: "1", t: "За хвилину" }, { v: "3", t: "Швидко" }, { v: "6", t: "Звичайно" }, { v: "20", t: "Поволі" } ] }
         ]}
     ]
     readonly property var disksSchema: [

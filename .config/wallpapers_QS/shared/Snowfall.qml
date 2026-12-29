@@ -12,6 +12,7 @@ Item {
     property real amount: 0.6          // 0..1
     property bool drift: true          // замет унизу
     property bool paused: false        // шпалери закриті вікнами / повноекранна програма — сніг замирає
+    property bool slow: false          // стіл закритий вікнами, сніг видно лише в проміжках — вистачить ~30 кадрів/с
     enabled: false
     opacity: active ? 1 : 0
     visible: opacity > 0
@@ -45,16 +46,23 @@ Item {
     onHeightChanged: scatter()
     onWidthChanged: scatter()
 
+    function step(dt) { root.t += dt; fall(farR, dt); fall(midR, dt); fall(cryR, dt) }
     FrameAnimation {
         property real acc: 0
-        running: root.visible && !root.paused
+        running: root.visible && !root.paused && !root.slow
         onTriggered: {
             acc += Math.min(0.1, frameTime)
             if (acc < 0.0125) return
-            root.t += acc
-            root.fall(farR, acc); root.fall(midR, acc); root.fall(cryR, acc)
+            root.step(acc)
             acc = 0
         }
+    }
+    Timer {
+        property double last: 0
+        interval: 33; repeat: true
+        running: root.visible && !root.paused && root.slow
+        onRunningChanged: last = Date.now()
+        onTriggered: { const n = Date.now(); root.step(Math.max(0, Math.min(0.1, (n - last) / 1000))); last = n }
     }
     component Bunch: Item {            // купка дрібних сніжинок
         property var f: null

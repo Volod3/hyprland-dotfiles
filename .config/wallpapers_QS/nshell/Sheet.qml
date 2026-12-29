@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import QtQuick
 
 // ═══════════════════════════════════════════════════════════════════
@@ -23,7 +22,7 @@ Scope {
     Timer { id: hold; interval: 260 }
 
     LazyLoader {
-        active: sheet.alive
+        active: sheet.alive && Sh.guarded
         PanelWindow {
             id: win
             screen: Sh.screen
@@ -32,14 +31,13 @@ Scope {
             margins { top: sheet.topGap; left: sheet.posX; right: 10 }
             implicitWidth: sheet.w
             implicitHeight: Math.min(sheet.maxH, (screen ? screen.height : 1080) - sheet.topGap - 10)
-            mask: Region { item: card }
+            mask: Region { width: sheet.open ? win.width : 0; height: sheet.open ? card.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "nshell"
             WlrLayershell.keyboardFocus: sheet.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             Timer { id: armT; property bool done: false; interval: 220; running: true; onTriggered: done = true }
-            HyprlandFocusGrab { windows: [win]; active: sheet.open && armT.done; onCleared: if (sheet.open) Sh.close() }
 
             Rectangle {
                 id: card
@@ -57,9 +55,9 @@ Scope {
                 readonly property bool on: up && sheet.open
                 opacity: on ? 1 : 0
                 transform: Translate { y: card.on ? 0 : -18; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } } }
-                scale: on ? 1 : 0.92
+                scale: on ? 1 : sheet.open ? 0.84 : 0.93
                 transformOrigin: sheet.side === "left" ? Item.TopLeft : sheet.side === "right" ? Item.TopRight : Item.Top
-                Behavior on scale { NumberAnimation { duration: sheet.open ? 460 : 240; easing.type: Easing.OutQuint } }
+                Behavior on scale { NumberAnimation { duration: sheet.open ? 480 : 200; easing.type: sheet.open ? Easing.OutBack : Easing.InQuad; easing.overshoot: 1.05 } }
                 Behavior on opacity { NumberAnimation { duration: S.fast + 40; easing.type: Easing.OutCubic } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
                 Behavior on height { enabled: armT.done; NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }

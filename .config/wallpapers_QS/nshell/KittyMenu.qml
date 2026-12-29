@@ -84,22 +84,18 @@ Scope {
         function close(): void { km.close() }
     }
 
-    HyprlandFocusGrab {
-        windows: [mwin]
-        active: km.shown && grabT.ready
-        onCleared: km.close()
-    }
-    Timer { id: grabT; property bool ready: false; interval: 120; running: km.shown; onTriggered: ready = true }
-    Connections { target: km; function onShownChanged() { if (!km.shown) grabT.ready = false } }
+    Binding { target: Sh; property: "kittyShown"; value: km.shown }
+    onShownChanged: if (shown) { Sh.opened("kitty"); Sh.close() }
+    Connections { target: Sh; function onOpened(who) { if (who !== "kitty") km.close() } }
 
     PanelWindow {
         id: mwin
         screen: Sh.screen
-        visible: km.shown || card.opacity > 0.01
+        visible: (km.shown || card.opacity > 0.01) && Sh.guarded
         color: "transparent"
         anchors { top: true; left: true; right: true; bottom: true }
         exclusionMode: ExclusionMode.Ignore
-        mask: Region { item: card }
+        mask: Region { x: card.x; y: card.y; width: km.shown ? card.width : 0; height: km.shown ? card.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell"
         WlrLayershell.keyboardFocus: km.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

@@ -234,13 +234,7 @@ Scope {
         root.sh(it.cmd)
     }
 
-    // «Живлення» — інше вікно, тож при переході захоплення фокуса беремо наново
-    Timer { id: armT; property bool done: false; interval: 220; readonly property string on: root.mode === "power" ? "p" : root.open ? "w" : ""; onOnChanged: { done = false; if (on !== "") restart(); else stop() } onTriggered: done = true }
-    HyprlandFocusGrab {
-        windows: [win, pwin]
-        active: root.open && armT.done
-        onCleared: { root.lastClosed = root.mode; root.lastClosedAt = Date.now(); root.mode = "" }
-    }
+    Binding { target: Sh; property: "popupMode"; value: root.mode }
 
     // ════════════════════ компоненти ════════════════════
     component Icon: Ic { font.pixelSize: S.px(18); color: root.cText }
@@ -265,10 +259,13 @@ Scope {
         Behavior on color { ColorAnimation { duration: 180 } }
         Glass { rim: 0.5; lens: 4 }
         Rectangle {
-            width: 18; height: 18; radius: 9
-            y: 3; x: sw.on ? sw.width - width - 3 : 3
+            height: 18; radius: 9; y: 3
+            property real x1: sw.on ? sw.width - 21 : 3              // краї біжать з різною швидкістю — кулька тягнеться, як крапля
+            property real x2: sw.on ? sw.width - 3 : 21
+            Behavior on x1 { NumberAnimation { duration: sw.on ? 420 : 200; easing.type: Easing.OutQuint } }
+            Behavior on x2 { NumberAnimation { duration: sw.on ? 200 : 420; easing.type: Easing.OutQuint } }
+            x: x1; width: Math.max(14, x2 - x1)
             color: sw.on ? root.cOnAccent : root.cText
-            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
         }
         MouseArea { anchors.fill: parent; enabled: sw.allowed; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
     }
@@ -286,8 +283,8 @@ Scope {
         color: primary || active ? root.cAccent : (ma.containsMouse ? root.cCardHover : root.cCard)
         border.width: 0
         border.color: root.cBorder
-        scale: ma.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        scale: ma.pressed ? 0.93 : ma.containsMouse ? 1.03 : 1
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.003 } }
         Behavior on color { ColorAnimation { duration: 150 } }
         Glass { rim: b.primary || b.active ? 0.8 : 0.38; lens: 4 }
         Row {
@@ -578,7 +575,7 @@ Scope {
     // ════════════════════ вікно ════════════════════
     PanelWindow {
         id: win
-        visible: root.view !== "" && root.view !== "power"
+        visible: root.view !== "" && root.view !== "power" && Sh.guarded
         screen: root.screenNow()
         color: "transparent"
         anchors { top: true; left: root.lastSide; right: !root.lastSide }
@@ -587,7 +584,7 @@ Scope {
         // поверхні Wayland на кожному кадрі (саме це давало ривки при розгортанні списків)
         implicitWidth: 420
         implicitHeight: (screen ? screen.height : 1080) - 60
-        mask: Region { item: card }
+        mask: Region { width: root.open ? card.width : 0; height: root.open ? card.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell"
@@ -615,11 +612,11 @@ Scope {
             readonly property bool on: up && root.open
             opacity: on ? 1 : 0
             y: on ? 0 : -18
-            scale: on ? 1 : 0.92
+            scale: on ? 1 : root.open ? 0.84 : 0.93
             transformOrigin: root.lastSide ? Item.TopLeft : Item.TopRight
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
-            Behavior on scale { NumberAnimation { duration: root.open ? 460 : 240; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: root.open ? 480 : 200; easing.type: root.open ? Easing.OutBack : Easing.InQuad; easing.overshoot: 1.05 } }
             Behavior on height { enabled: grown.done; NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
             Timer { id: grown; property bool done: false; interval: 200; readonly property string v: root.view; onVChanged: { done = false; if (v !== "") restart() } onTriggered: done = true }        // поки відкривається — одразу правильна висота
             layer.enabled: true          // картка малюється як текстура — рівні 60+ кадрів при анімаціях
@@ -1568,7 +1565,7 @@ Scope {
         property bool up: false
         Backdrop { id: pbd; settle: Sh.settle; parent: dim; screen: pwin.screen; active: pwin.visible; onReadyChanged: pwin.up = ready }
         readonly property bool on: up && root.mode === "power"
-        visible: root.view === "power"
+        visible: root.view === "power" && Sh.guarded
         screen: root.screenNow()
         color: "transparent"
         anchors { top: true; bottom: true; left: true; right: true }

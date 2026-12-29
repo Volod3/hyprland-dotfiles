@@ -361,7 +361,7 @@ Scope {
     readonly property bool glass: user["ui.glass"] !== false
     readonly property var theme: ({
         iconFont: gopt("fonts", "icon", "", "iconFont") || "JetBrainsMono Nerd Font",
-        textFont: gopt("fonts", "text", "", "font") || user["ui.font"] || "Onest",
+        textFont: gopt("fonts", "text", "", "font") || user["ui.font"] || "Geologica",
         bg: tint(col("background", tcw.bg), glass ? gopt("panel", "opacity", 0.44) : 1),
         border: tint(col("border", tcw.border), 0.14),
         tile: tint(col("tile", tcw.border), 0.075),
@@ -704,14 +704,15 @@ Scope {
     }
     // дані — ще до першого відкриття: панель одразу повна, без нулів і стрибків висоти
     Timer { interval: 300; running: true; onTriggered: { root.refreshAll(); appsProc.running = true } }
-    readonly property int head: 16             // запас над карткою — щоб снігова шапка не обрізалась краєм вікна
+    readonly property int head: 54             // запас над карткою — щоб сніг і грудки, що летять, не обрізались краєм вікна
+    readonly property bool snowOn: tcw.winter && user["snow.panels"] !== false
+    readonly property real snowMax: Math.max(4, Math.min(14, Number(user["snow.max"]) || 14))
+    readonly property real snowMin: Math.max(0.5, Number(user["snow.minutes"]) || 6)
+    readonly property bool snowScoop: user["snow.scoop"] !== false
     property var settle: null                  // оболонка: зачекати, поки зникне попереднє вікно
-    property bool grabReady: false
-    Timer { id: grabDelay; interval: 200; onTriggered: root.grabReady = root.open }
+    property bool guarded: true                // оболонка: шар «клік поза вікном» уже під нами (nshell/Guard.qml)
 
     onOpenChanged: {
-        grabReady = false
-        if (open) grabDelay.restart()
         if (open) {
             const m = Hyprland.focusedMonitor
             openScreenName = m ? m.name : ""
@@ -853,12 +854,6 @@ Scope {
         onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume"])
     }
 
-    HyprlandFocusGrab {
-        windows: [win, appsWin]
-        active: root.open && root.grabReady
-        onCleared: root.open = false
-    }
-
     PanelWindow {
         id: appsWin
 
@@ -867,7 +862,7 @@ Scope {
         // панелі: невидиме (opacity 0), але на шарі Overlay (вище навіть за F11) і ловило всі кліки в зоні 420×640.
         visible: root.launcherEnabled && win.visible && (root.open || appSearch.opacity > 0.01)
         // кліки приймає лише відкрита панель; закрита / та, що зникає, — пропускає їх крізь себе
-        mask: Region { item: root.open ? appSearch : null }
+        mask: Region { y: root.head - 12; width: root.open ? appsWin.width : 0; height: root.open ? appsWin.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         color: "transparent"
         anchors { top: true; left: !root.isRight; right: root.isRight }
         margins {
@@ -883,8 +878,13 @@ Scope {
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Backdrop { id: abd; settle: root.settle; screen: appsWin.screen; active: appsWin.visible }
-        SnowCap { target: appSearch; radius: 28; depth: 13; drip: 1; active: tcw.winter; seed: 5; opacity: tcw.winter ? appSearch.opacity : 0
-                  transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60); Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } } } }
+        Snow {
+            id: snowS
+            width: appSearch.width; y: root.head - line; max: root.snowMax; radius: 28; seed: 5; start: 0.9; live: root.open
+            minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn && appSearch.on
+            HoverHandler { onPointChanged: if (hovered) snowS.touch(point.position.x, point.position.y); onHoveredChanged: if (!hovered) snowS.leave() }
+            transform: Translate { x: appSearch.on ? 0 : (root.isRight ? 60 : -60); Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } } }
+        }
         AppSearch {
             id: appSearch
             y: root.head
@@ -916,7 +916,7 @@ Scope {
         id: win
 
         screen: root.pickScreen()
-        visible: root.open || (root.isRight ? content.x < content.closedX - 1 : content.x > content.closedX + 1)
+        visible: root.guarded && (root.open || (root.isRight ? content.x < content.closedX - 1 : content.x > content.closedX + 1))
         color: "transparent"
 
         anchors {
@@ -936,7 +936,7 @@ Scope {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell-side"
-        mask: Region { item: root.open ? body : null }
+        mask: Region { x: root.isRight ? 0 : 10; y: root.head - 12; width: root.open ? root.panelW : 0; height: root.open ? win.height - root.head + 12 : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         Item {
@@ -1478,7 +1478,12 @@ Scope {
                 ScrollPad { flick: flick; color: root.theme.text; accent: root.theme.accent }
             }
             // зимовий режим: снігова шапка поверх картки (у картки clip — тому окремо від неї)
-            SnowCap { target: body; radius: 28; depth: 13; drip: 1; active: tcw.winter; seed: 11 }
+            Snow {
+                id: snowP
+                x: body.x; y: root.head - line; width: body.width; max: root.snowMax; radius: 28; seed: 11; start: 0.9; live: root.open
+                minutes: root.snowMin; scoop: root.snowScoop; active: root.snowOn
+                HoverHandler { onPointChanged: if (hovered) snowP.touch(point.position.x, point.position.y); onHoveredChanged: if (!hovered) snowP.leave() }
+            }
         }
     }
 }

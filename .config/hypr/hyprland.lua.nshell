@@ -223,7 +223,7 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "easeOutQuint", style = "slide" })
 -- hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "jellyMove", style = "slide" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 5.2, bezier = "liquid", style = "slidefade 30%" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 5, spring = "glassMove", style = "slidefade 35%" })
 hl.animation({ leaf = "specialWorkspaceIn",  enabled = true, speed = 4.6, spring = "glassIn", style = "slidefadevert 40%" })   -- Win+A: виїжджає згори
 hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 3.2, bezier = "easeOutQuint", style = "slidefadevert 40%" })
 
@@ -234,7 +234,7 @@ hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 3.2, bezier
 -- пружини: відскок ледь помітний, щоб вікна не залазили одне на одне
 hl.animation({ leaf = "windows",       enabled = true,  speed = 4,   spring = "glassMove" })
 hl.animation({ leaf = "windowsMove",   enabled = true,  speed = 4,   spring = "glassMove" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.5, spring = "glassIn", style = "popin 78%" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.5, spring = "glassIn", style = "popin 70%" })
 hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.8, bezier = "easeOutQuint", style = "popin 82%" })
 
 --hl.animation({ leaf = "windowsIn",   enabled = true, speed = 6, spring = "jelly",     style = "popin 60%" })
@@ -611,6 +611,7 @@ hl.window_rule({
 -- waybar, бокова панель, пошук програм, вікна мережі/Bluetooth/системи/звуку, налаштування, сповіщення
 -- вікна nshell непрозорі: розмиття під ними не потрібне (і не навантажує відеокарту); анімацію вони малюють самі
 hl.layer_rule({ name = "nshell-noanim", match = { namespace = "^nshell.*$" }, no_anim = true })
+hl.layer_rule({ name = "shell-noanim", match = { namespace = "^(snow|shell-guard)$" }, no_anim = true })      -- сніг на вікнах і шар «клік поза вікном»
 hl.layer_rule({ name = "nshell-blur", match = { namespace = "^nshell.*$" }, blur = true, ignore_alpha = 0.35 })
 
 -------------------------------------------------

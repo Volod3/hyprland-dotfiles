@@ -165,8 +165,8 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             mask: Region {}
-            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: tcw.winterFloor; paused: shell.snowPaused(modelData.name) }
-            WindowSnow { anchors.fill: parent; active: tcw.winter && tcw.winterWindows; screenObj: modelData }
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: false; paused: shell.snowPaused(modelData.name); slow: cover.isCovered(modelData.name) }
+            // сніг на вікнах і замет унизу — у nshell/SnowCaps.qml (накопичується, згрібається мишкою)
         }
     }
 

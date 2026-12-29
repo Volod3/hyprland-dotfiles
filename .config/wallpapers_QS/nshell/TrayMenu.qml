@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import QtQuick
 
 // Меню значка трею у стилі оболонки (з підменю «всередину»)
@@ -21,7 +20,8 @@ Scope {
             anchor.window: tm.win
             anchor.rect.x: Math.max(8, tm.x - 8); anchor.rect.y: S.top - 2
             implicitWidth: 280; implicitHeight: Math.max(20, col.implicitHeight + 16)
-            HyprlandFocusGrab { windows: [pw]; active: true; onCleared: tm.hide() }
+            grabFocus: true                      // клік поза меню закриває його сам Wayland
+            onVisibleChanged: if (!visible) tm.hide()
             QsMenuOpener { id: op; menu: tm.stack.length ? tm.stack[tm.stack.length - 1] : null }
             Rectangle {
                 anchors.fill: parent; radius: S.rCard; color: "transparent"

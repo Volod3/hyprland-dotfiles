@@ -22,15 +22,17 @@ Item {
 
         Rectangle {
             id: knob
-            width: ma.pressed ? 26 : 22
+            property real x1: sw.checked ? track.width - 25 - (ma.pressed ? 4 : 0) : 3
+            property real x2: sw.checked ? track.width - 3 : 25 + (ma.pressed ? 4 : 0)
+            Behavior on x1 { NumberAnimation { duration: sw.checked ? 420 : 200; easing.type: Easing.OutQuint } }
+            Behavior on x2 { NumberAnimation { duration: sw.checked ? 200 : 420; easing.type: Easing.OutQuint } }
+            width: Math.max(18, x2 - x1)
             height: 22
             radius: 11
             y: 3
-            x: sw.checked ? parent.width - width - 3 : 3
+            x: x1
             color: sw.checked ? Theme.bg0 : Theme.text
             opacity: sw.checked ? 1 : 0.82
-            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
             Behavior on color { ColorAnimation { duration: 220 } }
         }
     }

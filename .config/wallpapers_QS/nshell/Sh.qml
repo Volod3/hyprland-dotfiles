@@ -20,6 +20,13 @@ Singleton {
     signal popup(string name)              // вікна Popups.qml: audio, net, bt, sys, cal, dev, power
     signal settings(int page, string find) // page -1 — просто відкрити / закрити
     signal clipboard()
+    // ── клік поза вікнами (Guard.qml) ──
+    property string popupMode: ""
+    property bool clipShown: false
+    property bool kittyShown: false
+    readonly property bool busy: active !== "" || popupMode !== "" || clipShown || kittyShown
+    property bool guarded: false           // шар уже на екрані — вікна з'являються над ним
+    function dismiss() { close(); opened("") }
     signal opened(string who)              // відкрилося вікно who — решта має закритися
     signal themes()
 

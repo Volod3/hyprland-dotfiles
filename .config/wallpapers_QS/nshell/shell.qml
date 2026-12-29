@@ -16,11 +16,14 @@ import "sidepanel"
 ShellRoot {
     id: root
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
+    LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
+    Guard {}
     Menu {}
     // бокова панель (bg_sidepanel): плитки, обране, повзунки, плеєр, підсвітка й пошук програм поруч
     SidePanel {
         id: side
         settle: Sh.settle
+        guarded: Sh.guarded
         onOpenChanged: if (open) Sh.open("dash"); else if (Sh.active === "dash") Sh.close()
     }
     Connections { target: Sh; function onActiveChanged() { side.open = Sh.active === "dash" } }

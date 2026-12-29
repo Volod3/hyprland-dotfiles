@@ -114,13 +114,7 @@ Scope {
         onExited: root.refresh()
     }
 
-    HyprlandFocusGrab {
-        windows: [win]
-        active: root.shown && grabDelay.ready
-        onCleared: root.close()
-    }
-    Timer { id: grabDelay; property bool ready: false; interval: 150; running: root.shown; onTriggered: ready = true }
-    Connections { target: root; function onShownChanged() { if (!root.shown) grabDelay.ready = false } }
+    Binding { target: Sh; property: "clipShown"; value: root.shown }
 
     component Icon: Ic { color: root.cText }
     component Label: Text { font.family: S.sans;
@@ -144,13 +138,13 @@ Scope {
     PanelWindow {
         id: win
         screen: Sh.screen
-        visible: root.shown || card.opacity > 0.01
+        visible: (root.shown || card.opacity > 0.01) && Sh.guarded
         color: "transparent"
         anchors { top: true; left: true }          // позицію задає ручка (DragHandle); типово — праворуч під значком буфера
         margins { top: S.top; left: (screen ? screen.width : 1920) - 480 - 10 }
         implicitWidth: 480
         implicitHeight: 620
-        mask: Region { item: card }
+        mask: Region { width: root.shown ? win.width : 0; height: root.shown ? win.height : 0 }      // числа, а не item: item рахує місце лише раз — посеред анімації появи
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "nshell"
@@ -168,11 +162,11 @@ Scope {
             readonly property bool on: up && root.shown
 
             opacity: on ? 1 : 0
-            scale: on ? 1 : 0.92
+            scale: on ? 1 : root.shown ? 0.84 : 0.93
             x: on ? 0 : 18
             transformOrigin: Item.TopRight
             Behavior on opacity { NumberAnimation { duration: 200 } }
-            Behavior on scale { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
+            Behavior on scale { NumberAnimation { duration: root.shown ? 480 : 200; easing.type: root.shown ? Easing.OutBack : Easing.InQuad; easing.overshoot: 1.05 } }
             Behavior on x { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
             layer.enabled: true
             layer.smooth: true

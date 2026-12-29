@@ -26,6 +26,10 @@ Item {
     property var fullscreen: ({})
     function isFullscreen(name) { return fullscreen[name] === true }
 
+    // закриті вікнами незалежно від налаштування паузи — тоді сніг падає з меншою частотою кадрів
+    property var covered: ({})
+    function isCovered(name) { return covered[name] === true }
+
     function refresh() { if (!q.running) q.running = true }
 
     Process {
@@ -33,7 +37,7 @@ Item {
         command: ["sh", "-c", "hyprctl -j monitors; printf '\\036'; hyprctl -j clients"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const out = {}, fsOut = {}
+                const out = {}, fsOut = {}, covOut = {}
                 try {
                     const parts = text.split("\u001e")
                     const mons = JSON.parse(parts[0]), cl = JSON.parse(parts[1])
@@ -54,11 +58,13 @@ Item {
                         const cover = area / Math.max(1, m.width * m.height)
                         out[m.name] = fs || (cov.pauseCovered && cover >= cov.threshold)
                         fsOut[m.name] = fs
+                        covOut[m.name] = fs || cover >= cov.threshold
                     }
                 } catch (e) { }
                 // нове значення — лише якщо щось змінилось (щоб не смикати прив'язки)
                 if (JSON.stringify(out) !== JSON.stringify(cov.hidden)) cov.hidden = out
                 if (JSON.stringify(fsOut) !== JSON.stringify(cov.fullscreen)) cov.fullscreen = fsOut
+                if (JSON.stringify(covOut) !== JSON.stringify(cov.covered)) cov.covered = covOut
             }
         }
     }

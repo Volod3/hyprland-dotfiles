@@ -51,6 +51,19 @@ Variants {
                 Behavior on lit { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }
             }
             HoverHandler { id: bh }
+            property Item hot: null                            // кнопка під курсором
+            onHotChanged: if (hot) { dr.gx = hot.x; dr.gw = hot.width }
+            Rectangle {                                        // крапля світла переїжджає від кнопки до кнопки
+                id: dr
+                property real gx: 0; property real gw: 20
+                property bool seen: opacity > 0.02
+                x: row.x + gx + 1; width: gw - 2; y: bar.u(5); height: S.barH - bar.u(13); radius: height * 0.42
+                color: S.a(S.text, 0.12); opacity: bb.hot && row.children.length > 1 ? 1 : 0; visible: opacity > 0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on gx { enabled: dr.seen; SpringAnimation { spring: 5; damping: 0.36; epsilon: 0.2 } }
+                Behavior on gw { enabled: dr.seen; SpringAnimation { spring: 5; damping: 0.4; epsilon: 0.2 } }
+                Glass { rim: 0.5; lens: 5 }
+            }
             Row { id: row; x: bb.side; height: parent.height }
         }
         // іконка + текст
@@ -93,12 +106,14 @@ Variants {
             MouseArea {
                 id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                readonly property Item bub: it.parent ? it.parent.parent : null
+                onContainsMouseChanged: if (bub && bub.hot !== undefined) { if (containsMouse) bub.hot = it; else if (bub.hot === it) bub.hot = null }
                 onClicked: m => it.clicked(m)
                 onWheel: w => it.wheel(w.angleDelta.y > 0 ? 1 : -1)
             }
         }
         component BarText: Text {
-            color: S.text; font.family: S.barFont; font.pixelSize: bar.u(15); font.weight: Font.ExtraBold; font.features: ({ "tnum": 1 })
+            color: S.text; font.family: S.barFont; font.pixelSize: bar.u(15); font.weight: S.barFont.startsWith("JetBrains") ? Font.ExtraBold : 640; font.features: ({ "tnum": 1 })
             textFormat: Text.PlainText; verticalAlignment: Text.AlignVCenter
         }
 

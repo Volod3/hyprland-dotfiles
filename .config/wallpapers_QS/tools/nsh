@@ -10,6 +10,8 @@ run() { setsid -f "$@" >/dev/null 2>&1; }
 kq() { pkill -xf "qs -p $QS/$1/shell.qml"; }
 wall() { kq bg_parallax_MDRG; sleep 0.4; run qs -p "$QS/bg_parallax_MDRG/shell.qml"; }
 powerd() { pkill -f "tools/powerd watch"; sleep 0.3; run python3 "$QS/tools/powerd" watch; }
+# тестові змінні не мають потрапити в робочу оболонку (інакше вона малює на неіснуючому екрані)
+unset NSHELL_SCREEN NSHELL_NOBAR NSHELL_SIDE NSHELL_THEME
 case "${1:-}" in
   start)   pgrep -xf "qs -p $SH" >/dev/null || run qs -p "$SH" ;;
   stop)    kq nshell ;;

@@ -41,7 +41,7 @@ void main() {
     float k = smoothstep(0.0, 0.7, t) * ready * step(tint.a, 0.989);
     if (k > 0.0) {
         float f = 1.0 - sqrt(max(1.0 - t * t, 0.0));                           // профіль чверті кола: край гне найсильніше
-        float lod = mix(3.6, 1.1, t);
+        float lod = mix(3.6, 1.9, t);
         vec2 o = -n * bend * f;
         vec3 q = vec3(bg(p + o * 0.93, lod).r, bg(p + o, lod).g, bg(p + o * 1.07, lod).b);
         q = min(q * gain, vec3(0.92));

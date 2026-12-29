@@ -35,7 +35,7 @@ QtObject {
 
     property FileView _u: FileView { path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
     readonly property var _ui: { try { return JSON.parse(_u.text()) } catch (e) { return ({}) } }
-    readonly property string mono: _ui["ui.font"] || "Onest"        // текст (назва лишилась історична)
+    readonly property string mono: _ui["ui.font"] || "Geologica"        // текст (назва лишилась історична)
     readonly property real textK: (Number(_ui["ui.text"]) || 100) / 100
     function px(n) { return Math.round(n * textK) }
     readonly property string icon: "JetBrainsMono Nerd Font"

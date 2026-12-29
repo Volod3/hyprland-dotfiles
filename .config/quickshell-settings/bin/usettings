@@ -65,7 +65,8 @@ DEFAULTS = {
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
     "mouse.binds": "[]",
-    "ui.font": "Onest", "ui.font_head": "", "ui.font_digits": "Doto", "ui.font_bar": "JetBrainsMono Nerd Font", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,      # вигляд nshell (читає сам)
+    "ui.font": "Geologica", "ui.font_head": "", "ui.font_digits": "Doto", "ui.font_bar": "", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,
+    "snow.panels": True, "snow.max": 20, "snow.floor_max": 56, "snow.minutes": "6", "snow.scoop": True,      # вигляд nshell (читає сам)
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
 POWERD = os.path.join(HOME, ".config/wallpapers_QS/tools/powerd")
@@ -741,7 +742,7 @@ def cmd_set(key, raw):
         d[key] = coerce(key, raw)
         save(d)
         run([POWERD, "apply"], timeout=20)
-    elif key.startswith("ui."):
+    elif key.startswith(("ui.", "snow.")):
         d[key] = coerce(key, raw)
         save(d)
     elif key.startswith("sound."):

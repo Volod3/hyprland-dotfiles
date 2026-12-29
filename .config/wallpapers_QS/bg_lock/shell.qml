@@ -27,8 +27,8 @@ ShellRoot {
     // шрифти — ті самі, що й у всьому інтерфейсі (Win+I → «Шрифти й панель»)
     FileView { id: uf; path: root.home + "/.config/hypr/user-settings.json"; blockLoading: true; printErrors: false }
     readonly property var ui: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
-    readonly property string fSans: ui["ui.font"] || "Onest"
-    readonly property string fHead: ui["ui.font_head"] === undefined ? "Handjet" : ui["ui.font_head"] || fSans
+    readonly property string fSans: ui["ui.font"] || "Geologica"
+    readonly property string fHead: ui["ui.font_head"] || fSans
     readonly property string fClock: ui["ui.font_digits"] === undefined ? "Doto" : ui["ui.font_digits"] || fSans
     readonly property bool doto: fClock === "Doto"
 
