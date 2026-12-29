@@ -63,7 +63,7 @@ Singleton {
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     readonly property alias sounding: snd.on
     Sounding { id: snd }
-    readonly property bool fullscreen: { const a = Hyprland.workspaces.values.filter(w => w.active); return a.length > 0 && a.every(w => w.hasFullscreen) }      // гра чи відео на весь екран — панелі не видно
+    readonly property bool fullscreen: { const a = Hyprland.workspaces.values.filter(w => w.active); return a.length > 0 && a.every(w => w.hasFullscreen === true) === true }      // гра чи відео на весь екран — панелі не видно
     readonly property bool waveOn: (S.user["ui.wave"] !== false || S.user["fx.toy"] !== false) && profile !== "power-saver" && sounding && !fullscreen && Quickshell.env("NSHELL_NOBAR") !== "1"
     onWaveOnChanged: { cavaP.running = waveOn; if (!waveOn) wave = [] }
     Timer { id: cavaT; interval: 1500; onTriggered: if (st.waveOn) cavaP.running = true }        // cava впала (звук перезапустився) — підняти знову
