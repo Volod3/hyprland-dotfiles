@@ -1,0 +1,54 @@
+#!/bin/bash
+# nshell-root — одноразове налаштування від root:  sudo ~/.config/wallpapers_QS/system/nshell-root [remove]
+#  1) /var/lib/nshell — тека користувача, з якої екран входу бере кольори й фон поточної теми
+#  2) тема SDDM «nothing» (стара «glass» лишається на місці)
+#  3) nshell-battery.service — ліміт заряду одразу при ввімкненні й після сну, ще до входу в сеанс
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Запусти через sudo"; exit 1; }
+SRC="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+OWNER="$(stat -c %U "$SRC")"; D=/var/lib/nshell; T=/usr/share/sddm/themes/nothing; U=/etc/systemd/system/nshell-battery.service
+CONF="$(grep -lsE '^Current=' /etc/sddm.conf /etc/sddm.conf.d/*.conf | tail -n1 || true)"
+
+if [ "${1:-}" = remove ]; then
+    systemctl disable nshell-battery.service 2>/dev/null || true
+    rm -f "$U"; systemctl daemon-reload
+    [ -n "$CONF" ] && sed -i 's/^Current=nothing$/Current=glass/' "$CONF"
+    echo "Повернуто тему glass, службу ліміту прибрано."; exit 0
+fi
+
+install -d -o "$OWNER" -g "$OWNER" -m 755 "$D"
+install -d -m 755 "$T/assets"
+install -m 644 "$SRC"/sddm-theme/nothing/{Main.qml,metadata.desktop,theme.conf} "$T/"
+install -m 644 "$SRC"/sddm-theme/nothing/assets/* "$T/assets/"
+ln -sfn "$D/sddm.conf" "$T/theme.conf.user"
+if [ -n "$CONF" ]; then sed -i 's/^Current=.*/Current=nothing/' "$CONF"
+else mkdir -p /etc/sddm.conf.d; printf '[Theme]\nCurrent=nothing\n' > /etc/sddm.conf.d/10-nothing.conf; fi
+
+[ -s "$D/battery-limit" ] || { cat /sys/class/power_supply/BAT*/charge_control_end_threshold 2>/dev/null | head -n1 > "$D/battery-limit"; chown "$OWNER:$OWNER" "$D/battery-limit"; }
+cat > /usr/local/bin/nshell-battery <<'B'
+#!/bin/sh
+# ставить збережений ліміт заряду (число 20–100 з /var/lib/nshell/battery-limit)
+L=$(head -c 3 /var/lib/nshell/battery-limit 2>/dev/null | tr -d "\n")
+case "$L" in ''|*[!0-9]*) exit 0;; esac
+[ "$L" -ge 20 ] && [ "$L" -le 100 ] || exit 0
+for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -e "$f" ] && echo "$L" > "$f"; done
+exit 0
+B
+chmod 755 /usr/local/bin/nshell-battery
+cat > "$U" <<'B'
+[Unit]
+Description=Ліміт заряду батареї (nshell)
+After=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nshell-battery
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+B
+systemctl daemon-reload
+systemctl enable nshell-battery.service
+systemctl start nshell-battery.service
+sudo -u "$OWNER" "$SRC/tools/theme" sddm || true
+echo "Готово. Ліміт: $(cat /sys/class/power_supply/BAT*/charge_control_end_threshold)%  ·  тема входу: nothing"

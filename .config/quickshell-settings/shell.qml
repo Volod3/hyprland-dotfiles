@@ -69,6 +69,7 @@ ShellRoot {
             { needs: "hw.battery", type: "choice", key: "power.critical_action", label: "Коли заряд 3%", hint: "сповіщення — на 20%, 10% і 5%. Якщо сон не втримається (батарея будить ноутбук), він вимкнеться через 30 с", options: [
                 { v: "suspend", t: "Сон" }, { v: "poweroff", t: "Вимкнути" }, { v: "none", t: "Нічого" } ] },
             { needs: "hw.battery", type: "slider", key: "power.low_battery", label: "Економія, коли заряд нижче", from: 0, to: 50, step: 5, suffix: "%", zeroText: "ніколи" },
+            { needs: "hw.battery", type: "toggle", key: "notify.battery_osd", label: "Сповіщати про зарядку", hint: "спливаюче вікно та звук при підключенні/відключенні зарядки" },
             { type: "button", label: "Батарея, процеси, навантаження", text: "Відкрити", cmd: "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys" }
         ]},
         { title: "Що вимикає «Економія»", icon: "\uf06c", items: [

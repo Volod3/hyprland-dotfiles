@@ -3,8 +3,8 @@
 
   theme list            JSON: усі теми (назва, мініатюра, палітра, яка поточна)
   theme current         id поточної теми
-  theme set <id>        застосувати: шпалери, кольори waybar / сповіщень / бокової панелі / вікон Quickshell /
-                        kitty / рамок вікон Hyprland. Waybar і вікна Quickshell перефарбовуються наживо.
+  theme set <id>        застосувати: шпалери, кольори оболонки, екрана входу SDDM,
+                        kitty / рамок вікон Hyprland. Оболонка перефарбовується наживо.
   theme next | prev     наступна / попередня
 
 Теми: ~/.config/wallpapers_QS/themes/themes.json. Поточна (для QML): themes/current.json.
@@ -68,7 +68,7 @@ def apply_wallpaper(t):
                .replace("__VIZ_TOP__", t["viz"][0]).replace("__VIZ_BOTTOM__", t["viz"][1])
                .replace("__VIZ_LAYER__", str(t.get("vizLayer", 0))).replace("__CLOCK_LAYER__", str(t.get("clockLayer", 0))))
     # своє оформлення візуалізатора / годинника теми — поверх спільних налаштувань
-    over = {k: t[k] for k in ("visualizer", "clock") if isinstance(t.get(k), dict)}
+    over = {k: t[k] for k in ("visualizer", "clock", "player") if isinstance(t.get(k), dict)}
     if over:
         cfg = json.loads(strip_jsonc(out))
         for k, v in over.items():
@@ -106,49 +106,27 @@ def deep_merge(a, b):
             a[k] = v
 
 
-def apply_waybar(p):
-    css = """/* Згенеровано tools/theme — кольори поточної теми. Не редагуй вручну. */
-@define-color accent %(accent)s;
-@define-color softpink %(accent2)s;
-@define-color surface alpha(%(bg)s, 0.76);
-@define-color popup alpha(%(bg)s, 0.94);
-@define-color text %(text)s;
-@define-color hoverBg @accent;
-@define-color hoverFg %(onAccent)s;
-@define-color activeBg @accent;
-@define-color activeFg %(onAccent)s;
-@define-color shadow alpha(@accent, 0.2);
-""" % p
-    write(os.path.join(HOME, ".config/waybar/theme-colors.css"), css)
-    # waybar з reload_style_on_change підхоплює сам; про всяк випадок — сигнал перечитати стиль
-    run(["pkill", "-SIGUSR2", "-x", "waybar"])
+SDDM = "/var/lib/nshell"          # створює system/nshell-root: тека користувача, яку читає екран входу (домашня тека для sddm закрита)
 
 
-def apply_swaync(p):
-    css = """/* Згенеровано tools/theme — кольори поточної теми. */
-@define-color accent  %(accent)s;
-@define-color pink    %(accent2)s;
-@define-color surface alpha(%(bg)s, 0.90);
-@define-color card    alpha(mix(%(bg)s, #ffffff, 0.06), 0.94);
-@define-color text    %(text)s;
-@define-color subtext %(sub)s;
-@define-color hoverBg alpha(@accent, 0.22);
-@define-color hoverFg @text;
-@define-color shadow  alpha(black, 0.35);
-@define-color danger  %(warn)s;
-@define-color border  alpha(%(border)s, 0.16);
-""" % p
-    write(os.path.join(HOME, ".config/swaync/theme-colors.css"), css)
-    run(["swaync-client", "-rs"])
-
-
-def apply_sidepanel(p):
-    f = os.path.join(QS, "bg_sidepanel/sidepanel.json")
-    s = open(f).read()
-    for key, val in (("background", p["bg"]), ("accent", p["accent"]), ("accent2", p["accent2"]), ("onAccent", p["onAccent"]),
-                     ("text", p["text"]), ("tile", p["border"]), ("border", p["border"])):
-        s = re.sub(r'("%s":\s*)"#[0-9a-fA-F]{6}"' % key, r'\g<1>"%s"' % val, s, count=1)
-    write(f, s)
+def apply_sddm(t):
+    """Екран входу — у кольорах і з фоном поточної теми."""
+    if not os.access(SDDM, os.W_OK):
+        return
+    p, bg = t["palette"], os.path.join(SDDM, "background.png")
+    try:
+        with open(t["preview"], "rb") as f:
+            data = f.read()
+        with open(bg + ".tmp", "wb") as f:
+            f.write(data)
+        os.chmod(bg + ".tmp", 0o644)
+        os.replace(bg + ".tmp", bg)
+        conf = os.path.join(SDDM, "sddm.conf")
+        write(conf, "[General]\nbackground=%s\n" % bg + "".join("%s=%s\n" % (k, p[k]) for k in ("bg", "accent", "text", "sub", "warn", "onAccent"))
+              + "signal=%s\ndim=%s\n" % (p.get("signal", "#d71921"), "0" if t["id"] == "nothing" else "0.45"))
+        os.chmod(conf, 0o644)
+    except OSError as e:
+        print("SDDM:", e, file=sys.stderr)
 
 
 def apply_kitty(t):
@@ -179,12 +157,16 @@ def apply_hypr(t):
     a, b = t["borders"]
     ra, rb = "rgba(%sff)" % a.lstrip("#"), "rgba(%sff)" % b.lstrip("#")
     dark = "rgba(%sff)" % t["palette"]["bg"].lstrip("#")
+    if t.get("flatBorder"):
+        act, ina = '"rgba(%s99)"' % a.lstrip("#"), "rgba(%s1f)" % a.lstrip("#")
+    else:
+        act, ina = '{ colors = {"%s", "%s", "%s", "%s", "%s"}, angle = 0 }' % (ra, rb, dark, dark, ra), "rgba(%s44)" % a.lstrip("#")
     lua = """-- Згенеровано tools/theme — рамки вікон у кольорах теми (підключено в кінці hyprland.lua)
 hl.config({ general = { col = {
-    active_border = { colors = {"%s", "%s", "%s", "%s", "%s"}, angle = 0 },
-    inactive_border = "rgba(%s66)",
+    active_border = %s,
+    inactive_border = "%s",
 } } })
-""" % (ra, rb, dark, dark, ra, a.lstrip("#"))
+""" % (act, ina)
     path = os.path.join(HOME, ".config/hypr/theme.lua")
     write(path, lua)
     run(["hyprctl", "eval", 'dofile("%s")' % path])
@@ -216,9 +198,7 @@ def apply(tid):
     write(os.path.join(TD, "current.json"), json.dumps(t, ensure_ascii=False, indent=1))
     apply_wallpaper(t)
     apply_static(t)
-    apply_waybar(p)
-    apply_swaync(p)
-    apply_sidepanel(p)
+    apply_sddm(t)
     apply_kitty(t)
     apply_hypr(t)
     if os.environ.get("THEME_QUIET") != "1":       # фірмовий звук нової теми
@@ -245,6 +225,9 @@ def main():
         cmd_list()
     elif a[0] == "current":
         print(current_id())
+    elif a[0] == "sddm":                 # лише екран входу — з поточної теми
+        with open(os.path.join(TD, "current.json")) as f:
+            apply_sddm(json.load(f))
     elif a[0] == "set" and len(a) > 1:
         sys.exit(apply(a[1]))
     elif a[0] in ("next", "prev"):

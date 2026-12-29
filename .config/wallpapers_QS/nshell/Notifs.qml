@@ -1,0 +1,186 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Notifications
+import QtQuick
+
+// ═══════════════════════════════════════════════════════════════════
+//  Сповіщення: сервер, спливні картки, центр (замість swaync)
+//  ПКМ / свайп по картці — закрити. «Не турбувати» пропускає лише критичні.
+// ═══════════════════════════════════════════════════════════════════
+Scope {
+    id: root
+    property var toasts: []                // те, що зараз спливає
+    property var times: ({})
+    readonly property var all: srv.trackedNotifications.values.slice().reverse()
+    onAllChanged: Sh.total = all.length
+
+    FileView { id: dndF; path: S.home + "/.cache/nshell-dnd"; blockLoading: true; printErrors: false }
+    Component.onCompleted: Sh.dnd = dndF.text().trim() === "1"
+    Connections { target: Sh
+        function onDndChanged() { dndF.setText(Sh.dnd ? "1" : "0") }
+        function onActiveChanged() { if (Sh.active === "notifs") { Sh.unread = 0; root.toasts = [] } }
+    }
+    IpcHandler {
+        target: "notifs"
+        function toggle(): void { Sh.toggle("notifs") }
+        function clear(): void { root.clear() }
+        function dnd(a: string): string { if (a === "on") Sh.dnd = true; else if (a === "off") Sh.dnd = false; else if (a === "toggle") Sh.dnd = !Sh.dnd; return Sh.dnd ? "true" : "false" }
+    }
+    function clear() { for (const n of srv.trackedNotifications.values.slice()) n.dismiss(); Sh.unread = 0 }
+    function hide(n) { root.toasts = root.toasts.filter(x => x !== n) }
+
+    NotificationServer {
+        id: srv
+        keepOnReload: true; actionsSupported: true; bodyMarkupSupported: true; imageSupported: true; persistenceSupported: true; bodyHyperlinksSupported: true
+        onNotification: n => {
+            n.tracked = true
+            const t = root.times; t[n.id] = Date.now(); root.times = t
+            n.closed.connect(() => root.hide(n))
+            const crit = n.urgency === NotificationUrgency.Critical
+            if (crit && !/^(Батарея|Живлення)$/.test(n.appName)) Sh.tool(["sfx", "error"])
+            if (n.lastGeneration) return
+            if (Sh.active !== "notifs") Sh.unread++
+            if (!Sh.dnd || crit) root.toasts = [n].concat(root.toasts.filter(x => x.id !== n.id)).slice(0, 4)
+        }
+    }
+
+    component Card: Rectangle {
+        id: c
+        required property var n
+        property bool toast: false
+        signal gone()
+        readonly property bool crit: n && n.urgency === NotificationUrgency.Critical
+        readonly property string pic: n ? n.image || (n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "") : ""
+        height: col.implicitHeight + 26
+        radius: S.rCard + 4
+        color: toast ? S.bg : S.card
+        border.width: toast ? 1 : 0; border.color: crit ? S.red : S.line
+        HoverHandler { id: hov }
+        readonly property bool hovered: hov.hovered
+        MouseArea {
+            anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor
+            drag.target: c; drag.axis: Drag.XAxis; drag.filterChildren: true
+            onReleased: if (Math.abs(c.x) > 90) { c.n.dismiss() } else c.x = 0
+            onClicked: m => {
+                if (m.button === Qt.RightButton) { c.n.dismiss(); return }
+                const a = c.n.actions.find(x => x.identifier === "default")
+                if (a) { a.invoke(); if (Sh.active === "notifs") Sh.close() }
+                c.gone()
+            }
+        }
+        Column {
+            id: col
+            x: 14; y: 13; width: parent.width - 28; spacing: 10
+            Row {
+                width: parent.width; spacing: 12
+                Rectangle {
+                    id: av; visible: c.pic !== ""
+                    width: 40; height: 40; radius: 12; color: S.cardHi
+                    RoundImage { anchors.fill: parent; source: c.pic; radius: 12; maxSide: 96 }
+                }
+                Column {
+                    width: parent.width - (av.visible ? 52 : 0); spacing: 3
+                    Item {
+                        width: parent.width; height: 16
+                        Rectangle { id: rd; visible: c.crit; width: 7; height: 7; radius: 4; color: S.red; anchors.verticalCenter: parent.verticalCenter }
+                        T { x: rd.visible ? 14 : 0; width: parent.width - 60 - x; height: parent.height; text: c.n ? c.n.appName : ""; color: S.sub; font.pixelSize: 11 }
+                        T {
+                            anchors.right: parent.right; height: parent.height; color: S.sub; font.pixelSize: 11
+                            text: { const s = Math.floor((mins.date.getTime() - (c.n ? root.times[c.n.id] || Date.now() : 0)) / 60000)
+                                    return s < 1 ? "щойно" : s < 60 ? s + " хв" : s < 1440 ? Math.floor(s / 60) + " год" : Math.floor(s / 1440) + " дн" }
+                        }
+                    }
+                    T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.Bold; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: 2 }
+                    T { width: parent.width; visible: text !== ""; text: c.n ? c.n.body : ""; textFormat: Text.StyledText; color: S.text; opacity: 0.8; wrapMode: Text.Wrap
+                        maximumLineCount: c.hovered ? 12 : 3; onLinkActivated: u => Quickshell.execDetached(["xdg-open", u]) }
+                }
+            }
+            Row {
+                id: acts
+                readonly property var list: c.n ? c.n.actions.filter(a => a.identifier !== "default") : []
+                visible: list.length > 0; spacing: 6
+                Repeater {
+                    model: acts.list
+                    Rectangle {
+                        required property var modelData
+                        height: 32; radius: 16; width: Math.min(170, at.implicitWidth + 28)
+                        color: am.containsMouse ? S.accent : S.cardHi
+                        T { id: at; anchors.centerIn: parent; width: Math.min(implicitWidth, 146); text: modelData.text; font.pixelSize: 12; font.weight: Font.DemiBold; color: am.containsMouse ? S.onAccent : S.text }
+                        MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { modelData.invoke(); c.gone() } }
+                    }
+                }
+            }
+        }
+    }
+    SystemClock { id: mins; precision: SystemClock.Minutes }
+
+    // ═════════ спливні ═════════
+    LazyLoader {
+        active: root.toasts.length > 0
+        PanelWindow {
+            screen: Sh.screen
+            anchors { top: true; right: true }
+            margins { top: S.top; right: 10 }
+            implicitWidth: 380
+            implicitHeight: 760
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "nshell"
+            mask: Region { item: tl }
+            ListView {
+                id: tl
+                width: parent.width; height: Math.min(contentHeight, parent.height); spacing: 8; interactive: false
+                model: ScriptModel { values: root.toasts }
+                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: S.mid } NumberAnimation { property: "x"; from: 40; to: 0; duration: S.mid; easing.type: Easing.OutCubic } }
+                displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutCubic } }
+                delegate: Card {
+                    id: tc
+                    required property var modelData
+                    n: modelData; toast: true; width: 380
+                    onGone: root.hide(n)
+                    Timer {
+                        running: !tc.hovered && !tc.crit
+                        interval: tc.n && tc.n.expireTimeout > 0 ? Math.max(1500, tc.n.expireTimeout) : tc.n && tc.n.urgency === NotificationUrgency.Low ? 4000 : 7000
+                        onTriggered: { const m = tc.n; root.hide(m); if (m && m.transient) m.expire() }
+                    }
+                }
+            }
+        }
+    }
+
+    // ═════════ центр ═════════
+    Sheet {
+        name: "notifs"; side: "right"; w: 420
+        body: Component {
+            Column {
+                spacing: 12
+                focus: true
+                Component.onCompleted: forceActiveFocus()
+                Item {
+                    width: parent.width; height: 40
+                    Dot { height: parent.height; text: "Сповіщення"; font.pixelSize: 27 }
+                    Row {
+                        anchors.right: parent.right; spacing: 8
+                        Round { icon: Sh.dnd ? "󰂛" : "󰂚"; on: Sh.dnd; onClicked: Sh.dnd = !Sh.dnd }
+                        Round { icon: "󰆴"; visible: root.all.length > 0; onClicked: root.clear() }
+                    }
+                }
+                Item {
+                    visible: root.all.length === 0
+                    width: parent.width; height: 170
+                    Dot { anchors.centerIn: parent; text: "Тут порожньо"; color: S.sub; font.pixelSize: 21 }
+                }
+                ListView {
+                    visible: root.all.length > 0
+                    width: parent.width; height: Math.min(contentHeight, 860); spacing: 8; clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: ScriptModel { values: root.all }
+                    displaced: Transition { NumberAnimation { property: "y"; duration: S.mid; easing.type: Easing.OutCubic } }
+                    delegate: Card { required property var modelData; n: modelData; width: ListView.view.width }
+                }
+            }
+        }
+    }
+}

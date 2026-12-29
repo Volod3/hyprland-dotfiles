@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Дії контекстного меню kitty (nshell/KittyMenu.qml).
+  menuctl probe SOCK WID       JSON: {"sel": є виділення, "shell": fish|bash|""}
+  menuctl copy|paste|screen|output|clear|shell|font|reload SOCK WID
+Буфер читаємо й пишемо через wl-paste / wl-copy: на Wayland kitty має доступ до буфера лише коли його вікно
+у фокусі, а меню саме тримає фокус — через це вставка спрацьовувала раз через раз."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+act, sock, wid = (sys.argv[1:] + ["", "", ""])[:3]
+M = ["--match", "id:" + wid]
+
+
+def k(*a, **kw):
+    return subprocess.run(["kitten", "@", "--to", sock, *a], capture_output=True, timeout=5, **kw)
+
+
+def text(extent):
+    return k("get-text", *M, "--extent", extent).stdout
+
+
+def shell():
+    try:
+        w = json.loads(k("ls", *M).stdout)[0]["tabs"][0]["windows"][0]
+        for p in w["foreground_processes"]:
+            n = os.path.basename((p.get("cmdline") or [""])[0]).lstrip("-")
+            if n in ("fish", "bash"):
+                return n
+    except (ValueError, LookupError):
+        pass
+    return ""
+
+
+def to_clipboard(data):
+    if data:
+        subprocess.run(["wl-copy", "--type", "text/plain;charset=utf-8"], input=data, timeout=5,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+if act == "probe":
+    print(json.dumps({"sel": bool(text("selection")), "shell": shell()}))
+elif act == "copy":
+    to_clipboard(text("selection"))
+elif act == "screen":
+    to_clipboard(text("screen"))
+elif act == "output":
+    to_clipboard(text("last_cmd_output"))
+elif act == "paste":
+    try:
+        r = subprocess.run(["wl-paste", "--no-newline", "--type", "text"], capture_output=True, timeout=3)
+    except subprocess.TimeoutExpired:
+        sys.exit(1)
+    if r.returncode or not r.stdout:
+        subprocess.run(["notify-send", "-a", "kitty", "Нема чого вставляти", "У буфері обміну немає тексту"])
+        sys.exit(1)
+    fd, p = tempfile.mkstemp(prefix="kitty-paste-", dir=os.environ.get("XDG_RUNTIME_DIR", "/tmp"))    # права 0600
+    with os.fdopen(fd, "wb") as f:
+        f.write(r.stdout)
+    r = k("action", *M, "kitten", "smartpaste.py", p)       # вставляє сама kitty, з усіма її перевірками
+    if r.returncode and os.path.exists(p):
+        os.unlink(p)
+elif act == "clear":
+    k("send-text", *M, "\\x0c")
+    k("action", *M, "clear_terminal", "scrollback", "active")
+elif act == "shell":
+    if shell():
+        k("send-text", *M, "\\x1b\\x02")                     # Ctrl+Alt+B: fish → bash → fish
+elif act == "font":
+    k("action", *M, "change_font_size", "current", "0")
+elif act == "reload":
+    k("action", "load_config_file")

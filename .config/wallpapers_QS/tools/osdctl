@@ -1,7 +1,7 @@
 #!/bin/sh
 # osdctl — клавіші гучності / мікрофона / яскравості / підсвітки клавіатури + спливаюче віконце (bg_osd)
 #   osdctl volume up|down|mute   osdctl mic mute   osdctl brightness up|down   osdctl kbd up|down|cycle
-OSD="qs -p $HOME/.config/wallpapers_QS/bg_osd/shell.qml ipc call osd"
+OSD="qs -p $HOME/.config/wallpapers_QS/nshell/shell.qml ipc call osd"
 case "$1" in
   volume)
     case "$2" in
@@ -23,7 +23,7 @@ case "$1" in
       up)   brightnessctl -e4 -n2 -q set 5%+ ;;
       down) brightnessctl -e4 -n2 -q set 5%- ;;
     esac
-    p=$(brightnessctl -m | awk -F, '{gsub("%","",$4); print $4}')
+    p=$(brightnessctl -e4 -m | awk -F, '{gsub("%","",$4); print $4}')
     $OSD level brightness "$p" 0 ;;
   kbd)
     d=$(ls -d /sys/class/leds/*kbd_backlight* 2>/dev/null | head -n1); [ -n "$d" ] || exit 0

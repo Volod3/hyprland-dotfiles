@@ -8,7 +8,7 @@ import json, os, subprocess, sys, time
 
 HOME = os.path.expanduser("~")
 LUA = os.path.join(HOME, ".config/hypr/touchpad.lua")
-OSD = ["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_osd/shell.qml"), "ipc", "call", "osd", "event"]
+OSD = ["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event"]
 WORDS = ("touchpad", "trackpad", "glidepoint", "synaptics", "elan0", "elan1", "-tp-", "alps")
 
 

@@ -280,6 +280,7 @@ video/x-theora=io.github.celluloid_player.Celluloid.desktop;
 video/x-theora+ogg=io.github.celluloid_player.Celluloid.desktop;
 x-scheme-handler/http=google-chrome.desktop;
 x-scheme-handler/https=google-chrome.desktop;
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
 
 [Added Associations]
 application/arj=org.kde.ark.desktop;

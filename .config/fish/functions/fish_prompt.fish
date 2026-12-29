@@ -1,25 +1,21 @@
+# Мінімалістичний рядок: тека · гілка git · час довгої команди. Кольори — з палітри теми kitty.
 function fish_prompt
-    set -l last_duration $CMD_DURATION
-    set -l realhome ~
-    set -l pwd_styled (string replace "$realhome" "~" $PWD)
-    set_color 89b4fa
-    echo -n ""
-    set_color -o -b 89b4fa 111625
-    echo -n " 󰉋 $pwd_styled "
+    set -l code $status
+    set -l took $CMD_DURATION
+    set_color -o blue
+    echo -n (string replace -r "^$HOME(?=/|\$)" '~' -- $PWD)
     set_color normal
-    set_color -b normal 89b4fa
-    echo -n " "
-    if test -n "$last_duration"; and test $last_duration -gt 100
-        set -l secs (math --scale=2 "$last_duration / 1000")
-        set_color 45475a
-        echo -n ""
-        set_color -b 45475a cdd6f4
-        echo -n " 󱦟 "$secs"s "
-        set_color -b normal 45475a
-        echo -n ""
+    set -l br (command git symbolic-ref --short HEAD 2>/dev/null)
+    if test -n "$br"
+        set_color brblack
+        echo -n "  󰘬 $br"
     end
-    echo ""
-    set_color 89dceb
+    if test -n "$took"; and test $took -gt 1000
+        set_color brblack
+        echo -n "  "(math --scale=1 "$took / 1000")"s"
+    end
+    echo
+    test $code -eq 0; and set_color cyan; or set_color red
     echo -n "❯ "
     set_color normal
 end

@@ -49,7 +49,7 @@ DEFAULTS = {
     "display.scale": 1.0,
     # живлення / відеокарта / батарея — застосовує ~/.config/wallpapers_QS/tools/powerd
     "gpu.apps": "auto", "power.on_battery": "keep", "power.on_ac": "keep", "power.low_battery": 20,
-    "battery.limit": "80", "power.critical_action": "suspend",
+    "battery.limit": "80", "power.critical_action": "suspend", "notify.battery_osd": False,
     "cursor.theme": "Glass", "cursor.size": 24,
     "devices.automount": True, "devices.onconnect": "menu",
     "eco.hz60": True, "eco.effects": True, "eco.static_wallpaper": True, "eco.hide_pet": True,
@@ -72,7 +72,25 @@ REMOTE = os.path.join(HOME, ".config/wallpapers_QS/tools/remote-access")
 POWERD_KEYS = ("gpu.", "power.on_", "power.low_", "power.critical", "battery.", "eco.", "perf.", "chrome.")
 
 
+_PRE = {}          # відповіді, отримані наперед паралельно (prefetch) — run() бере їх звідси, а не запускає вдруге
+
+
+def prefetch(cmds):
+    """Запустити команди одночасно: «get» чекає найповільнішу, а не суму всіх (було 6,7 с)."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=len(cmds)) as ex:
+        for c, r in zip(cmds, ex.map(run, cmds)):
+            _PRE[tuple(c)] = r
+
+
+def ts_alive():
+    """tailscaled не працює — не питаємо: клієнт інакше чекає 2 с на кожен виклик."""
+    return subprocess.run(["pgrep", "-x", "tailscaled"], capture_output=True).returncode == 0
+
+
 def run(cmd, timeout=8):
+    if tuple(cmd) in _PRE:
+        return _PRE[tuple(cmd)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout
@@ -126,9 +144,9 @@ MOUSE_ACTIONS = {
     "fullscreen": 'hl.dsp.window.fullscreen({ mode = "0" })',
     "float":      'hl.dsp.window.float({ action = "toggle" })',
     "minimize":   "exec:~/.config/wallpapers_QS/tools/minimize",
-    "clipboard":  "exec:qs -p ~/.config/wallpapers_QS/bg_clipboard/shell.qml ipc call clipboard toggle",
-    "sidepanel":  "exec:qs -p ~/.config/wallpapers_QS/bg_sidepanel/shell.qml ipc call sidepanel toggle",
-    "launcher":   "exec:wofi --show drun",
+    "clipboard":  "exec:qs -p ~/.config/wallpapers_QS/nshell/shell.qml ipc call clipboard toggle",
+    "sidepanel":  "exec:qs -p ~/.config/wallpapers_QS/nshell/shell.qml ipc call sidepanel toggle",
+    "launcher":   "exec:qs -p ~/.config/wallpapers_QS/nshell/shell.qml ipc call launcher toggle",
     "terminal":   "exec:kitty",
     "screenshot": "exec:" + SHOT,
     "vol_up":     "exec:~/.config/wallpapers_QS/tools/osdctl volume up",
@@ -364,6 +382,22 @@ def night(d):
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def hypr_get_all(keys):
+    """Усі параметри Hyprland одним викликом (раніше — окремий hyprctl на кожен)."""
+    _, o = run(["hyprctl", "-j", "--batch", " ; ".join("getoption " + k for k in keys)])
+    out, dec, i = {}, json.JSONDecoder(), 0
+    for k in keys:
+        i = o.find("{", i)
+        if i < 0:
+            return {k: hypr_get(k) for k in keys}
+        try:
+            j, i = dec.raw_decode(o, i)
+        except ValueError:
+            return {k: hypr_get(k) for k in keys}
+        out[k] = next((j[t] for t in ("bool", "int", "float", "str") if t in j), None)
+    return out
+
+
 def hypr_get(key):
     _, o = run(["hyprctl", "getoption", key, "-j"])
     try:
@@ -531,12 +565,22 @@ def bt_vals(vals):
 
 def cmd_get():
     d = load()
-    vals = {k: hypr_get(k) for k in HYPR_KEYS}
+    T = os.path.join(HOME, ".config/wallpapers_QS/tools/")
+    ppd = ["busctl", "get-property", "org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+           "org.freedesktop.UPower.PowerProfiles", "ActiveProfile"]
+    pre = [ppd, [POWERD, "status"], ["brightnessctl", "-m"], ["lspci", "-mm"], [T + "gamemode", "status"], [T + "winter", "status"],
+           [T + "touchpad", "status"], [REMOTE, "status"], [T + "notifyctl", "-D"], ["hyprctl", "monitors", "-j"],
+           [POPCTL, "audio"], [POPCTL, "net"], [POPCTL, "bt"]]
+    if ts_alive():
+        pre.append(["tailscale", "status", "--json"])
+    else:
+        _PRE[("tailscale", "status", "--json")] = (1, "")
+    prefetch(pre)
+    vals = hypr_get_all(list(HYPR_KEYS))
     for k, v in DEFAULTS.items():
         vals[k] = d.get(k, v)
     vals["lid.on_ac"] = on_ac()
-    _, p = run(["powerprofilesctl", "get"])
-    vals["power.profile"] = p.strip()
+    vals["power.profile"] = (re.findall(r'"([\w-]+)"', run(ppd)[1]) or [""])[0]
     _, ps = run([POWERD, "status"])
     try:
         st = json.loads(ps)
@@ -603,7 +647,7 @@ def cmd_get():
         vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
     except ValueError:
         pass
-    _, dnd = run(["swaync-client", "-D"])
+    _, dnd = run([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-D"])
     vals["notify.dnd"] = dnd.strip() == "true"
     _, mons = run(["hyprctl", "monitors", "-j"])
     try:
@@ -667,6 +711,9 @@ def cmd_set(key, raw):
         run(["brightnessctl", "-n2", "set", "%d%%" % int(float(raw))])
     elif key == "power.profile":
         run(["powerprofilesctl", "set", str(raw)])
+    elif key == "notify.battery_osd":
+        d[key] = coerce(key, raw)
+        save(d)
     elif key.startswith("devices."):
         d[key] = coerce(key, raw)
         save(d)
@@ -760,7 +807,7 @@ def cmd_set(key, raw):
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),
              "on" if str(raw).lower() in ("1", "true", "on") else "off"])
     elif key == "notify.dnd":
-        run(["swaync-client", "-dn" if str(raw).lower() in ("1", "true", "on") else "-df"])
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-dn" if str(raw).lower() in ("1", "true", "on") else "-df"])
     else:
         print(json.dumps({"ok": False, "error": "невідомий ключ " + key}, ensure_ascii=False))
         return
@@ -1046,7 +1093,7 @@ def reset_keys(keys):
         elif k == "touchpad.enabled":
             run([os.path.join(QSW, "tools/touchpad"), "on"])
         elif k == "notify.dnd":
-            run(["swaync-client", "-df"])
+            run([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-df"])
         elif k == "bt.discoverable":
             run(["bluetoothctl", "discoverable", "off"]); run(["bluetoothctl", "pairable", "off"])
         elif k == "power.profile":

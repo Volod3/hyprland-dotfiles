@@ -7,6 +7,8 @@
     "org.kde.dolphin.desktop",
     "kitty.desktop",
     "com.microsoft.VSCode.desktop",
-    "org.kde.kate.desktop"
+    "org.kde.kate.desktop",
+    "org.kde.konsole.desktop",
+    "hyperion.desktop"
   ]
 }

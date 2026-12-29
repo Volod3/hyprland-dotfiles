@@ -61,6 +61,7 @@ hl.on("hyprland.start", function ()
   -- hl.exec_cmd("nm-applet")   -- замінено власними вікнами мережі/Bluetooth у waybar
   hl.exec_cmd("systemctl --user start swaync")   -- лише через systemd (інакше два екземпляри змагаються і служба падає)
   hl.exec_cmd("waybar")
+  hl.exec_cmd("env NSHELL_NOBAR=1 qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml")   -- налаштування, гучність, меню kitty (панель — поки waybar)
   hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
   -- hl.exec_cmd("~/.config/hypr/razer-mic.sh")  -- скрипта немає на цьому ПК
   hl.exec_cmd("/usr/lib/pam_kwallet_init")   -- розблоковує KWallet паролем входу (ключ від SDDM/PAM); не запускати kwalletd6 напряму

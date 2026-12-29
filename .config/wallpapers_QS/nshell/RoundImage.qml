@@ -1,0 +1,1 @@
+../shared/RoundImage.qml

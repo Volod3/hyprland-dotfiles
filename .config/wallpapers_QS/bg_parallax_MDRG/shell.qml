@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.UPower
 import QtQuick
 import "wallpaper"
@@ -128,31 +129,21 @@ ShellRoot {
     }
     // курсор опитуємо лише тоді, коли шпалери хоч десь видно (раніше — 30 разів/с завжди)
     readonly property bool cursorPaused: cover.allHidden
-    onCursorPausedChanged: cursorPoll.running = !cursorPaused
-
-    Process {
-        id: cursorPoll
-        running: true
-        command: ["sh", "-c", 'while hyprctl cursorpos; do sleep "$1"; done', "sh", String(shell.cursorPollMs / 1000)]
-        stdout: SplitParser {
-            onRead: line => {
-                const p = line.split(",");
-                if (p.length < 2) return;
-                const x = parseFloat(p[0]);
-                const y = parseFloat(p[1]);
-                if (isFinite(x) && isFinite(y)) {
-                    shell.cursorX = x;
-                    shell.cursorY = y;
-                }
+    Socket {
+        id: curSock
+        path: Hyprland.requestSocketPath
+        onConnectedChanged: if (connected) { write("cursorpos"); flush() }
+        parser: SplitParser {
+            splitMarker: ""
+            onRead: d => {
+                curSock.connected = false      // закрити першими — інакше кожне опитування лишає попередження в журналі
+                const p = d.split(",")
+                const x = parseFloat(p[0]), y = parseFloat(p[1])
+                if (isFinite(x) && isFinite(y)) { if (x !== shell.cursorX) shell.cursorX = x; if (y !== shell.cursorY) shell.cursorY = y }
             }
         }
-        onRunningChanged: if (!running && !shell.cursorPaused) cursorRestart.restart()
     }
-    Timer {
-        id: cursorRestart
-        interval: 2000
-        onTriggered: if (!shell.cursorPaused) cursorPoll.running = true
-    }
+    Timer { interval: shell.cursorPollMs; repeat: true; running: !shell.cursorPaused; onTriggered: { curSock.connected = false; curSock.connected = true } }
 
     // ===== ЗИМОВИЙ РЕЖИМ: стан + щогодинна перевірка «чи вже зима» (авто: грудень–лютий) =====
     ThemeColors { id: tcw }

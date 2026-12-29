@@ -1,0 +1,48 @@
+import Quickshell
+import Quickshell.Hyprland
+import QtQuick
+
+// Меню значка трею у стилі оболонки (з підменю «всередину»)
+Scope {
+    id: tm
+    property var win
+    property var item: null
+    property real x: 0
+    property bool open: false
+    property var stack: []
+    function show() { if (!item) return; stack = [item.menu]; open = true }
+    function hide() { open = false; stack = [] }
+    LazyLoader {
+        active: tm.open
+        PopupWindow {
+            id: pw
+            visible: true
+            color: "transparent"
+            anchor.window: tm.win
+            anchor.rect.x: Math.max(8, tm.x - 8); anchor.rect.y: S.top - 2
+            implicitWidth: 280; implicitHeight: Math.max(20, col.implicitHeight + 16)
+            HyprlandFocusGrab { windows: [pw]; active: true; onCleared: tm.hide() }
+            QsMenuOpener { id: op; menu: tm.stack.length ? tm.stack[tm.stack.length - 1] : null }
+            Rectangle {
+                anchors.fill: parent; radius: S.rCard; color: S.bg; border.width: 1; border.color: S.line
+                Column {
+                    id: col; x: 8; y: 8; width: parent.width - 16
+                    MenuRow { visible: tm.stack.length > 1; icon: "󰅁"; text: "Назад"; onClicked: tm.stack = tm.stack.slice(0, -1) }
+                    Repeater {
+                        model: op.children
+                        MenuRow {
+                            required property var modelData
+                            sep: modelData.isSeparator
+                            text: String(modelData.text || "").replace(/_/g, "").replace(/&(?=\S)/g, "")
+                            image: modelData.icon || ""
+                            off: !modelData.enabled
+                            on: modelData.checkState === Qt.Checked
+                            hint: modelData.hasChildren ? "󰅂" : ""
+                            onClicked: { if (modelData.hasChildren) tm.stack = tm.stack.concat([modelData]); else { modelData.triggered(); tm.hide() } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

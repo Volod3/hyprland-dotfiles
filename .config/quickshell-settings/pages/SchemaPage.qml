@@ -17,13 +17,31 @@ Item {
     id: page
 
     property var schema: []
-    property var vals: ({})
-    readonly property string ctl: Quickshell.shellDir + "/bin/usettings"
+    property var vals: Vals.v          // останні відомі значення — сторінка заповнена одразу, свіжі підтягуються
+    property string find: ""
+    readonly property string ctl: Quickshell.env("HOME") + "/.config/quickshell-settings/bin/usettings"
     property string note: ""
 
     function val(k, d) { const x = vals[k]; return (x === undefined || x === null) ? d : x }
     // «needs»: розділ / рядок показується лише якщо таке залізо є (hw.battery, hw.lid, hw.touchpad, hw.kbdlight, hw.dgpu…)
     function has(o) { return !o || !o.needs || page.val(o.needs, true) !== false }
+
+    // знайдене через пошук: прокрутити до рядка й підсвітити
+    property var hitRow: null
+    onFindChanged: findT.restart()
+    Timer { id: findT; interval: 160; running: page.find !== ""; property int tries: 0
+        onTriggered: {
+            page.hitRow = null
+            if (page.find === "") return
+            const walk = o => { if (o.isRow && o.it.label === page.find) return o; for (const c of o.children) { const r = walk(c); if (r) return r } return null }
+            const r = walk(col)
+            if (!r) { if (++tries < 8) restart(); return }
+            tries = 0
+            page.hitRow = r
+            flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, r.mapToItem(col, 0, 0).y - flick.height / 3))
+            hitOff.restart()
+        } }
+    Timer { id: hitOff; interval: 2600; onTriggered: page.hitRow = null }
 
     function reload() { if (!getP.running) getP.running = true }
     Component.onCompleted: reload()
@@ -141,11 +159,11 @@ Item {
         id: getP
         command: [page.ctl, "get"]
         stdout: StdioCollector {
-            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) page.vals = j.values } catch (e) {} ; page.loaded = true }
+            onStreamFinished: { try { const j = JSON.parse(text); if (j.ok) { page.vals = j.values; Vals.v = j.values } } catch (e) {} ; page.loaded = true }
         }
     }
     // поки вперше вантажаться значення сторінки — угорі крутиться стрілочка (а не порожні / типові значення)
-    property bool loaded: false
+    property bool loaded: Object.keys(Vals.v).length > 0
     Rectangle {
         id: loadBadge
         readonly property bool show: getP.running && !page.loaded
@@ -244,7 +262,7 @@ Item {
                         width: parent.width
                         height: rows.implicitHeight + 12
                         radius: Theme.radius
-                        color: Qt.rgba(0.43, 0.62, 1.0, 0.06)
+                        color: Theme.panel
                         border.width: 1
                         border.color: Theme.strokeSoft
 
@@ -260,7 +278,10 @@ Item {
                                     required property var modelData
                                     required property int index
                                     readonly property var it: modelData
+                                    readonly property bool isRow: true
                                     width: rows.width
+                                    Rectangle { anchors.fill: parent; anchors.leftMargin: -8; anchors.rightMargin: -8; anchors.topMargin: 2; anchors.bottomMargin: 2; radius: 12; color: Theme.accent
+                                                opacity: page.hitRow === row ? 0.18 : 0; Behavior on opacity { NumberAnimation { duration: 300 } } }
                                     property bool open: false        // розгорнутий список (розкладки)
                                     height: it.type === "slider" ? 62
                                           : it.type === "layouts" ? 58 + (open ? 250 : 0)
@@ -660,7 +681,7 @@ Item {
                                                 MouseArea {
                                                     id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
-                                                        Quickshell.execDetached(["qs", "-p", Quickshell.env("HOME") + "/.config/wallpapers_QS/bg_themes/shell.qml", "ipc", "call", "themes", "apply", tcard.t.id])
+                                                        Quickshell.execDetached(["qs", "-p", Quickshell.env("HOME") + "/.config/wallpapers_QS/nshell/shell.qml", "ipc", "call", "themes", "apply", tcard.t.id])
                                                         thReload.restart()
                                                     }
                                                 }

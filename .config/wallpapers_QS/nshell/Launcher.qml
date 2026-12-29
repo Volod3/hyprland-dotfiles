@@ -1,0 +1,133 @@
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// ═══════════════════════════════════════════════════════════════════
+//  Пошук (Win+Space): програми, налаштування, дії, калькулятор, відкриті вікна.
+//  =2*3 або просто приклад — порахувати;  ?запит — шукати в інтернеті;  >команда — виконати
+//  ↑↓ вибір · Enter відкрити · Tab обране
+// ═══════════════════════════════════════════════════════════════════
+Sheet {
+    name: "launcher"; side: "center"; w: 620; topGap: 150; pad: 14
+    body: Component {
+        Column {
+            id: l
+            spacing: 10
+            property int sel: 0
+            FileView { id: idx; path: S.home + "/.config/quickshell-settings/index.json"; blockLoading: true; printErrors: false }
+            readonly property var settings: { try { return JSON.parse(idx.text()) } catch (e) { return [] } }
+            readonly property var actions: [
+                { t: "Заблокувати екран", i: "󰌾", k: "lock блокування", f: () => Sh.run("sleep 0.2; \"" + S.tools + "/lock\"") },
+                { t: "Сон", i: "󰤄", k: "sleep suspend", f: () => Sh.run("systemctl suspend") },
+                { t: "Меню вимкнення", i: "󰐥", k: "вимкнути перезапустити вийти poweroff reboot shutdown logout", f: () => Sh.popup("power") },
+                { t: "Теми", i: "󰏘", k: "themes шпалери", f: () => Sh.themes() },
+                { t: "Буфер обміну", i: "󰅌", k: "clipboard", f: () => Sh.clipboard() },
+                { t: "Режим живлення", i: "󰓅", k: "економія баланс продуктивність power", f: () => Sh.powerModes(10) },
+                { t: "Не турбувати", i: "󰂛", k: "dnd сповіщення", f: () => Sh.dnd = !Sh.dnd },
+                { t: "Знімок області", i: "󰄀", k: "screenshot скріншот", f: () => Sh.run("sleep 0.35; hyprshot -m region --freeze -o \"$HOME/Картинки/Знімки вікон\"") },
+                { t: "Піпетка — колір з екрана", i: "󰈊", k: "color picker", f: () => Sh.run("sleep 0.3; hyprpicker -a") },
+                { t: "Система й процеси", i: "󰄨", k: "диспетчер процесор пам'ять", f: () => Sh.popup("sys") },
+                { t: "Мережа", i: "󰛳", k: "wifi інтернет", f: () => Sh.popup("net") },
+                { t: "Bluetooth", i: "󰂯", k: "блютуз навушники", f: () => Sh.popup("bt") },
+                { t: "Звук", i: "󰕾", k: "гучність мікрофон audio", f: () => Sh.popup("audio") }
+            ]
+            // оцінка збігу: початок назви > початок слова > усередині > літери по порядку
+            function score(q, s) {
+                s = String(s || "").toLowerCase()
+                const i = s.indexOf(q)
+                if (i === 0) return 100 - Math.min(20, s.length / 4)
+                if (i > 0) return /[\s\-_.(«]/.test(s[i - 1]) ? 80 : 55
+                if (q.length < 3) return 0
+                let p = -1, gaps = 0
+                for (const c of q) { const n = s.indexOf(c, p + 1); if (n < 0) return 0; if (p >= 0) gaps += n - p - 1; p = n }
+                return gaps < 6 ? 30 - gaps * 2 : 0
+            }
+            function calc(q) {
+                const e = q.replace(/^=/, "").replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").trim()
+                if (!/^[\d\s+\-*/().%]+$/.test(e) || !/\d/.test(e) || (q[0] !== "=" && !/[+\-*/%]\s*[\d(]/.test(e))) return null
+                try { const v = Function("return (" + e + ")")(); return isFinite(v) ? String(Math.round(v * 1e10) / 1e10) : null } catch (x) { return null }
+            }
+            readonly property var results: {
+                const raw = inp.text.trim(), q = raw.toLowerCase(), out = []
+                if (raw[0] === ">" && raw.length > 1) return [{ kind: "Команда", t: raw.slice(1).trim(), i: "󰆍", f: () => Sh.run(raw.slice(1)) }]
+                const web = s => ({ kind: "Інтернет", t: "Шукати «" + s + "»", i: "󰖟", f: () => Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(s)]) })
+                if (raw[0] === "?" && raw.length > 1) return [web(raw.slice(1).trim())]
+                if (!q) {
+                    const fav = Apps.favs, rest = Apps.list.filter(e => fav.indexOf(e) < 0 && Apps.usage[Apps.key(e)]).sort((a, b) => Apps.usage[Apps.key(b)] - Apps.usage[Apps.key(a)])
+                    const more = fav.length + rest.length < 8 ? Apps.list.filter(e => fav.indexOf(e) < 0 && rest.indexOf(e) < 0) : []
+                    return fav.concat(rest, more).slice(0, 8).map(e => ({ kind: "", t: e.name, s: e.comment || e.genericName, app: e }))
+                }
+                const c = l.calc(raw)
+                if (c !== null) out.push({ kind: "Копіювати", t: c, s: raw, i: "󰃬", w: 999, f: () => Quickshell.execDetached(["wl-copy", c]) })
+                for (const e of Apps.list) {
+                    const w = Math.max(score(q, e.name), score(q, e.genericName) * 0.7, score(q, Apps.key(e)) * 0.8, score(q, (e.keywords || []).join(" ")) * 0.6)
+                    if (w > 0) out.push({ kind: "", t: e.name, s: e.comment || e.genericName, app: e, w: w + Math.min(15, (Apps.usage[Apps.key(e)] || 0) * 2) + 5 })
+                }
+                for (const a of actions) { const w = Math.max(score(q, a.t), score(q, a.k) * 0.8); if (w > 25) out.push(Object.assign({ kind: "Дія", w: w }, a)) }
+                if (q.length > 1) for (const x of settings) {
+                    const w = Math.max(score(q, x.t), score(q, x.h) * 0.6)
+                    if (w > 30) out.push({ kind: "Налаштування", t: x.t, s: x.p, i: "󰒓", w: w * 0.8, f: () => Sh.settings(x.n, x.t) })
+                }
+                out.sort((a, b) => b.w - a.w)
+                const r = out.slice(0, 8)
+                if (r.length < 8) r.push(web(raw))
+                return r
+            }
+            onResultsChanged: sel = 0
+            function go(r) { if (!r) return; if (r.app) Apps.launch(r.app); else { Sh.close(); r.f() } }
+
+            Rectangle {
+                width: parent.width; height: 52; radius: 26; color: S.card
+                Ic { x: 18; height: parent.height; text: "󰍉"; font.pixelSize: 19; color: S.sub }
+                TextInput {
+                    id: inp
+                    anchors.fill: parent; anchors.leftMargin: 52; anchors.rightMargin: 18
+                    verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
+                    color: S.text; font.family: S.sans; font.pixelSize: 17; selectionColor: S.accent; selectedTextColor: S.onAccent
+                    Component.onCompleted: forceActiveFocus()
+                    Dot { visible: !inp.text; height: parent.height; text: "Програми, налаштування, 2+2, ?пошук"; color: S.sub; font.pixelSize: 20 }
+                    Keys.onPressed: e => {
+                        const n = l.results.length
+                        e.accepted = true
+                        if (e.key === Qt.Key_Down || (e.key === Qt.Key_N && e.modifiers & Qt.ControlModifier)) l.sel = (l.sel + 1) % n
+                        else if (e.key === Qt.Key_Up || (e.key === Qt.Key_P && e.modifiers & Qt.ControlModifier)) l.sel = (l.sel + n - 1) % n
+                        else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) l.go(l.results[l.sel])
+                        else if (e.key === Qt.Key_Tab) { const r = l.results[l.sel]; if (r && r.app) Apps.toggleFav(r.app) }
+                        else e.accepted = false
+                    }
+                }
+            }
+            Column {
+                width: parent.width
+                Repeater {
+                    model: l.results
+                    Rectangle {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: l.sel === index
+                        width: parent.width; height: 52; radius: 16
+                        color: on ? S.cardHi : "transparent"
+                        Rectangle { visible: row.on; x: 5; anchors.verticalCenter: parent.verticalCenter; width: 5; height: 5; radius: 3; color: S.red }
+                        Image { visible: !!row.modelData.app; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; sourceSize: Qt.size(60, 60); asynchronous: true
+                                source: row.modelData.app ? Quickshell.iconPath(row.modelData.app.icon, "application-x-executable") : "" }
+                        Ic { visible: !row.modelData.app; x: 18; width: 30; height: parent.height; text: row.modelData.i || ""; font.pixelSize: 20 }
+                        Column {
+                            x: 62; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 62 - 130; spacing: 1
+                            T { width: parent.width; text: row.modelData.t; font.pixelSize: 14; font.weight: Font.DemiBold }
+                            T { width: parent.width; visible: text !== ""; text: row.modelData.s || ""; color: S.sub; font.pixelSize: 11 }
+                        }
+                        Dot { anchors.right: parent.right; anchors.rightMargin: 16; height: parent.height; text: row.modelData.kind; color: S.sub; font.pixelSize: 16 }
+                        MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: l.sel = row.index; onClicked: l.go(row.modelData) }
+                        Ic {
+                            visible: !!row.modelData.app && (row.on || Apps.isFav(row.modelData.app))
+                            anchors.right: parent.right; width: 48; height: parent.height
+                            text: row.modelData.app && Apps.isFav(row.modelData.app) ? "󰓎" : "󰓒"; color: S.sub
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Apps.toggleFav(row.modelData.app) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

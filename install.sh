@@ -47,6 +47,7 @@ for d in "$REPO"/.config/*; do
 done
 cp -a "$REPO"/.local/bin/. "$HOME/.local/bin/"
 cp -a "$REPO"/.local/share/icons/. "$HOME/.local/share/icons/"
+mkdir -p "$HOME/.local/share/fonts" && cp -a "$REPO"/.local/share/fonts/. "$HOME/.local/share/fonts/" && fc-cache -f >/dev/null 2>&1 || true      # Doto, Handjet, Inter (OFL)
 
 # ---------- 3. шляхи й ім'я під тебе ----------
 if [ "$HOME" != "$OLD_HOME" ]; then
@@ -69,7 +70,7 @@ fi
 
 chmod +x "$HOME"/.config/wallpapers_QS/tools/* "$HOME"/.config/wallpapers_QS/bg_popups/popctl \
          "$HOME"/.config/theme-switch/bin/* "$HOME"/.config/quickshell-settings/bin/* \
-         "$HOME"/.config/waybar/*.sh "$HOME"/.local/bin/* 2>/dev/null || true
+         "$HOME"/.config/kitty/menuctl "$HOME"/.config/wallpapers_QS/system/* "$HOME"/.config/waybar/*.sh "$HOME"/.local/bin/* 2>/dev/null || true
 
 # тема за замовчуванням (перегенерує settings.json шпалер, кольори waybar / kitty / рамок)
 "$HOME/.config/wallpapers_QS/tools/theme" set mountains >/dev/null 2>&1 || true

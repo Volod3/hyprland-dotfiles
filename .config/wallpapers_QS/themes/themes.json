@@ -1,6 +1,52 @@
 {
  "themes": [
   {
+   "id": "nothing",
+   "name": "Nothing",
+   "icon": "󰝥",
+   "wallpaper": "nothing",
+   "strength": 16,
+   "palette": {
+    "bg": "#000000",
+    "accent": "#f4f4f4",
+    "accent2": "#d71921",
+    "text": "#f4f4f4",
+    "sub": "#8e8e8e",
+    "warn": "#ff5a5f",
+    "good": "#f4f4f4",
+    "onAccent": "#000000",
+    "border": "#ffffff",
+    "signal": "#d71921"
+   },
+   "viz": [
+    "#f4f4f4",
+    "#3a3a3a"
+   ],
+   "term": "#000000",
+   "borders": [
+    "#f4f4f4",
+    "#f4f4f4"
+   ],
+   "flatBorder": true,
+   "visualizer": {
+    "enabled": false
+   },
+   "clock": {
+    "format": "hh:mm",
+    "y": 330,
+    "color": "#f4f4f4",
+    "font": {
+     "family": "Doto",
+     "size": 300,
+     "weight": 900,
+     "style": "Black"
+    }
+   },
+   "player": {
+    "enabled": false
+   }
+  },
+  {
    "id": "sky",
    "name": "Небо й хмари",
    "icon": "󰖐",

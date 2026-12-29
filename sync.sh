@@ -3,7 +3,7 @@
 #   ./sync.sh          копіює, прибирає резервні копії / кеші / особисте, показує git status
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
-DIRS=(hypr waybar kitty fish fastfetch swaync wofi wlogout cava btop mpv quickshell-settings
+DIRS=(hypr waybar kitty fish bash fastfetch swaync wofi wlogout cava btop mpv quickshell-settings
       quickshell-launcher quickshell-cc theme-switch wallpapers_QS gtk-3.0 gtk-4.0)
 
 for d in "${DIRS[@]}"; do
@@ -16,6 +16,8 @@ for f in claude-phone.service; do
     [ -f "$HOME/.config/systemd/user/$f" ] && cp -a "$HOME/.config/systemd/user/$f" "$REPO/.config/systemd/user/"
 done
 cp -a "$HOME/.local/share/icons/Glass" "$HOME/.local/share/icons/Minimal" "$REPO/.local/share/icons/" 2>/dev/null || true
+
+mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "$REPO/.local/share/fonts/" 2>/dev/null || true
 
 cd "$REPO/.config"
 # резервні копії, кеші, логи, особисте

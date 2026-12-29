@@ -207,7 +207,7 @@ Item {
         Timer { id: fDisarm; interval: 6000; onTriggered: if (factory.stage === 1) factory.stage = 0 }
         Process {
             id: fProc
-            command: [Quickshell.shellDir + "/bin/usettings", "reset-all"]
+            command: [Quickshell.env("HOME") + "/.config/quickshell-settings/bin/usettings", "reset-all"]
             stdout: StdioCollector {
                 onStreamFinished: { try { factory.backup = JSON.parse(text).backup || "" } catch (e) {} ; factory.stage = 3 }
             }

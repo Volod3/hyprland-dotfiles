@@ -442,7 +442,16 @@ CMD_RULES = [
     (r"hyprshot\s+-m\s+region", "Скріншот ділянки екрана", "shots"),
     (r"hyprshot\s+-m\s+output", "Скріншот усього екрана", "shots"),
     (r"wofi\s+--show\s+drun", "Меню запуску застосунків (wofi)", "apps"),
-    (r"^wofi$", "Меню wofi", "apps"),
+    (r"osdctl volume up", "Гучність +", "media"), (r"osdctl volume down", "Гучність −", "media"), (r"osdctl volume mute", "Звук: вимкнути / увімкнути", "media"),
+    (r"osdctl mic", "Мікрофон: вимкнути / увімкнути", "media"), (r"osdctl brightness up", "Яскравість +", "media"), (r"osdctl brightness down", "Яскравість −", "media"),
+    (r"osdctl kbd.*down", "Підсвітка клавіатури −", "media"), (r"osdctl kbd", "Підсвітка клавіатури", "media"),
+    (r"tools/touchpad on", "Тачпад: увімкнути", "apps"), (r"tools/touchpad off", "Тачпад: вимкнути", "apps"), (r"tools/airplane", "Режим «у літаку»", "apps"),
+    (r"usettings lid", "Кришка ноутбука", "apps"), (r"kcalc", "Калькулятор", "apps"), (r"systemctl suspend", "Сон", "apps"), (r"xdg-open https", "Браузер", "apps"), (r"xdg-email", "Пошта", "apps"),
+    (r"minimizeRunTelegram", "Telegram", "apps"),
+    (r"ipc call launcher", "Пошук: програми, налаштування, дії", "apps"),
+    (r"ipc call sidepanel", "Бокова панель", "apps"),
+    (r"tools/minimize", "Згорнути / повернути вікно", "windows"),
+    (r"tools/lock", "Заблокувати екран", "apps"),
     (r"pavucontrol", "Керування звуком (pavucontrol)", "apps"),
     (r"google-chrome", "Браузер Google Chrome", "apps"),
     (r"flatpak run com\.ktechpit\.whatsie", "WhatsApp (Whatsie)", "apps"),
@@ -661,6 +670,10 @@ def cmd_binds():
         combo = pretty_combo(str(eval_expr(args[0], aliases, scope)))
         action, group, detail = describe_action(args[1], aliases, scope)
         opts = args[2] if len(args) > 2 else ""
+        if action.startswith("Команда: "):          # людський опис — з коментаря в кінці рядка
+            note = text[len(clean.rstrip()):].strip().lstrip("-").strip()
+            if note:
+                action = note[0].upper() + note[1:]
         if "long_press" in opts:
             action += " · довге натискання"
         items.append({

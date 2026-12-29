@@ -141,7 +141,7 @@ def on(manual=False, pids=None):
           "hypr": {o: hypr_get(o) for o in HYPR_OPTS},
           "pet": bool(pgrep(PET)), "parallax": bool(pgrep(PARALLAX)),
           "profile": sh(["powerprofilesctl", "get"]).strip(),
-          "dnd": sh(["swaync-client", "-D"]).strip() == "true",
+          "dnd": sh([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-D"]).strip() == "true",
           "idle": bool(sh(["pgrep", "-x", "hypridle"]).strip()),
           "hermes": sh(["systemctl", "--user", "is-active", "hermes-gateway.service"]).strip() == "active",
           }
@@ -153,7 +153,7 @@ def on(manual=False, pids=None):
     for o in HYPR_OPTS:
         hypr_set(o, o == "misc:vfr")        # vfr лишаємо увімкненим (менше зайвих кадрів робочого столу)
     sh(["powerprofilesctl", "set", "performance"])
-    sh(["swaync-client", "-dn"])                       # «Не турбувати»
+    sh([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-dn"])                       # «Не турбувати»
     # Mission Center лишається у фоні після закриття вікна й їсть 5–7% процесора — гасимо, якщо вікна немає
     if "missioncenter" not in sh(["hyprctl", "clients", "-j"]).lower():
         sh(["pkill", "-x", "missioncenter"])
@@ -174,7 +174,7 @@ def on(manual=False, pids=None):
     freed = drop_ollama_cache() // (1024 * 1024)
     sh(["pkill", "-f", "cava -p .*/waybar-cava.conf"])     # хвилька в waybar (cava.sh побачить гру й засне)
     log("звільнено кеш моделі ~%d МБ" % freed)
-    sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_osd/shell.qml"), "ipc", "call", "osd", "event", "game",
+    sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
         "Ігровий режим", "звільнено %d МБ · ефекти вимкнено · «Потужність»" % freed])
     log("ON" + (" (вручну)" if manual else ""))
 
@@ -189,7 +189,7 @@ def off():
     if st.get("profile"):
         sh(["powerprofilesctl", "set", st["profile"]])
     if not st.get("dnd"):
-        sh(["swaync-client", "-df"])
+        sh([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-df"])
     if st.get("idle", True) and not sh(["pgrep", "-x", "hypridle"]).strip():
         spawn(["hypridle", "-c", os.path.join(HOME, ".config/hypr/hypridle.conf")])
 
@@ -206,7 +206,7 @@ def off():
     # animations:enabled повернув і крутіння рамки — powerd знову застосує політику (від батареї — нерухома),
     # 60 Гц від батареї та Ambilight від батареї
     spawn([os.path.join(QS, "tools/powerd"), "apply"])
-    sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_osd/shell.qml"), "ipc", "call", "osd", "event", "game",
+    sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
         "Ігровий режим вимкнено", "пет, шпалери й ефекти повернулись"])
     log("OFF")
 

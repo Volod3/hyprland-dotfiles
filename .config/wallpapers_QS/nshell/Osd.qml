@@ -1,0 +1,210 @@
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import QtQuick
+
+// ═══════════════════════════════════════════════════════════════════
+//  Спливаючі віконця на дії (OSD, як у KDE Plasma): гучність, мікрофон, яскравість, підсвітка клавіатури,
+//  зарядка підключена/відключена, флешку підключено/від'єднано/можна витягати, розкладка клавіатури.
+//  Самі стежать за: зарядкою (udev), флешками (tools/devices watch), розкладкою (Hyprland), підсвіткою (sysfs).
+//  Ззовні (tools/osdctl, tools/devices):
+//    qs -p ~/.config/wallpapers_QS/bg_osd/shell.qml ipc call osd level  volume 45 0      (тип, %, вимкнено 0/1)
+//    ... ipc call osd event    usb "Флешку підключено" "Kingston · 32 ГБ"
+//    ... ipc call osd progress usb "Дописую дані" 42 "залишилось 120 МБ"
+// ═══════════════════════════════════════════════════════════════════
+Scope {
+    id: root
+
+    readonly property color cBg: S.a(S.bg, 1)
+    readonly property color cBorder: S.line
+    readonly property color cAccent: S.accent
+    readonly property color cPink: S.accent2
+    readonly property color cText: S.text
+    readonly property color cSub: S.sub
+    readonly property color cWarn: S.warn
+    readonly property color cGood: S.good
+    readonly property string iconFont: S.icon
+
+    property bool shown: false
+    property string icon: ""
+    property color iconColor: cAccent
+    property string title: ""
+    property string sub: ""
+    property real value: -1          // 0..1 — смужка; -1 — без смужки
+    property bool muted: false
+    property int bump: 0             // лічильник для «підстрибування» при новій події
+
+    function show(ic, col, ti, su, val, mut, ms) {
+        root.icon = ic; root.iconColor = col; root.title = ti; root.sub = su
+        root.value = val; root.muted = !!mut
+        root.bump++
+        root.shown = true
+        hideT.interval = ms || 1800
+        hideT.restart()
+    }
+    Timer { id: hideT; onTriggered: root.shown = false }
+
+    // звуки інтерфейсу (tools/sfx — під поточну тему)
+    function sfx(ev) { if (ev) Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", ev]) }
+    function eventSfx(kind, title) {
+        if (kind === "error") return "error"
+        if (kind === "game") return title.indexOf("вимкнено") >= 0 ? "game-off" : "game-on"
+        if (kind === "ac") return "plug"
+        if (kind === "usb") return "usb-in"
+        if (kind === "usb-off") return "usb-out"
+        if (kind === "usb-ok" || kind === "battery" || kind === "eco" || kind === "info") return "notify"
+        return ""
+    }
+
+    function levelIcon(kind, v, m) {
+        if (kind === "volume") return m || v <= 0 ? "󰝟" : v < 34 ? "󰕿" : v < 67 ? "󰖀" : "󰕾"
+        if (kind === "mic") return m ? "󰍭" : "󰍬"
+        if (kind === "brightness") return v < 34 ? "󰃞" : v < 67 ? "󰃟" : "󰃠"
+        if (kind === "kbd") return v <= 0 ? "󰌌" : "󰌌"
+        return "󰋽"
+    }
+    readonly property var levelTitle: ({ volume: "Гучність", mic: "Мікрофон", brightness: "Яскравість", kbd: "Підсвітка клавіатури" })
+    readonly property var eventIcon: ({ usb: "󱊞", "usb-off": "󱊟", "usb-ok": "󰕓", ac: "󰚥", battery: "󰁹", layout: "󰌌",
+                                        error: "󰀦", game: "󰊴", touchpad: "󰍽", "touchpad-off": "󰍾", airplane: "󰀝", eco: "󰌪", info: "󰋽", dnd: "󰂛" })
+
+    IpcHandler {
+        target: "osd"
+        function level(kind: string, percent: int, muted: int): void {
+            const p = Math.max(0, Math.min(100, percent))
+            root.show(root.levelIcon(kind, p, muted), muted ? root.cSub : root.cAccent, root.levelTitle[kind] || kind,
+                      muted ? "вимкнено" : p + "%", p / 100, muted, 1500)
+        }
+        function event(kind: string, title: string, sub: string): void {
+            root.sfx(root.eventSfx(kind, title))
+            root.show(root.eventIcon[kind] || "󰋽", kind === "error" ? root.cWarn : (kind === "usb-ok" || kind === "ac") ? root.cGood : root.cAccent,
+                      title, sub, -1, false, 3200)
+        }
+        function progress(kind: string, title: string, percent: int, sub: string): void {
+            root.show(root.eventIcon[kind] || "󰋽", root.cAccent, title, sub, Math.max(0, Math.min(100, percent)) / 100, false, 2500)
+        }
+    }
+
+    // ── зарядка підключена / відключена ──
+    property int acOnline: -1
+
+    Process {
+        id: batP
+        command: ["python3", "-c", "import glob,json,os; p=os.path.expanduser('~/.config/hypr/user-settings.json'); d=json.load(open(p)) if os.path.exists(p) else {}; bats=sorted(glob.glob('/sys/class/power_supply/BAT*/capacity')); print(open(bats[0]).read().strip() if (d.get('notify.battery_osd', False) and bats) else '')"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const pct = text.trim()
+                if (!pct) return
+                const on = root.acOnline === 1
+                root.sfx(on ? "plug" : "unplug")
+                root.show(on ? "󰂄" : "󰁹", on ? root.cGood : root.cAccent, on ? "Зарядку підключено" : "Зарядку відключено",
+                          "батарея " + pct + "%", -1, false, 2600)
+            }
+        }
+    }
+
+    // ── підсвітка клавіатури (змінюється й клавішами Fn самим ноутбуком) ──
+    property string kbdPath: ""
+    property int kbdMax: 0
+    property int kbdLast: -1
+    Process {
+        running: true
+        command: ["sh", "-c", "for d in /sys/class/leds/*kbd_backlight*; do [ -e $d/brightness ] && echo $d $(cat $d/max_brightness) && break; done"]
+        stdout: StdioCollector { onStreamFinished: { const p = text.trim().split(" "); if (p.length === 2) { root.kbdPath = p[0]; root.kbdMax = Number(p[1]) } } }
+    }
+
+    // sysfs про зміну не повідомляє — читаємо файл раз на секунду (без запуску процесів)
+    FileView {
+        id: kbF
+        path: root.kbdPath.length ? root.kbdPath + "/brightness" : ""
+        blockLoading: true; printErrors: false
+        onLoaded: {
+            const k = Number(text())
+            if (isNaN(k) || root.kbdMax <= 0) return
+            if (root.kbdLast !== -1 && k !== root.kbdLast)
+                root.show("󰌌", k > 0 ? S.accent : S.sub, "Підсвітка клавіатури", "", k / root.kbdMax, k === 0, 1500)
+            root.kbdLast = k
+        }
+    }
+    Timer { interval: 1000; running: root.kbdPath.length > 0; repeat: true; onTriggered: kbF.reload() }
+    Connections { target: Stat; function onAcChanged() { root.acOnline = Stat.ac ? 1 : 0; batP.running = true } }
+
+    // ── флешки ──
+    function usbCheck() { usbP.running = true }
+    Component.onCompleted: usbCheck()
+    Process { id: usbP; command: [S.tools + "/devices", "waybar"]; stdout: StdioCollector { onStreamFinished: { try { Sh.usb = !!JSON.parse(text).text } catch (e) {} } } }
+    Process {
+        running: true
+        command: [Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/devices", "watch"]
+        stdout: SplitParser {
+            onRead: (line) => {
+                let e = null
+                try { e = JSON.parse(line) } catch (x) { return }
+                root.usbCheck()
+                if (e.ev === "added") root.sfx("usb-in")
+                if (e.ev === "removed") root.sfx("usb-out")
+                if (e.ev === "added") root.show("󱊞", root.cAccent, "Підключено «" + e.label + "»", e.size + " · меню — у панелі вгорі", -1, false, 3500)
+                else if (e.ev === "removed") root.show("󱊟", root.cSub, "Від'єднано «" + e.label + "»", "", -1, false, 2200)
+            }
+        }
+    }
+
+    // ── розкладка клавіатури ──
+    Connections {
+        target: Hyprland
+        function onRawEvent(ev) {
+            if (ev.name !== "activelayout") return
+            const parts = String(ev.data).split(",")
+            const lay = parts.slice(1).join(",")
+            const short = ({ "Ukrainian": "UA", "English (US)": "EN", "English (UK)": "EN", "Russian": "RU", "Polish": "PL", "German": "DE" })[lay] || lay.slice(0, 2).toUpperCase()
+            root.show("󰌌", root.cAccent, short, lay, -1, false, 1100)
+        }
+    }
+
+    // ═════════════ саме віконце ═════════════
+    LazyLoader {
+        active: root.shown || osdHold.running
+        PanelWindow {
+            color: "transparent"
+            screen: Sh.screen
+            anchors { bottom: true }
+            margins { bottom: 90 }
+            implicitWidth: 380; implicitHeight: 72
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "nshell"
+            mask: Region {}
+            Rectangle {
+                id: card
+                anchors.horizontalCenter: parent.horizontalCenter
+                property bool up: false
+                Component.onCompleted: up = true
+                readonly property bool on: up && root.shown
+                y: on ? 6 : 22
+                width: root.value >= 0 ? 340 : Math.min(376, Math.max(110, info.x + info.implicitWidth + 28)); height: 58; radius: 29
+                color: S.bg; border.width: 1; border.color: S.line
+                opacity: on ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: S.fast } }
+                Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutCubic } }
+                Rectangle { x: 8; y: 8; width: 42; height: 42; radius: 21; color: S.card
+                            Ic { anchors.centerIn: parent; text: root.icon; font.pixelSize: 19; color: root.iconColor } }
+                Column {
+                    id: info; visible: root.value < 0; x: 62; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                    T { text: root.title; font.weight: Font.DemiBold; font.pixelSize: 14; width: Math.min(implicitWidth, 290) }
+                    T { visible: text !== ""; text: root.sub; color: S.sub; font.pixelSize: 11; width: Math.min(implicitWidth, 290) }
+                }
+                Row {
+                    visible: root.value >= 0; x: 64; anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    Repeater { model: 30
+                        Rectangle { required property int index
+                            readonly property bool lit: index < Math.round(root.value * 30)
+                            width: 3; radius: 1.5; height: lit ? 20 : 8; anchors.verticalCenter: parent.verticalCenter
+                            color: lit ? (root.muted ? S.sub : S.accent) : S.line } }
+                }
+                Dot { visible: root.value >= 0; anchors.right: parent.right; anchors.rightMargin: 20; height: parent.height; text: Math.round(root.value * 100); font.pixelSize: 23; color: root.muted ? S.sub : S.text }
+            }
+        }
+    }
+    Timer { id: osdHold; interval: 200 }
+    onShownChanged: if (!shown) osdHold.restart()
+}

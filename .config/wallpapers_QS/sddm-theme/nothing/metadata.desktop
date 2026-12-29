@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=Nothing
+Description=Мінімалістичний екран входу nshell: кольори й фон беруться з поточної теми робочого столу
+Author=voltimeter
+Type=sddm-theme
+Version=2.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=nothing
+Theme-API=2.0
+QtVersion=6

@@ -17,7 +17,7 @@ QtObject {
     readonly property color _bg: _p.bg || "#12141c"
     readonly property string name: { try { return JSON.parse(_f.text()).name || "" } catch (e) { return "" } }
 
-    readonly property color bg0: Qt.darker(_bg, 1.25)
+    readonly property color bg0: Qt.darker(_bg, 1.0)
     readonly property color bg1: _bg
     readonly property color panel: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.05))
     readonly property color panelHi: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.09))
@@ -33,7 +33,9 @@ QtObject {
     readonly property color stroke: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.14))
     readonly property color strokeSoft: Qt.tint(_bg, Qt.rgba(1, 1, 1, 0.09))
 
-    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string mono: "Inter"            // текст (назва лишилась історична)
+    readonly property string icon: "JetBrainsMono Nerd Font"
+    readonly property string dot: "Handjet"
     readonly property int radius: 18
     readonly property int radiusSm: 10
 }

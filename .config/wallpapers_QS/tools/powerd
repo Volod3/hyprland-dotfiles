@@ -89,7 +89,7 @@ GPU_ENV = {
 
 def osd_event(kind, title, sub):
     """Спливаюче віконце (bg_osd), як у KDE."""
-    subprocess.Popen(["qs", "-p", os.path.join(QS, "bg_osd/shell.qml"), "ipc", "call", "osd", "event", kind, title, sub],
+    subprocess.Popen(["qs", "-p", os.path.join(QS, "nshell/shell.qml"), "ipc", "call", "osd", "event", kind, title, sub],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -621,6 +621,8 @@ def batt_apply(bs, force=False):
         return
     want = batt_target(bs)
     bs["target"] = want
+    if read("/var/lib/nshell/battery-limit") != str(want):      # його читає nshell-battery.service: ставить ліміт ще до входу в сеанс
+        write("/var/lib/nshell/battery-limit", want)
     if not force and batt_overcharging(want) and time.time() - bs.get("reapplied", 0) > 300:
         force = True
         log("заряджається понад ліміт (%d%% > %d%%) — прошивка скинула ліміт" % (capacity(), want))

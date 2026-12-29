@@ -65,10 +65,15 @@ def vnc_running():
 
 
 def status():
-    try:
-        st = json.loads(root("status"))
-    except ValueError:
-        st = {}
+    if sh(["pgrep", "-x", "tailscaled"])[0] == 0:
+        try:
+            st = json.loads(root("status"))
+        except ValueError:
+            st = {}
+    else:       # tailscaled не працює: його клієнт чекав би 2 с; усе потрібне видно й без нього
+        st = {"autologin": os.path.exists("/etc/sddm.conf.d/30-autologin.conf"),
+              "tailscale": sh(["systemctl", "is-enabled", "tailscaled"])[1].strip() == "enabled",
+              "ssh": bool(cfg("remote.ssh"))}
     _, cp = sh(["systemctl", "--user", "is-enabled", "claude-phone.service"])
     return {
         "remote.autologin": bool(st.get("autologin")),

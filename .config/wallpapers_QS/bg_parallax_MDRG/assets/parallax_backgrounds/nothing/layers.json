@@ -1,0 +1,19 @@
+{
+ "layers": [
+  {
+   "file": "./assets/parallax_backgrounds/nothing/layer00.png",
+   "crop": true,
+   "depth": 0.1
+  },
+  {
+   "file": "./assets/parallax_backgrounds/nothing/layer01.png",
+   "crop": true,
+   "depth": 0.45
+  },
+  {
+   "file": "./assets/parallax_backgrounds/nothing/layer02.png",
+   "crop": true,
+   "depth": 1.0
+  }
+ ]
+}

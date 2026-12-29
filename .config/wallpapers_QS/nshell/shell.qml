@@ -1,0 +1,56 @@
+//@ pragma Env QS_NO_RELOAD_POPUP=1
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import QtQuick
+import "settings"
+
+// ═══════════════════════════════════════════════════════════════════
+//  nshell — уся оболонка робочого столу в одному процесі:
+//  панель, бокова панель, пошук, меню, сповіщення, OSD, вікна звуку / мережі / системи, буфер, теми, налаштування.
+//  Окремо працюють лише шпалери (bg_parallax_MDRG), пет (bg_pet) і екран блокування (bg_lock).
+//  Кольори й шрифти — S.qml.  Керування:  tools/nsh <що> [аргументи]
+// ═══════════════════════════════════════════════════════════════════
+ShellRoot {
+    id: root
+    LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
+    Menu {}
+    Dash {}
+    Launcher {}
+    Notifs {}
+    Osd {}
+    Popups {}
+    Clipboard {}
+    Themes {}
+
+    // ── налаштування: створюються при відкритті, після закриття звільняють пам'ять ──
+    property bool setOpen: false
+    property int setPage: 4
+    property string setFind: ""
+    function settings(page, find) {
+        if (page < 0 && setOpen) { setOpen = false; return }
+        if (page >= 0) { setPage = page; if (setL.item) { setL.item.find = ""; setL.item.page = page; setL.item.find = find } }
+        setFind = page >= 0 ? find : ""
+        Sh.close()
+        setOpen = true
+    }
+    Connections { target: Sh; function onSettings(page, find) { root.settings(page, find) } }
+    LazyLoader {
+        id: setL
+        active: root.setOpen
+        Settings { page: root.setPage; find: root.setFind; onCloseReq: root.setOpen = false; onPageChanged: root.setPage = page }
+    }
+
+    IpcHandler {
+        target: "settings"
+        function toggle(): void { root.settings(-1, "") }
+        function open(): void { if (!root.setOpen) root.settings(-1, "") }
+        function openPage(index: int): void { root.settings(index, "") }
+        function find(index: int, label: string): void { root.settings(index, label) }      // відкрити й підсвітити пункт
+        function closeWindow(): void { root.setOpen = false }
+        function isOpen(): bool { return root.setOpen }
+    }
+    IpcHandler { target: "sidepanel"; function toggle(): void { Sh.toggle("dash") } function close(): void { Sh.close() } }
+    IpcHandler { target: "launcher"; function toggle(): void { Sh.toggle("launcher") } }
+    IpcHandler { target: "menu"; function arch(): void { Sh.archMenu(10) } function power(): void { Sh.powerModes(10) } }
+}

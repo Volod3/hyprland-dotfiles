@@ -366,7 +366,36 @@ def disk_io():
             "write": round(max(0, cur["wr"] - prev["wr"]) * 512 / dt / 1e6, 1)}
 
 
+def proc_table(dt=0.35):
+    """Навантаження процесів за двома знімками /proc — замість top (той сам займав 0,6 с)."""
+    tick, page = os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE")
+    def snap():
+        t = {}
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            s = read(f"/proc/{pid}/stat")
+            e = s.rfind(")")
+            if e < 0:
+                continue
+            f = s[e + 2:].split()
+            t[int(pid)] = (s[s.find("(") + 1:e], int(f[11]) + int(f[12]), int(f[21]) * page / 1048576)
+        return t
+    a, t0 = snap(), time.monotonic()
+    time.sleep(dt)
+    b, el = snap(), time.monotonic() - t0
+    return [(pid, n, 100 * (c - a[pid][1]) / tick / el if pid in a else 0.0, m) for pid, (n, c, m) in b.items() if m > 0]
+
+
+def nvidia_query():
+    return run(["nvidia-smi", "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw",
+                "--format=csv,noheader,nounits"], timeout=3)
+
+
 def sysinfo():
+    from concurrent.futures import ThreadPoolExecutor
+    ex = ThreadPoolExecutor(max_workers=4)
+    f_procs, f_cpu, f_io = ex.submit(proc_table), ex.submit(cpu_percent), ex.submit(disk_io)      # усі заміри — одночасно
     res = {}
     # батарея / зарядка — за типом пристрою (назви бувають BAT0, BAT1, CMB0, ACAD, AC, ADP1…)
     psd = "/sys/class/power_supply"
@@ -424,16 +453,17 @@ def sysinfo():
         res["battery"] = {"pct": pct, "status": status, "watts": watts, "health": health, "eta": eta,
                           "limit": int(read(bat + "/charge_control_end_threshold") or 100),
                           "ac": read((mains or "/nonexistent") + "/online", "0") == "1"}
-    _, p, _ = run(["powerprofilesctl", "get"], timeout=3)
-    res["profile"] = p.strip()
-    res["cpu"] = cpu_percent()
+    _, p, _ = run(["busctl", "get-property", "org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+                   "org.freedesktop.UPower.PowerProfiles", "ActiveProfile"], timeout=3)
+    res["profile"] = (re.findall(r'"([\w-]+)"', p) or [""])[0]
+    res["cpu"] = f_cpu.result()
     mem = {}
     for line in open("/proc/meminfo"):
         k, v = line.split(":")
         mem[k] = int(v.split()[0])
     res["ram"] = {"used": round((mem["MemTotal"] - mem["MemAvailable"]) / 1048576, 1),
                   "total": round(mem["MemTotal"] / 1048576, 1)}
-    res["io"] = disk_io()
+    res["io"] = f_io.result()
     st = os.statvfs("/")
     res["disk"] = {"used": round((st.f_blocks - st.f_bfree) * st.f_frsize / 1e9),
                    "total": round(st.f_blocks * st.f_frsize / 1e9)}
@@ -451,7 +481,7 @@ def sysinfo():
             vals = []
             for _ in range(3):
                 vals.append(int(read(f, "0") or 0))
-                time.sleep(0.08)
+                time.sleep(0.02)
             temp = round(sorted(vals)[1] / 1000)
             break
     res["temp"] = temp
@@ -478,8 +508,7 @@ def sysinfo():
                 gpus.append({"name": "NVIDIA", "sleeping": True, "util": 0, "temp": None, "kind": "dgpu"})
                 continue
             if shutil.which("nvidia-smi"):
-                c, o, _ = run(["nvidia-smi", "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw",
-                               "--format=csv,noheader,nounits"], timeout=3)
+                c, o, _ = nvidia_query()
                 if c == 0 and o.strip():
                     f = [x.strip() for x in o.strip().split("\n")[0].split(",")]
                     num = lambda x: round(float(x)) if re.match(r"^[\d.]+$", x) else 0  # noqa: E731
@@ -490,30 +519,18 @@ def sysinfo():
     res["gpu"] = dg            # для пета (статус системи)
     up = float(read("/proc/uptime", "0").split()[0])
     res["uptime"] = f"{int(up // 3600)} год {int(up % 3600 // 60)} хв"
-    # top з двома ітераціями: друга показує ПОТОЧНЕ навантаження (ps дає середнє за весь час)
-    _, o, _ = run(["env", "LC_ALL=C", "top", "-b", "-n", "2", "-d", "0.4", "-o", "%CPU", "-w", "200"], timeout=4)
-    blocks = o.split("\n\n")
-    last = o[o.rfind("PID"):] if "PID" in o else ""
     # групуємо за програмою (усі процеси Chrome / VS Code / Telegram разом) і сортуємо за «жерінням»:
     # процесор + пам'ять (200 МБ ≈ 1% процесора), щоб і в простої нагорі були справжні пожирачі, а не дріб'язок
     groups = {}
-    for line in last.splitlines()[1:]:
-        f = line.split()
-        if len(f) < 12 or f[11] in ("top", "popctl", "python3"):
+    for pid, name, cpu, mem in f_procs.result():
+        if pid == os.getpid():
             continue
-        try:
-            res_kb = f[5]
-            mem = float(res_kb[:-1]) * (1024 if res_kb.endswith("g") else 1) if res_kb[-1] in "mg" else int(res_kb) / 1024
-            cpu = float(f[8].replace(",", "."))
-            pid = int(f[0])
-        except (ValueError, IndexError):
-            continue
-        name = " ".join(f[11:])[:24]
+        name = name[:24]
         if name == "qs":                           # оболонки Quickshell — окремо: «qs · bg_pet»
-            m = re.search(r"wallpapers_QS/([^/]+)/|quickshell-([^/]+)/|config/([^/]+)/shell\.qml", read(f"/proc/{f[0]}/cmdline", "").replace("\0", " "))
+            m = re.search(r"wallpapers_QS/([^/]+)|quickshell-([^/]+)/|config/([^/]+)/shell\.qml", read(f"/proc/{pid}/cmdline", "").replace("\0", " "))
             if m:
                 name = "qs · " + next(x for x in m.groups() if x).replace("bg_", "")
-        pss = read(f"/proc/{f[0]}/smaps_rollup", "")   # реальна частка пам'яті (спільні бібліотеки не рахуються двічі)
+        pss = read(f"/proc/{pid}/smaps_rollup", "") if mem > 40 else ""   # реальна частка пам'яті (спільні бібліотеки не рахуються двічі)
         mp = re.search(r"^Pss:\s+(\d+)", pss, re.M)
         if mp:
             mem = int(mp.group(1)) / 1024

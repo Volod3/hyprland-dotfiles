@@ -1,7 +1,7 @@
 # 🌌 Hyprland dotfiles — «dark glass»
 
 Робочий стіл на **Arch Linux + Hyprland (Lua-конфіг) + Quickshell** у стилі «темне скло»:
-анімовані паралакс-шпалери з візуалізатором музики, 5 тем, що перефарбовують увесь інтерфейс,
+анімовані паралакс-шпалери з візуалізатором музики, 6 тем, що перефарбовують увесь інтерфейс,
 бокова панель як у KDE, буфер обміну, екран блокування, OSD, меню пристроїв і ще купа всього.
 
 ![Небо й хмари](screenshots/sky.png)
@@ -28,6 +28,31 @@
 | **Меню живлення (Win+M)** | **OSD гучності** |
 | ![](screenshots/ui/panel-power.png) | ![](screenshots/ui/osd.png) |
 
+## Нова оболонка nshell (стиль Nothing)
+
+Один процес Quickshell замість waybar, swaync, wofi і п'яти окремих вікон: панель, бокова панель, пошук
+(програми, налаштування, калькулятор), сповіщення, OSD, буфер, теми, налаштування з пошуком.
+
+| Бокова панель | Пошук | Меню kitty |
+|---|---|---|
+| ![](screenshots/ui/nshell-dash.png) | ![](screenshots/ui/nshell-launcher.png) | ![](screenshots/ui/kitty-menu.png) |
+
+Поки що вона вмикається окремо, стара панель лишається типовою:
+
+```bash
+~/.config/wallpapers_QS/tools/nsh switch                       # перейти на nshell
+~/.config/wallpapers_QS/tools/theme set nothing                # чорно-біла тема з крапковим місяцем
+~/.config/wallpapers_QS/tools/nsh rollback                     # повернути waybar і swaync
+sudo ~/.config/wallpapers_QS/system/nshell-root                # екран входу в кольорах теми + ліміт заряду одразу при старті
+```
+
+## Термінал (kitty + fish)
+
+- **Правий клік**: копіювати, вставити, скопіювати вивід останньої команди чи весь екран, увійти в bash. У програмах, що самі ловлять мишу, — **Shift+правий клік**.
+- **Ctrl+Alt+B** або `bash`: увійти в bash; ще раз **Ctrl+Alt+B**, `exit` чи **Ctrl+D** — назад у fish. Тека й експортовані змінні переходять разом з тобою.
+- `b <команда>`: виконати одну команду в bash.
+- Команда, яку fish не розуміє (`for … do … done`, `$((2+2))`, `[[ … ]]`, `<(…)`), сама виконується через bash. Вимкнути: `set -U bash_redirect off`.
+
 ## Що всередині
 
 | Тека | Що це |
@@ -45,8 +70,9 @@
 | ├ `sddm-theme/glass` | тема екрана входу SDDM |
 | └ `boot-splash/archglass` | заставка завантаження Plymouth |
 | `.config/quickshell-settings` | вікно налаштувань (**Win+I**): теми, дисплеї, курсор, диски, батарея… |
+| └ `nshell` | нова оболонка (див. вище) |
 | `.config/waybar` | верхня панель |
-| `.config/kitty`, `.config/fish`, `.config/fastfetch` | термінал, оболонка, fetch |
+| `.config/kitty`, `.config/fish`, `.config/bash`, `.config/fastfetch` | термінал, оболонки, fetch |
 | `.config/swaync`, `wofi`, `wlogout`, `cava`, `btop`, `mpv`, `gtk-3.0/4.0` | решта |
 | `.local/share/icons/Glass`, `Minimal` | курсори |
 
@@ -108,7 +134,7 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 
 ## Теми
 
-5 тем: **Небо й хмари**, **Неон Сіті**, **Зоряні гори**, **Синтвейв**, **Північне сяйво**.
+6 тем: **Nothing**, **Небо й хмари**, **Неон Сіті**, **Зоряні гори**, **Синтвейв**, **Північне сяйво**.
 Тема міняє шпалери і кольори waybar, сповіщень, бокової панелі, вікон Quickshell, kitty та рамок вікон.
 
 ```bash

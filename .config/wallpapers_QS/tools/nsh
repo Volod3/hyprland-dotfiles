@@ -1,0 +1,36 @@
+#!/bin/bash
+# nsh — керування оболонкою nshell
+#   nsh start | stop | restart | log | mem
+#   nsh ipc <ціль> <функція> [аргументи]     напр.  nsh ipc launcher toggle
+#   nsh switch      перейти зі старих waybar + swaync + окремих вікон на nshell
+#   nsh rollback    повернути стару панель, сповіщення й клавіші
+QS=$HOME/.config/wallpapers_QS; H=$HOME/.config/hypr; SH=$QS/nshell/shell.qml
+OLD="bg_osd bg_themes bg_sidepanel bg_popups bg_clipboard"
+run() { setsid -f "$@" >/dev/null 2>&1; }
+kq() { pkill -xf "qs -p $QS/$1/shell.qml"; }
+wall() { kq bg_parallax_MDRG; sleep 0.4; run qs -p "$QS/bg_parallax_MDRG/shell.qml"; }
+powerd() { pkill -f "tools/powerd watch"; sleep 0.3; run python3 "$QS/tools/powerd" watch; }
+case "${1:-}" in
+  start)   pgrep -xf "qs -p $SH" >/dev/null || run qs -p "$SH" ;;
+  stop)    kq nshell ;;
+  restart) kq nshell; sleep 0.4; run qs -p "$SH" ;;
+  log)     exec qs log -p "$SH" -f ;;
+  ipc)     shift; exec qs -p "$SH" ipc call "$@" ;;
+  mem)     for p in $(pgrep -x qs; pgrep -x quickshell; pgrep -x waybar; pgrep -x swaync); do
+             printf '%6d МБ  %s\n' $(( $(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup) / 1024 )) "$(tr '\0' ' ' </proc/$p/cmdline)"; done | sort -rn ;;
+  switch)
+    [ -f "$H/hyprland.lua.nshell" ] || { echo "немає $H/hyprland.lua.nshell"; exit 1; }
+    systemctl --user stop swaync; systemctl --user mask swaync >/dev/null 2>&1
+    pkill -x waybar; pkill -f 'cava -p .*/waybar-cava.conf'
+    for o in $OLD; do kq "$o"; done
+    cat "$H/hyprland.lua.nshell" > "$H/hyprland.lua"
+    "$0" restart; wall; powerd
+    hyprctl configerrors ;;
+  rollback)
+    kq nshell; cat "$H/hyprland.lua.before-nshell" > "$H/hyprland.lua"
+    systemctl --user unmask swaync >/dev/null 2>&1; systemctl --user start swaync; run waybar
+    for o in $OLD; do run qs -p "$QS/$o/shell.qml"; done
+    # гучність/яскравість і Win+I вже йдуть через nshell — лишаємо його без панелі. Повністю старі файли: ~/.local/share/desktop-backups
+    sleep 0.4; NSHELL_NOBAR=1 run qs -p "$SH" ;;
+  *) sed -n '2,7p' "$0" ;;
+esac

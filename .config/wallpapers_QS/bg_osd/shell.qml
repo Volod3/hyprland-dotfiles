@@ -96,13 +96,15 @@ ShellRoot {
     }
     Process {
         id: batP
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1"]
+        command: ["python3", "-c", "import glob,json,os; p=os.path.expanduser('~/.config/hypr/user-settings.json'); d=json.load(open(p)) if os.path.exists(p) else {}; bats=sorted(glob.glob('/sys/class/power_supply/BAT*/capacity')); print(open(bats[0]).read().strip() if (d.get('notify.battery_osd', False) and bats) else '')"]
         stdout: StdioCollector {
             onStreamFinished: {
+                const pct = text.trim()
+                if (!pct) return
                 const on = root.acOnline === 1
                 root.sfx(on ? "plug" : "unplug")
                 root.show(on ? "󰂄" : "󰁹", on ? root.cGood : root.cAccent, on ? "Зарядку підключено" : "Зарядку відключено",
-                          "батарея " + text.trim() + "%", -1, false, 2600)
+                          "батарея " + pct + "%", -1, false, 2600)
             }
         }
     }

@@ -20,7 +20,7 @@ import time
 HOME = os.path.expanduser("~")
 CACHE = os.path.join(HOME, ".cache/devices-io.json")
 EJECT = os.path.join(HOME, ".cache/devices-eject.json")
-OSD = ["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_osd/shell.qml"), "ipc", "call", "osd"]
+OSD = ["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd"]
 SKIP_FS = {"swap", "squashfs", "iso9660x"}
 
 
@@ -358,7 +358,7 @@ def cmd_watch():
                                       "path": path}, ensure_ascii=False), flush=True)
                     poke_waybar()
                     if action == "menu":
-                        subprocess.Popen(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/bg_popups/shell.qml"), "ipc", "call", "popup", "open", "dev"],
+                        subprocess.Popen(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "popup", "open", "dev"],
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     for part in d["parts"]:
                         mp = part["mount"]

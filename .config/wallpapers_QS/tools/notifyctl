@@ -1,0 +1,12 @@
+#!/bin/sh
+# notifyctl — сповіщення оболонки (nshell). Ті самі ключі, що були у swaync-client:
+#   -t  відкрити / закрити центр    -D  «Не турбувати»: true/false    -d перемкнути   -dn увімкнути   -df вимкнути   -C очистити
+Q="qs -p $HOME/.config/wallpapers_QS/nshell/shell.qml ipc call notifs"
+case "$1" in
+  -t)  exec $Q toggle ;;
+  -D)  $Q dnd get 2>/dev/null | grep -qx true && echo true || echo false ;;
+  -d)  exec $Q dnd toggle ;;
+  -dn) exec $Q dnd on ;;
+  -df) exec $Q dnd off ;;
+  -C)  exec $Q clear ;;
+esac
