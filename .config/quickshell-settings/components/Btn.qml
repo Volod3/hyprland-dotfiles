@@ -34,10 +34,10 @@ Item {
             anchors.centerIn: parent
             spacing: 8
 
-            Text {
+            Glyph {
                 visible: btn.icon !== ""
                 text: btn.icon
-                font.family: Theme.icon
+                
                 font.pixelSize: Theme.px(14)
                 color: btn.accent ? Theme.bg0 : (btn.danger ? Theme.danger : Theme.accent)
                 anchors.verticalCenter: parent.verticalCenter

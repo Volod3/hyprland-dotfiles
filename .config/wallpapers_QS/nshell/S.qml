@@ -33,6 +33,7 @@ Singleton {
     readonly property color red: p.signal || accent2            // сигнальна крапка (нове сповіщення, вибраний режим)
     readonly property color accentSoft: accent                  // без градієнтів: обидва кінці однакові
     readonly property color accent2Soft: accent
+    readonly property color grad: themeId === "nothing" ? accent : Qt.tint(accent2, a(accent, 0.35))      // другий кінець переливу повзунків
     // поверхні: тло → картка → наведення (непрозорі — блюр під ними не потрібен)
     readonly property bool glass: user["ui.glass"] !== false    // напівпрозорі панелі, розмиття під ними робить Hyprland
     readonly property color panel: a(bg, glass ? 0.62 : 1)      // густина скла: далі темніше — читабельніше, менше — прозоріше
@@ -45,11 +46,12 @@ Singleton {
     // ── шрифти ──
     // вибір — Win+I → «Шрифти й панель» (ui.* у user-settings.json)
     readonly property string sans: user["ui.font"] || "Onest"
-    readonly property string dot: user["ui.font_head"] === undefined ? "Handjet" : user["ui.font_head"] || sans      // заголовки: типово крапковий, як у Nothing
+    readonly property string dot: user["ui.font_head"] || sans      // заголовки вікон: типово як основний
     readonly property string digits: user["ui.font_digits"] === undefined ? "Doto" : user["ui.font_digits"] || sans  // годинник
     readonly property real textK: (Number(user["ui.text"]) || 100) / 100
     function px(n) { return Math.round(n * textK) }
     function hpx(n) { return Math.round(n * textK * (dot === "Handjet" ? 1 : dot === "Unbounded" ? 0.66 : 0.78)) }     // Handjet вузький і дрібний — йому більший кегль
+    readonly property string barFont: user["ui.font_bar"] || "JetBrainsMono Nerd Font"      // верхня панель: моноширинний, як у waybar
     readonly property string icon: "JetBrainsMono Nerd Font"
     readonly property var dotAxes: dot === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
 

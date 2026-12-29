@@ -9,15 +9,15 @@ Item {
     implicitHeight: 28
     width: parent ? parent.width : 0
 
-    Text {
+    Glyph {
         id: iconText
         visible: icon !== ""
         text: icon
         color: Theme.accent
-        font.family: Theme.icon
+        
         font.pixelSize: Theme.px(13)
         width: 16                               // однакова ширина значка — заголовки розділів рівні
-        horizontalAlignment: Text.AlignHCenter
+
         anchors.left: parent.left; anchors.leftMargin: 4
         anchors.verticalCenter: parent.verticalCenter
     }

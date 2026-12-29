@@ -66,7 +66,7 @@ Rectangle {
         border.width: search.activeFocus ? 2 : 1
         border.color: search.activeFocus ? box.theme.accent : box.theme.border
 
-        Text {
+        Glyph {
             id: lens
             x: 14
             anchors.verticalCenter: parent.verticalCenter
@@ -183,7 +183,7 @@ Rectangle {
                 visible: ic.status !== Image.Ready
                 anchors.centerIn: ic
                 text: row.modelData.name.charAt(0)
-                font.pixelSize: 18; font.bold: true
+                font.pixelSize: 18; font.weight: Font.DemiBold
                 color: box.theme.accent
             }
             Column {
@@ -197,7 +197,7 @@ Rectangle {
                     text: row.modelData.name
                     font.family: box.theme.textFont
                     font.pixelSize: 14
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     color: box.theme.text
                 }
                 Text {
@@ -288,6 +288,6 @@ Rectangle {
         scale: box.railLetter.length ? 1 : 0.8
         Behavior on opacity { NumberAnimation { duration: 160 } }
         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Text { anchors.centerIn: parent; text: box.railLetter; font.pixelSize: 38; font.bold: true; color: box.theme.onAccent }
+        Text { anchors.centerIn: parent; text: box.railLetter; font.pixelSize: 38; font.weight: Font.DemiBold; color: box.theme.onAccent }
     }
 }

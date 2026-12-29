@@ -53,15 +53,15 @@ Item {
                     opacity: 0.6
                 }
 
-                Text {
+                Glyph {
                     id: rowIcon
-                    width: 22; horizontalAlignment: Text.AlignHCenter
+                    width: 22
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(modelData.icon)
                     color: Theme.accent
                     opacity: 0.75
-                    font.family: Theme.icon
+                    
                     font.pixelSize: Theme.px(13)
                 }
 
@@ -107,15 +107,15 @@ Item {
                 opacity: 0.6
             }
 
-            Text {
+            Glyph {
                 id: ramIcon
-                    width: 22; horizontalAlignment: Text.AlignHCenter
+                    width: 22
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "\uf4bc"
                 color: Theme.accent
                 opacity: 0.75
-                font.family: Theme.icon
+                
                 font.pixelSize: Theme.px(13)
             }
 

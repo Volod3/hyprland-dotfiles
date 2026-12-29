@@ -1,9 +1,11 @@
+//@ pragma Env QSG_DISTANCEFIELD_ANTIALIASING=gray
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "settings"
+import "sidepanel"
 
 // ═══════════════════════════════════════════════════════════════════
 //  nshell — уся оболонка робочого столу в одному процесі:
@@ -15,7 +17,12 @@ ShellRoot {
     id: root
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     Menu {}
-    Dash {}
+    // бокова панель (bg_sidepanel): плитки, обране, повзунки, плеєр, підсвітка й пошук програм поруч
+    SidePanel {
+        id: side
+        onOpenChanged: if (open) Sh.open("dash"); else if (Sh.active === "dash") Sh.close()
+    }
+    Connections { target: Sh; function onActiveChanged() { side.open = Sh.active === "dash" } }
     Launcher {}
     Notifs {}
     Osd {}
@@ -51,7 +58,6 @@ ShellRoot {
         function closeWindow(): void { root.setOpen = false }
         function isOpen(): bool { return root.setOpen }
     }
-    IpcHandler { target: "sidepanel"; function toggle(): void { Sh.toggle("dash") } function close(): void { Sh.close() } }
     IpcHandler { target: "launcher"; function toggle(): void { Sh.toggle("launcher") } }
     IpcHandler { target: "menu"; function arch(): void { Sh.archMenu(10) } function power(): void { Sh.powerModes(10) } }
 }

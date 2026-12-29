@@ -241,13 +241,7 @@ Scope {
     }
 
     // ════════════════════ компоненти ════════════════════
-    component Icon: Text {
-        font.family: root.iconFont
-        font.pixelSize: S.px(18)
-        color: root.cText
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-    }
+    component Icon: Ic { font.pixelSize: S.px(18); color: root.cText }
     component Label: Text {
         font.family: S.sans
         color: root.cText
@@ -256,7 +250,7 @@ Scope {
         verticalAlignment: Text.AlignVCenter
         font.features: ({ "tnum": 1 })          // цифри однакової ширини — рядки не смикаються
     }
-    component SectionTitle: Dot { font.pixelSize: S.hpx(17); color: S.sub; topPadding: 4 }
+    component SectionTitle: Label { font.pixelSize: S.px(11); font.weight: Font.DemiBold; color: root.cSub; font.letterSpacing: 1; topPadding: 2 }
 
     component Switch: Rectangle {
         id: sw
@@ -286,7 +280,7 @@ Scope {
         property bool active: false
         signal clicked()
         implicitWidth: row.implicitWidth + 24
-        height: 34; radius: 17
+        height: 32; radius: 11
         color: primary || active ? root.cAccent : (ma.containsMouse ? root.cCardHover : root.cCard)
         border.width: 0
         border.color: root.cBorder
@@ -345,7 +339,7 @@ Scope {
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ir.clicked() }
         Rectangle {
             x: 8; y: ir.buttonsBelow ? 10 : (parent.height - height) / 2
-            width: 36; height: 36; radius: 18
+            width: 36; height: 36; radius: 11
             color: ir.highlight ? root.cAccent : root.cCard
             Behavior on color { ColorAnimation { duration: 180 } }
             Icon { anchors.centerIn: parent; text: ir.icon; color: ir.highlight ? root.cOnAccent : root.cText; font.pixelSize: 17 }
@@ -415,7 +409,7 @@ Scope {
         Rectangle {
             id: ib
             y: vs.label.length ? 14 : 0
-            width: 34; height: 34; radius: 17
+            width: 34; height: 34; radius: 11
             color: ibm.containsMouse ? root.cCardHover : root.cCard
             Behavior on color { ColorAnimation { duration: 160 } }
             Glass { rim: 0.4; lens: 5 }
@@ -427,28 +421,31 @@ Scope {
             x: 44; y: ib.y
             width: parent.width - 44 - 50
             height: 34
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 12; radius: 6; color: S.card; Glass { rim: 0.35; lens: 3 } }
+            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 16; height: 6; radius: 3; color: S.a(S.text, 0.13) }
             Rectangle {
-                anchors.verticalCenter: parent.verticalCenter; height: 12; radius: 6
-                width: vk.x + vk.width; color: vs.muted ? root.cSub : root.cAccent; Glass { rim: 0.7; lens: 3 }
+                x: 8; anchors.verticalCenter: parent.verticalCenter; height: 6; radius: 3; width: vk.x + vk.width / 2 - x
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: vs.muted ? root.cSub : root.cAccent }
+                    GradientStop { position: 1; color: vs.muted ? root.cSub : S.grad }
+                }
             }
             Rectangle {
                 id: vk
-                width: 20; height: 20; radius: 10
+                width: 16; height: 16; radius: 8
                 anchors.verticalCenter: parent.verticalCenter
                 x: (track.width - width) * Math.max(0, Math.min(1, vs.shown / vs.max))
                 Behavior on x { enabled: !vs.drag; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
-                color: "#ffffff"
-                Glass { rim: 1; lens: 5; glow: S.a(S.accent, 0.6) }
-                scale: tma.pressed ? 1.15 : tma.containsMouse ? 1.08 : 1
-                Behavior on scale { NumberAnimation { duration: S.fast } }
+                color: root.cText; border.width: 2; border.color: vs.muted ? root.cSub : root.cAccent
+                scale: tma.pressed ? 1.3 : tma.containsMouse ? 1.15 : 1
+                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
             }
             MouseArea {
                 id: tma
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                function upd(mx) { vs.shown = Math.round(Math.max(0, Math.min(1, (mx - 10) / (track.width - 20))) * vs.max); vs.moved(vs.shown) }
+                function upd(mx) { vs.shown = Math.round(Math.max(0, Math.min(1, (mx - 8) / (track.width - 16))) * vs.max); vs.moved(vs.shown) }
                 onPressed: (m) => { vs.drag = true; upd(m.x) }
                 onPositionChanged: (m) => { if (pressed) upd(m.x) }
                 onReleased: vs.drag = false
@@ -539,12 +536,16 @@ Scope {
         }
         Label { id: rlab; anchors.right: parent.right; text: bar.rtext; font.pixelSize: S.px(12); font.weight: Font.DemiBold }
         Rectangle {
-            y: 23; width: parent.width; height: 9; radius: 4.5
+            y: 24; width: parent.width; height: 6; radius: 3
             color: Qt.rgba(1, 1, 1, 0.10)
             Rectangle {
-                width: Math.max(9, parent.width * Math.min(1, Math.max(0, bar.value)))
-                height: parent.height; radius: 4.5
-                color: bar.value > 0.85 ? root.cWarn : root.cAccent
+                width: Math.max(6, parent.width * Math.min(1, Math.max(0, bar.value)))
+                height: parent.height; radius: 3
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: bar.value > 0.85 ? root.cWarn : root.cAccent }
+                    GradientStop { position: 1; color: bar.value > 0.85 ? root.cWarn : S.grad }
+                }
                 Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
             }
         }
@@ -558,7 +559,15 @@ Scope {
         default property alias rightItems: rr.data
         width: parent ? parent.width : 300
         height: 30
-        Dot { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: S.hpx(26) }
+        Row {
+            spacing: 10; anchors.verticalCenter: parent.verticalCenter
+            Rectangle {
+                width: 30; height: 30; radius: 10
+                gradient: Gradient { GradientStop { position: 0; color: root.cAccent } GradientStop { position: 1; color: S.grad } }
+                Icon { anchors.centerIn: parent; text: hd.icon; font.pixelSize: 16; color: root.cOnAccent }
+            }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.pixelSize: S.px(16); font.weight: Font.DemiBold }
+        }
         Row { id: rr; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8 }
     }
 
@@ -689,7 +698,7 @@ Scope {
                             width: 7; radius: 3.5
                             height: Math.max(4, v * 44)
                             anchors.verticalCenter: parent.verticalCenter
-                            color: v > 0.04 ? S.accent : S.sub
+                            color: S.a(Qt.tint(S.accent, S.a(S.accent2, Math.min(0.8, v))), 0.55 + v * 0.45)
                             Behavior on height { NumberAnimation { duration: 60 } }
                         }
                     }
@@ -1491,10 +1500,10 @@ Scope {
                     }
                 }
                 Bar {
-                    visible: gpu !== null && !!gpu.memTotal
+                    visible: (root.sys.gpus || []).some(g => g.kind === "dgpu")      // рядок є завжди, навіть коли карта спить, — вікно не міняє висоту
                     width: parent.width; icon: "󰘚"; label: "Відеопам'ять NVIDIA"
                     value: gpu && gpu.memTotal ? gpu.memUsed / gpu.memTotal : 0
-                    rtext: gpu && gpu.memTotal ? (gpu.memUsed / 1024).toFixed(1) + " / " + (gpu.memTotal / 1024).toFixed(0) + " ГБ" : ""
+                    rtext: gpu && gpu.memTotal ? (gpu.memUsed / 1024).toFixed(1) + " / " + (gpu.memTotal / 1024).toFixed(0) + " ГБ" : "—"
                 }
             }
 

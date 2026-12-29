@@ -39,7 +39,7 @@ QtObject {
     readonly property real textK: (Number(_ui["ui.text"]) || 100) / 100
     function px(n) { return Math.round(n * textK) }
     readonly property string icon: "JetBrainsMono Nerd Font"
-    readonly property string dot: _ui["ui.font_head"] === undefined ? "Handjet" : _ui["ui.font_head"] || mono       // заголовки: типово крапковий
+    readonly property string dot: _ui["ui.font_head"] || mono       // заголовки: типово крапковий
     readonly property bool glass: _ui["ui.glass"] !== false
     function a(c, k) { return Qt.rgba(c.r, c.g, c.b, k) }
     readonly property int radius: 18

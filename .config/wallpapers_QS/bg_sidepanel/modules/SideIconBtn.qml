@@ -27,7 +27,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 120 } }
     }
 
-    Text {
+    Glyph {
         anchors.centerIn: parent
         text: b.icon
         font.family: b.theme.iconFont

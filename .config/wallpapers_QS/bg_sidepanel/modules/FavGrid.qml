@@ -26,7 +26,7 @@ Rectangle {
             text: "Обране"
             font.family: fav.theme.textFont
             font.pixelSize: 13
-            font.bold: true
+            font.weight: Font.DemiBold
             color: fav.theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -85,7 +85,7 @@ Rectangle {
                     visible: ico.status !== Image.Ready
                     anchors.centerIn: ico
                     text: modelData.name ? modelData.name.charAt(0) : "?"
-                    font.pixelSize: 20; font.bold: true
+                    font.pixelSize: 20; font.weight: Font.DemiBold
                     color: fav.theme.accent
                 }
                 Text {

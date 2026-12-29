@@ -7,11 +7,15 @@ import QtQuick
 
 Scope {
     id: root
-    ThemeColors { id: tcw }      // лише для зимового режиму (снігова шапка)
+    ThemeColors { id: tcw }      // кольори поточної теми, зимовий режим
+    readonly property string base: Quickshell.env("HOME") + "/.config/wallpapers_QS/bg_sidepanel"
+    readonly property string only: Quickshell.env("NSHELL_SCREEN") || ""      // показувати лише на цьому моніторі (для перевірки)
+    FileView { id: usf; path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
+    readonly property var user: { try { return JSON.parse(usf.text()) } catch (e) { return ({}) } }
 
     FileView {
         id: cfgFile
-        path: Quickshell.shellPath("sidepanel.json")
+        path: base + "/sidepanel.json"
         blockLoading: true
         watchChanges: true
         onLoaded: root.applyCfg()                         // спрацьовує після кожного (пере)читання файлу
@@ -99,7 +103,7 @@ Scope {
         p = String(p)
         if (p.indexOf("://") !== -1) return p
         if (p.startsWith("~/")) p = Quickshell.env("HOME") + p.slice(1)
-        if (!p.startsWith("/")) p = Quickshell.shellPath(p)
+        if (!p.startsWith("/")) p = base + "/" + p
         return "file://" + p.split("/").map(encodeURIComponent).join("/")
     }
 
@@ -131,7 +135,7 @@ Scope {
 
     Process {
         id: appsProc
-        command: ["python3", Quickshell.shellPath("tools/apps.py")]
+        command: ["python3", base + "/tools/apps.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try { const l = JSON.parse(text); if (Array.isArray(l)) root.apps = l }
@@ -141,7 +145,7 @@ Scope {
     }
     FileView {
         id: favFile
-        path: Quickshell.shellPath("favorites.json")
+        path: base + "/favorites.json"
         blockLoading: true
         watchChanges: true
         printErrors: false
@@ -352,19 +356,21 @@ Scope {
 
     readonly property int panelW: gopt("panel", "width", 480)
     readonly property int pad: 14
+    // кольори — з поточної теми (Pause); у sidepanel.json → colors можна задати свої
+    readonly property bool glass: user["ui.glass"] !== false
     readonly property var theme: ({
-        iconFont: gopt("fonts", "icon", "JetBrainsMono Nerd Font", "iconFont"),
-        textFont: gopt("fonts", "text", "", "font"),
-        bg: tint(col("background", "#100d17"), gopt("panel", "opacity", 0.9)),
-        border: tint(col("border", "#ffffff"), 0.12),
-        tile: tint(col("tile", "#ffffff"), 0.06),
-        tileHover: tint(col("tile", "#ffffff"), 0.12),
-        track: tint(col("tile", "#ffffff"), 0.12),
-        accent: Qt.color(col("accent", "#cdb6ff")),
-        accent2: Qt.color(col("accent2", "#f2b8d4")),
-        onAccent: Qt.color(col("onAccent", "#2a1650")),
-        text: Qt.color(col("text", "#ece6f6")),
-        subtext: tint(col("text", "#ece6f6"), 0.62)
+        iconFont: gopt("fonts", "icon", "", "iconFont") || "JetBrainsMono Nerd Font",
+        textFont: gopt("fonts", "text", "", "font") || user["ui.font"] || "Onest",
+        bg: tint(col("background", tcw.bg), glass ? gopt("panel", "opacity", 0.72) : 1),
+        border: tint(col("border", tcw.border), 0.14),
+        tile: tint(col("tile", tcw.border), 0.075),
+        tileHover: tint(col("tile", tcw.border), 0.15),
+        track: tint(col("tile", tcw.border), 0.13),
+        accent: Qt.color(col("accent", tcw.accent)),
+        accent2: Qt.color(col("accent2", tcw.accent2)),
+        onAccent: Qt.color(col("onAccent", tcw.onAccent)),
+        text: Qt.color(col("text", tcw.text)),
+        subtext: tint(col("text", tcw.text), 0.62)
     })
 
     readonly property var sectionSpecs: {
@@ -458,7 +464,7 @@ Scope {
     }
 
     function pickScreen() {
-        const n = openScreenName
+        const n = only || openScreenName
         for (let i = 0; i < Quickshell.screens.length; i++)
             if (Quickshell.screens[i].name === n) return Quickshell.screens[i]
         return Quickshell.screens[0]
@@ -695,6 +701,8 @@ Scope {
             if (!appsProc.running) appsProc.running = true
         }
     }
+    // дані — ще до першого відкриття: панель одразу повна, без нулів і стрибків висоти
+    Timer { interval: 2000; running: true; onTriggered: { root.refreshAll(); appsProc.running = true } }
     property bool grabReady: false
     Timer { id: grabDelay; interval: 200; onTriggered: root.grabReady = root.open }
 
@@ -705,6 +713,7 @@ Scope {
             const m = Hyprland.focusedMonitor
             openScreenName = m ? m.name : ""
             flick.contentY = 0
+            for (const p of [volProc, micProc, briProc]) if (!p.running) p.running = true      // повзунки — одразу правильні
             // важкі оновлення (процеси для плиток, гучність, список програм) — після анімації виїзду,
             // щоб вона йшла плавно, без ривків
             afterOpen.restart()
@@ -867,7 +876,7 @@ Scope {
         implicitHeight: Math.min(640, (win.screen ? win.screen.height : 1080) - root.gopt("panel", "marginTop", 56, "top") - 40)
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "sidepanel-apps"
+        WlrLayershell.namespace: "nshell-side"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         AppSearch {
@@ -912,7 +921,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
 
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "sidepanel"
+        WlrLayershell.namespace: "nshell-side"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         Item {
@@ -1006,7 +1015,7 @@ Scope {
                                     text: root.userName.length ? root.userName.charAt(0).toUpperCase() : "?"
                                     font.family: root.theme.textFont
                                     font.pixelSize: 22
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                     color: root.theme.onAccent
                                 }
                             }
@@ -1022,7 +1031,7 @@ Scope {
                                     elide: Text.ElideRight
                                     font.family: root.theme.textFont
                                     font.pixelSize: 17
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                     color: root.theme.text
                                 }
                                 Text {

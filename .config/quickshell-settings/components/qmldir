@@ -7,3 +7,4 @@ Bridge 1.0 Bridge.qml
 SectionTitle 1.0 SectionTitle.qml
 singleton Vals 1.0 Vals.qml
 Glass 1.0 Glass.qml
+Glyph 1.0 Glyph.qml

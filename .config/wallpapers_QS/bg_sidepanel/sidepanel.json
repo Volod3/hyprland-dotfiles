@@ -18,10 +18,10 @@
   "panel": {
     "side": "left",                  // left / right
     "width": 480,
-    "marginTop": 56,                 // відступ зверху (під waybar), px
+    "marginTop": 52,                 // відступ зверху (під панеллю), px
     "marginBottom": 10,
     "slideMs": 380,                  // швидкість виїзду, мс (плавна крива OutQuint)
-    "opacity": 0.86                  // прозорість фону (крізь неї — розмиті шпалери)
+    "opacity": 0.72                  // прозорість фону (крізь неї — розмиті шпалери)
   },
   // пошук програм — окреме вікно поруч з панеллю, відкривається разом з нею
   "launcher": {
@@ -32,16 +32,7 @@
     "icon": "JetBrainsMono Nerd Font",
     "text": ""                       // "" = шрифт за замовчуванням
   },
-  // сині відтінки (як вікна мережі/Bluetooth/системи з waybar)
-  "colors": {
-    "background": "#0b1020",         // темне скло (під ним розмиття Hyprland)
-    "accent":     "#9ec4ff",         // блакитний
-    "accent2":    "#c4b0ff",         // ніжно-рожевий — легкі відтінки (низ фону, відблиск)
-    "onAccent":   "#0a1124",         // текст/іконки поверх акцентного кольору
-    "text":       "#e6ecfa",
-    "tile":       "#b8c8ff",         // плитки — напівпрозорі відтінки цього кольору
-    "border":     "#b8c8ff"
-  },
+  // "colors": { "accent": "#9ec4ff" },   // свої кольори замість кольорів теми: background accent accent2 onAccent text tile border
   "greeting": {
     "format": "{greeting}, {name}!",
     "times": [
@@ -54,12 +45,12 @@
   },
   "info": [
     "uptime",
-    { "preset": "battery", "label": "󰁹" },
+    { "preset": "battery", "prefix": "󰁹 " },
     { "preset": "time" }
   ],
   "actions": [
-    { "icon": "󰂚", "cmd": "swaync-client -t -sw" },             // сповіщення
-    { "icon": "󰐥", "cmd": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle power" }     // меню живлення
+    { "icon": "󰂚", "cmd": "~/.config/wallpapers_QS/tools/nsh ipc notifs toggle" },             // сповіщення
+    { "icon": "󰐥", "cmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle power" }     // меню живлення
   ],
   "presets": {
     "network": {
@@ -72,7 +63,7 @@
         "if [ -n \"$l\" ]; then echo on; [ \"${l%%:*}\" = ethernet ] && echo 'Дротове' || echo \"${l#*:connected:}\"",
         "else echo off; echo 'Немає з’єднання'; fi"
       ]},
-      "toggleCmd": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle net",                       // клік — вікно мережі
+      "toggleCmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle net",                       // клік — вікно мережі
       "rightCmd": "nm-connection-editor"
     },
     "bluetooth": {
@@ -85,7 +76,7 @@
         "  d=$(bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-); echo \"${d:-Увімкнено}\"",
         "else echo off; echo 'Вимкнено'; fi"
       ]},
-      "toggleCmd": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle bt",                        // клік — вікно Bluetooth
+      "toggleCmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle bt",                        // клік — вікно Bluetooth
       "rightCmd": { "sh": [                           // ПКМ — швидко увімкнути/вимкнути
         "if bluetoothctl show | grep -q 'Powered: yes'; then bluetoothctl power off; else bluetoothctl power on; fi"
       ]}
@@ -100,7 +91,7 @@
         "case $p in performance) n='Потужність';; power-saver) n='Економія';; *) n='Баланс';; esac",
         "echo off; echo \"$n · ${b}%\""
       ]},
-      "toggleCmd": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle sys"                        // батарея, режими живлення, процеси
+      "toggleCmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle sys"                        // батарея, режими живлення, процеси
     },
     "output": {
       "title": "Звук",
@@ -111,7 +102,7 @@
         "echo off",
         "wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -m1 'node.description' | cut -d'\"' -f2"
       ]},
-      "toggleCmd": "qs -p ~/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle audio",   // вікно звуку
+      "toggleCmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle audio",   // вікно звуку
       "rightCmd": "pavucontrol"
     },
     "mic": {

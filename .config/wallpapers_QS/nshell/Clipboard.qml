@@ -121,13 +121,7 @@ Scope {
     Timer { id: grabDelay; property bool ready: false; interval: 150; running: root.shown; onTriggered: ready = true }
     Connections { target: root; function onShownChanged() { if (!root.shown) grabDelay.ready = false } }
 
-    component Icon: Text {
-        font.family: root.iconFont
-        font.pixelSize: S.px(16)
-        color: root.cText
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-    }
+    component Icon: Ic { color: root.cText }
     component Label: Text { font.family: S.sans;
         color: root.cText
         font.pixelSize: S.px(13)

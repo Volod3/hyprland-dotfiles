@@ -193,9 +193,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 3
 
-        Text {
-            width: parent.width
-            horizontalAlignment: tile.centered ? Text.AlignHCenter : Text.AlignLeft
+        Glyph {
+            x: tile.centered ? (parent.width - width) / 2 : 0
             text: tile.spec.icon || ""
             font.family: tile.theme.iconFont
             font.pixelSize: 17
@@ -208,7 +207,7 @@ Item {
             elide: Text.ElideRight
             font.family: tile.theme.textFont
             font.pixelSize: 13
-            font.bold: true
+            font.weight: Font.DemiBold
             color: tile.lit ? tile.activeFg : tile.titleFg
         }
         Text {

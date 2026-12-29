@@ -128,9 +128,11 @@ Scope {
         { title: "Шрифти", icon: "\uf031", items: [
             { type: "fonts", key: "ui.font", label: "Основний шрифт", hint: "панель, меню, налаштування, сповіщення", sample: "Привіт, їжаче", options: fontList },
             { type: "fonts", key: "ui.font_head", label: "Заголовки", sample: "Налаштування",
-              options: [ { v: "Handjet", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" } ] },
+              options: [ { v: "", t: "Як основний" }, { v: "Handjet", t: "Крапковий" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" } ] },
             { type: "fonts", key: "ui.font_digits", label: "Годинник", sample: "12:45",
               options: [ { v: "Doto", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ] },
+            { type: "fonts", key: "ui.font_bar", label: "Верхня панель", sample: "1 2 3 80%",
+              options: [ { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Montserrat", t: "Montserrat" } ] },
             { type: "slider", key: "ui.text", label: "Розмір тексту", from: 90, to: 115, step: 5, suffix: "%" }
         ]},
         { title: "Панель", icon: "\uf0c9", items: [
@@ -465,7 +467,7 @@ Scope {
                         x: 10; y: 14; width: parent.width - 20; height: 40; radius: 20
                         color: Theme.panel
                         Glass { rim: 0.4; lens: 5 }
-                        Text { x: 15; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "\uf002"; color: Theme.textMute; font.family: Theme.icon; font.pixelSize: Theme.px(13) }
+                        Glyph { x: 15; height: parent.height; text: "\uf002"; color: Theme.textMute; font.pixelSize: Theme.px(13) }
                         TextInput {
                             id: searchF
                             anchors.fill: parent; anchors.leftMargin: 40; anchors.rightMargin: 12
@@ -571,16 +573,16 @@ Scope {
                                     Behavior on color { ColorAnimation { duration: 160 } }
                                 }
 
-                                Text {
+                                Glyph {
                                     id: navIcon
                                     anchors.left: parent.left
                                     anchors.leftMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 20                                   // однакова ширина — назви пунктів починаються рівно
-                                    horizontalAlignment: Text.AlignHCenter
+
                                     text: modelData.icon
                                     color: root.page === modelData.p ? Theme.accent : Theme.textMute
-                                    font.family: Theme.icon
+                                    
                                     font.pixelSize: Theme.px(14)
                                 }
 

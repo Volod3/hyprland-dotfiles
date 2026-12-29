@@ -62,8 +62,8 @@ Singleton {
     }
 
     // ── розкладка ──
-    property string lang: "EN"
-    function langOf(n) { return ({ "Ukrainian": "UA", "English (US)": "EN", "English (UK)": "EN", "Polish": "PL", "German": "DE" })[n] || String(n).slice(0, 2).toUpperCase() }
+    property string lang: "US"
+    function langOf(n) { return ({ "Ukrainian": "UA", "English (US)": "US", "English (UK)": "EN", "Polish": "PL", "German": "DE" })[n] || String(n).slice(0, 2).toUpperCase() }
     Process { id: layP; command: ["hyprctl", "devices", "-j"]; stdout: StdioCollector { onStreamFinished: {
         try { const k = JSON.parse(text).keyboards; const m = k.find(x => x.main) || k[0]; if (m) st.lang = st.langOf(m.active_keymap) } catch (e) {} } } }
     Connections { target: Hyprland
@@ -83,8 +83,11 @@ Singleton {
         command: ["sh", "-c", "for h in /sys/class/hwmon/*; do case $(cat $h/name) in coretemp|k10temp|zenpower|cpu_thermal) echo $h/temp1_input; exit;; esac; done; echo /sys/class/thermal/thermal_zone0/temp"]
         stdout: StdioCollector { onStreamFinished: st.tempPath = text.trim() } }
     Timer {
-        interval: 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0
+        property int n: 0
+        interval: n < 2 ? 250 : 2000; repeat: true; triggeredOnStart: true; running: st.watchers > 0       // перші два виміри — одразу, щоб не показувати 0%
+        onRunningChanged: n = 0
         onTriggered: {
+            n++
             fStat.reload(); fMem.reload(); if (st.tempPath) fTemp.reload()
             const v = fStat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
             const tot = v.reduce((a, b) => a + b, 0), idle = v[3] + v[4]

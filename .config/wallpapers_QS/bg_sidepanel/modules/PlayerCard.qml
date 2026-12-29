@@ -71,7 +71,7 @@ Rectangle {
             elide: Text.ElideRight
             font.family: theme.textFont
             font.pixelSize: 20
-            font.bold: true
+            font.weight: Font.DemiBold
             color: theme.text
         }
         Text {

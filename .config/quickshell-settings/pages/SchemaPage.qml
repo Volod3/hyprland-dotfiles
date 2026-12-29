@@ -335,7 +335,7 @@ Item {
                                                     x: 8; anchors.verticalCenter: parent.verticalCenter
                                                     width: 32; height: 32; radius: 10
                                                     color: li.e.on ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-                                                    Text { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.family: Theme.icon; font.pixelSize: Theme.px(15)
+                                                    Glyph { anchors.centerIn: parent; text: li.e.icon || "\uf111"; font.pixelSize: Theme.px(15)
                                                            color: li.e.on ? Theme.bg0 : Theme.text }
                                                 }
                                                 Column {
@@ -721,7 +721,7 @@ Item {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             Row {        // значок окремо (шрифт значків) — інакше він налазив на назву
                                                                 spacing: 8
-                                                                Text { text: m.builtin ? "󰌢" : "󰍹"; font.family: Theme.icon; color: Theme.accent; font.pixelSize: Theme.px(15); anchors.verticalCenter: parent.verticalCenter }
+                                                                Glyph { text: m.builtin ? "󰌢" : "󰍹"; color: Theme.accent; font.pixelSize: Theme.px(15); anchors.verticalCenter: parent.verticalCenter }
                                                                 Text { font.family: Theme.mono; text: (m.builtin ? "Вбудований екран" : m.name) + (m.enabled ? "" : "  · вимкнено"); color: Theme.text; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
                                                             }
                                                             Text { font.family: Theme.mono; text: (m.desc ? m.desc + "  ·  " : "") + m.w + "×" + m.h; color: Theme.textMute; font.pixelSize: Theme.px(11) }

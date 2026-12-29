@@ -156,8 +156,8 @@ Scope {
             if (ev.name !== "activelayout") return
             const parts = String(ev.data).split(",")
             const lay = parts.slice(1).join(",")
-            const short = ({ "Ukrainian": "UA", "English (US)": "EN", "English (UK)": "EN", "Russian": "RU", "Polish": "PL", "German": "DE" })[lay] || lay.slice(0, 2).toUpperCase()
-            root.show("󰌌", root.cAccent, short, lay, -1, false, 1100)
+            const short = ({ "Ukrainian": "UA", "English (US)": "US", "English (UK)": "EN", "Russian": "RU", "Polish": "PL", "German": "DE" })[lay] || lay.slice(0, 2).toUpperCase()
+            root.show("󰌌", root.cAccent, ({ UA: "Українська", US: "English", EN: "English", PL: "Polski", DE: "Deutsch" })[short] || lay, short, -1, false, 1100)
         }
     }
 
@@ -181,11 +181,12 @@ Scope {
                 Component.onCompleted: up = true
                 readonly property bool on: up && root.shown
                 y: on ? 6 : 22
-                width: root.value >= 0 ? 340 : Math.min(376, Math.max(110, info.x + info.implicitWidth + 28)); height: 58; radius: 29
+                width: root.value >= 0 ? 340 : Math.min(376, Math.max(190, info.x + info.implicitWidth + 28)); height: 58; radius: 29
                 color: "transparent"
                 Glass { tint: S.panel; rim: 0.7; lens: 8; glow: S.a(S.accent, 0.3) }
                 opacity: on ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: S.fast } }
+                Behavior on width { enabled: card.on; NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                 Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } }
                 Rectangle { x: 8; y: 8; width: 42; height: 42; radius: 21; color: S.card
                             Ic { anchors.centerIn: parent; text: root.icon; font.pixelSize: 19; color: root.iconColor } }

@@ -154,10 +154,10 @@ Scope {
                             radius: 9
                             color: (km.sel === index || ma.containsMouse) && parent.ok ? km.cHover : "transparent"
                             Behavior on color { ColorAnimation { duration: 90 } }
-                            Text {
+                            Ic {
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.icon || ""
-                                font.family: km.iconFont; font.pixelSize: 15
+                                font.pixelSize: 15
                                 color: parent.parent.ok ? km.cAccent : km.cSub
                             }
                             Text {

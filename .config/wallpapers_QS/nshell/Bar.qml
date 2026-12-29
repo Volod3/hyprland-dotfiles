@@ -6,10 +6,11 @@ import Quickshell.Services.SystemTray
 import QtQuick
 
 // ═══════════════════════════════════════════════════════════════════
-//  Верхня панель: скляні «бульбашки», що звисають від краю екрана.
-//  лого · трей · згорнуті · хвилька+гучність+мікрофон | робочі столи 1–10 | батарея (+t° CPU RAM) · буфер, мережа, BT · годинник · мова · дзвіночок
+//  Верхня панель: «бульбашки», що звисають від краю екрана (вигляд колишнього waybar).
+//  лого · трей · згорнуті · хвилька+гучність+мікрофон | робочі столи 1–10 | батарея (+t° CPU RAM при наведенні) · буфер, мережа, BT · годинник · мова · дзвіночок
 //  Лого Arch:  ЛКМ — бокова панель   СКМ — режим живлення   ПКМ — меню системи
-//  Усе з цифрами має сталу ширину (slot), тож панель ніколи не «їздить».
+//  Звук:       ЛКМ — вимкнути / увімкнути   ПКМ — вікно звуку   коліщатко — гучність   хвилька — вікно звуку
+//  Шрифт моноширинний: цифри не «їздять», а вміст завжди рівно посередині своєї бульбашки.
 // ═══════════════════════════════════════════════════════════════════
 Variants {
     model: Sh.screens
@@ -24,48 +25,47 @@ Variants {
         WlrLayershell.namespace: "nshell-bar"
         WlrLayershell.layer: WlrLayer.Top
         mask: Region { Region { item: left } Region { item: mid } Region { item: right } }
+        function u(n) { return Math.round(n * S.k) }          // усі розміри — цілі пікселі
 
         component Bubble: Item {
             id: bb
             default property alias items: row.data
-            property real side: 20                 // місце під похилі боки
+            property int side: bar.u(24)                       // місце під похилі боки
             height: S.barH
-            width: row.implicitWidth + side * 2
+            width: row.width + side * 2
             Glass { hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6 }
             Row { id: row; x: bb.side; height: parent.height }
         }
-        // іконка + текст. slot — найширший можливий текст: місце під нього зайняте завжди
-        component Item1: Item {
+        // іконка + текст
+        component Cell: Item {
             id: it
             property string icon: ""
             property string text: ""
-            property string slot: ""
             property bool dim: false
-            property real big: 1
-            property real pad: 8 * S.k
-            property color tint: dim ? S.sub : S.text
+            property int isz: 18
+            property int pad: bar.u(7)
+            property color tint: dim ? S.a(S.text, 0.45) : S.text
+            property alias glyph: ic
             signal clicked(var mouse)
             signal wheel(real d)
-            readonly property bool hovered: ma.containsMouse
             height: S.barH
             width: r.width + pad * 2
-            TextMetrics { id: tm; font: tx.font; text: it.slot }
+            Behavior on width { enabled: it.visible; NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
             Row {
-                id: r; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; spacing: 6 * S.k
-                scale: ma.pressed ? 0.92 : 1
-                Behavior on scale { NumberAnimation { duration: S.fast; easing.type: Easing.OutQuint } }
+                id: r
+                anchors.centerIn: parent; anchors.verticalCenterOffset: -1; spacing: bar.u(6)
+                scale: ma.pressed ? 0.9 : 1
+                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                 Ic {
-                    visible: it.icon !== ""; text: it.icon; width: Math.round(it.big * 20 * S.k); anchors.verticalCenter: parent.verticalCenter
-                    font.pixelSize: Math.round(it.big * 18 * S.k); color: ma.containsMouse ? S.accent : it.tint
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                }
-                T {
-                    id: tx
-                    visible: it.text !== "" || it.slot !== ""; text: it.text; anchors.verticalCenter: parent.verticalCenter
-                    width: it.slot !== "" ? Math.ceil(tm.advanceWidth) + 1 : implicitWidth
-                    font.pixelSize: Math.round(14 * S.k); font.features: ({ "tnum": 1 }); font.weight: Font.DemiBold; elide: Text.ElideNone
+                    id: ic
+                    visible: it.icon !== ""; text: it.icon; font.pixelSize: bar.u(it.isz); anchors.verticalCenter: parent.verticalCenter
                     color: ma.containsMouse ? S.accent : it.tint
-                    Behavior on color { ColorAnimation { duration: 180 } }
+                    Behavior on color { ColorAnimation { duration: 220 } }
+                }
+                BarText {
+                    visible: it.text !== ""; text: it.text; width: Math.ceil(implicitWidth); anchors.verticalCenter: parent.verticalCenter
+                    color: ma.containsMouse ? S.accent : it.tint
+                    Behavior on color { ColorAnimation { duration: 220 } }
                 }
             }
             MouseArea {
@@ -75,15 +75,18 @@ Variants {
                 onWheel: w => it.wheel(w.angleDelta.y > 0 ? 1 : -1)
             }
         }
+        component BarText: Text {
+            color: S.text; font.family: S.barFont; font.pixelSize: bar.u(15); font.weight: Font.ExtraBold; font.features: ({ "tnum": 1 })
+            textFormat: Text.PlainText; verticalAlignment: Text.AlignVCenter
+        }
 
         // ═════════ ліворуч ═════════
         Row {
             id: left
-            x: 4; height: parent.height; spacing: 2
+            height: parent.height
             Bubble {
-                side: 14
-                Item1 {
-                    icon: "󰣇"; big: 1.2; tint: S.accent
+                Cell {
+                    icon: "\uf303"; isz: 19; pad: bar.u(4)
                     onClicked: m => {
                         if (m.button === Qt.LeftButton) Sh.toggle("dash")
                         else if (m.button === Qt.MiddleButton) Sh.powerModes(10)
@@ -99,12 +102,12 @@ Variants {
                     Item {
                         id: ti
                         required property var modelData
-                        width: 30 * S.k; height: S.barH
+                        width: bar.u(30); height: S.barH
                         Image {
-                            anchors.centerIn: parent; anchors.verticalCenterOffset: -1; width: Math.round(20 * S.k); height: width
+                            anchors.centerIn: parent; anchors.verticalCenterOffset: -1; width: bar.u(19); height: width
                             source: ti.modelData.icon; sourceSize: Qt.size(48, 48); asynchronous: true; smooth: true; mipmap: true
-                            scale: tma.containsMouse ? 1.14 : 1
-                            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+                            scale: tma.pressed ? 0.9 : tma.containsMouse ? 1.14 : 1
+                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         }
                         MouseArea {
                             id: tma
@@ -122,10 +125,10 @@ Variants {
             }
             Bubble {                                // згорнуті вікна (Win+H)
                 visible: Hyprland.workspaces.values.some(w => w.name === "special:minimized" && w.toplevels.values.length > 0)
-                Item1 {
+                Cell {
                     readonly property var mws: Hyprland.workspaces.values.find(w => w.name === "special:minimized") || null
                     readonly property var wins: mws ? mws.toplevels.values : []
-                    icon: "󰖰"; text: String(wins.length); slot: "00"
+                    icon: "󰖰"; text: String(wins.length); tint: S.accent
                     onClicked: m => {
                         if (m.button === Qt.LeftButton && wins.length === 1) { Sh.tool(["minimize", "restore"]); return }
                         Sh.menu("min", "Згорнуті вікна", wins.map(w => ({ icon: "󰖯", text: w.title, act: () => Sh.tool(["minimize", "restore", w.address]) })), mapToItem(null, 0, 0).x)
@@ -133,29 +136,30 @@ Variants {
                 }
             }
             Bubble {
-                Item {                              // хвилька: місце під неї стале, у тиші — рівний ряд крапок
+                Item {                              // хвилька: 14 смужок від низу, у тиші — рівна лінія; місце під неї стале
+                    id: wv
+                    readonly property int bw: bar.u(7)
                     visible: S.user["ui.wave"] !== false
-                    width: 14 * 5 * S.k + 8; height: S.barH
-                    Row {
-                        x: 2; height: parent.height - 2; spacing: 2 * S.k
-                        Repeater { model: 14
-                            Rectangle { required property int index
-                                readonly property real v: Math.min(1, (Stat.wave[index] || 0) / 100)
-                                width: 3 * S.k; radius: width / 2; anchors.verticalCenter: parent.verticalCenter
-                                color: S.accent; opacity: 0.45 + 0.55 * v
-                                height: width + v * (S.barH * 0.52 - width)
-                                Behavior on height { NumberAnimation { duration: 70 } } } }
+                    width: 14 * (bw + 2) - 2 + bar.u(14); height: S.barH
+                    Repeater { model: 14
+                        Rectangle {
+                            required property int index
+                            readonly property real v: Math.min(1, (Stat.wave[index] || 0) / 100)
+                            x: bar.u(7) + index * (wv.bw + 2); width: wv.bw; radius: 1.5; color: S.accent
+                            y: Math.round(S.barH * 0.68) - height; height: 2 + v * S.barH * 0.44
+                            Behavior on height { NumberAnimation { duration: 70 } }
+                        }
                     }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Sh.popup("audio") }
                 }
-                Item1 {
-                    icon: Stat.volIcon; text: Math.round(Stat.vol * 100) + "%"; slot: "100%"; dim: Stat.muted
-                    onClicked: m => m.button === Qt.LeftButton ? Sh.popup("audio") : Stat.mute()
+                Cell {
+                    icon: Stat.volIcon; text: Math.round(Stat.vol * 100) + "%"; dim: Stat.muted
+                    onClicked: m => m.button === Qt.LeftButton ? Stat.mute() : Sh.popup("audio")
                     onWheel: d => Stat.setVol(Stat.vol + d * 0.05)
                 }
-                Item1 {
-                    icon: Stat.micMuted ? "󰍭" : "󰍬"; text: Math.round(Stat.micVol * 100) + "%"; slot: "100%"; dim: Stat.micMuted
-                    onClicked: m => m.button === Qt.LeftButton ? Sh.popup("audio") : Stat.muteMic()
+                Cell {
+                    icon: Stat.micMuted ? "󰍭" : "󰍬"; text: Math.round(Stat.micVol * 100) + "%"; dim: Stat.micMuted
+                    onClicked: m => m.button === Qt.LeftButton ? Stat.muteMic() : Sh.popup("audio")
                     onWheel: d => Stat.setMic(Stat.micVol + d * 0.05)
                 }
             }
@@ -164,14 +168,15 @@ Variants {
         // ═════════ робочі столи ═════════
         Bubble {
             id: mid
-            anchors.horizontalCenter: parent.horizontalCenter
+            side: bar.u(30)
+            x: Math.round((parent.width - width) / 2)
             Item {
                 id: wsBox
                 readonly property var mon: Hyprland.monitors.values.find(m => m.name === bar.modelData.name) || null
                 readonly property int cur: mon && mon.activeWorkspace ? mon.activeWorkspace.id : 0
-                readonly property real cell: Math.round(31 * S.k)
+                readonly property int cell: bar.u(32)
                 width: 10 * cell; height: S.barH
-                // «крапля»: край у бік руху біжить швидше, тож вона витягується й збирається
+                // підсвітка поточного столу. Край у бік руху біжить швидше — вона витягується й збирається
                 Item {
                     id: drop
                     property int at: Math.max(1, Math.min(10, wsBox.cur))
@@ -182,13 +187,11 @@ Variants {
                     onAtChanged: { fwd = at > was; was = at }
                     Behavior on x1 { NumberAnimation { duration: drop.fwd ? 420 : 240; easing.type: Easing.OutQuint } }
                     Behavior on x2 { NumberAnimation { duration: drop.fwd ? 240 : 420; easing.type: Easing.OutQuint } }
-                    x: x1 + 1; width: Math.max(wsBox.cell - 2, x2 - x1 - 2); y: 6; height: S.barH - 13
+                    x: x1; width: Math.max(wsBox.cell, x2 - x1); y: bar.u(5); height: S.barH - y - 2
                     opacity: wsBox.cur >= 1 && wsBox.cur <= 10 ? 1 : 0
-                    Rectangle {
-                        anchors.fill: parent; radius: 11
-                        gradient: Gradient { GradientStop { position: 0; color: S.a(S.accent2, 0.16) } GradientStop { position: 1; color: S.a(S.accent2, 0.46) } }
-                        Glass { rim: 0.95; lens: 4; glow: S.a(S.accent2, 0.5) }
-                    }
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: S.a(S.accent2, 0) } GradientStop { position: 1; color: S.a(S.accent2, 0.36) } } }
+                    Rectangle { width: parent.width; height: 3; radius: 1.5; anchors.bottom: parent.bottom; color: S.accent2 }
                 }
                 Repeater {
                     model: 10
@@ -199,15 +202,13 @@ Variants {
                         readonly property bool act: wsBox.cur === index + 1
                         readonly property bool busy: !!ws && ws.toplevels.values.length > 0
                         x: index * wsBox.cell; width: wsBox.cell; height: S.barH
-                        T {
+                        BarText {
                             anchors.fill: parent; anchors.bottomMargin: 2; horizontalAlignment: Text.AlignHCenter
-                            text: String(wsi.index + 1); font.pixelSize: Math.round(15 * S.k); font.weight: Font.DemiBold; font.features: ({ "tnum": 1 })
-                            color: wsi.act ? "#ffffff" : wsi.ws && wsi.ws.urgent ? S.warn : wm.containsMouse ? S.accent : wsi.busy ? S.text : S.a(S.text, 0.36)
-                            Behavior on color { ColorAnimation { duration: 220 } }
-                        }
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter; y: S.barH - 10; width: wsi.busy && !wsi.act ? 5 : 0; height: 2; radius: 1; color: S.accent2
-                            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+                            text: String(wsi.index + 1)
+                            color: wsi.act ? S.accent2 : wsi.ws && wsi.ws.urgent ? S.warn : wm.containsMouse ? S.accent : S.a(S.text, wsi.busy ? 0.9 : 0.38)
+                            Behavior on color { ColorAnimation { duration: 240 } }
+                            scale: wm.pressed ? 0.85 : 1
+                            Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         }
                         MouseArea {
                             id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -222,61 +223,65 @@ Variants {
         // ═════════ праворуч ═════════
         Row {
             id: right
-            anchors.right: parent.right; anchors.rightMargin: 4; height: parent.height; spacing: 2
+            anchors.right: parent.right; height: parent.height
             Bubble {
+                id: bat
                 HoverHandler { id: hh; onHoveredChanged: { if (hovered) { Stat.watchers++; drawer.want = true } else { Stat.watchers--; closeT.restart() } } }
-                Timer { id: closeT; interval: 260; onTriggered: if (!hh.hovered) drawer.want = false }
-                Item {                              // при наведенні плавно висуваються температура, процесор і пам'ять
+                Timer { id: closeT; interval: 120; onTriggered: if (!hh.hovered) drawer.want = false }
+                Item {                              // при наведенні виїжджають температура, процесор і пам'ять — разом із краєм бульбашки, як у waybar
                     id: drawer
                     property bool want: false
+                    // скільки показників улізе, не зачепивши робочі столи
+                    readonly property real room: bar.width - mid.x - mid.width - 8 - bat.side * 2 - batC.width - b2.width - b3.width - b4.width - b5.width
+                    readonly property int fit: Math.max(0, Math.min(3, Math.floor(room / Math.max(1, c1.width))))
                     clip: true; height: S.barH
-                    width: want ? hw.implicitWidth : 0
-                    Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.OutQuint } }
+                    width: want ? fit * c1.width : 0
+                    visible: width > 0
+                    Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+                    function n(v) { return (v < 10 ? " " : "") + Math.min(99, v) }        // завжди два знаки — ширина стала
                     Row {
-                        id: hw; anchors.right: parent.right; height: parent.height
-                        opacity: drawer.want ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: drawer.want ? 320 : 120 } }
-                        Item1 { icon: "󰔏"; text: Stat.temp + "°"; slot: "100°"; tint: Stat.temp > 85 ? S.warn : S.text; onClicked: Sh.popup("sys") }
-                        Item1 { icon: "󰻠"; text: Stat.cpu + "%"; slot: "100%"; onClicked: Sh.popup("sys") }
-                        Item1 { icon: "󰍛"; text: Stat.ram + "%"; slot: "100%"; onClicked: Sh.popup("sys") }
+                        height: parent.height
+                        Cell { id: c1; pad: bar.u(6); icon: "󰔏"; text: drawer.n(Stat.temp) + "°"; tint: Stat.temp >= 88 ? S.warn : Stat.temp >= 75 ? S.accent2 : S.text; onClicked: Sh.popup("sys") }
+                        Cell { visible: drawer.fit > 1; pad: bar.u(6); icon: "\uf4bc"; text: drawer.n(Stat.cpu) + "%"; onClicked: Sh.popup("sys") }
+                        Cell { visible: drawer.fit > 2; pad: bar.u(6); icon: "\uefc5"; text: drawer.n(Stat.ram) + "%"; onClicked: Sh.popup("sys") }
                     }
                 }
-                Item1 { visible: !Stat.hasBat; icon: "󰓅"; onClicked: Sh.popup("sys") }
-                Item1 { visible: Stat.hasBat; icon: Stat.batIcon; text: Stat.pct + "%"; slot: "100%"; tint: Stat.pct <= 15 && !Stat.ac ? S.warn : S.text; onClicked: Sh.popup("sys") }
+                Cell { visible: !Stat.hasBat; icon: "󰓅"; onClicked: Sh.popup("sys") }
+                Cell { id: batC; visible: Stat.hasBat; icon: Stat.batIcon; text: Stat.pct + "%"; tint: Stat.pct <= 15 && !Stat.ac ? S.warn : S.text; onClicked: Sh.popup("sys") }
             }
             Bubble {
-                Item1 { visible: Sh.usb; icon: "󱊞"; onClicked: Sh.popup("dev") }
-                Item1 { icon: "󰅌"; onClicked: Sh.clipboard() }
-                Item1 { icon: Stat.netIcon; dim: !Stat.online; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("net") : Sh.settings(13, "") }
-                Item1 { icon: Stat.btIcon; dim: !Stat.btOn; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("bt") : (Stat.bt ? Stat.bt.enabled = !Stat.bt.enabled : 0) }
+                id: b2
+                Cell { visible: Sh.usb; icon: "󱊞"; tint: S.accent; onClicked: Sh.popup("dev") }
+                Cell { icon: "󰅌"; onClicked: Sh.clipboard() }
+                Cell { icon: Stat.netIcon; dim: !Stat.online; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("net") : Sh.settings(13, "") }
+                Cell { icon: Stat.btIcon; dim: !Stat.btOn; tint: dim ? S.a(S.text, 0.45) : Stat.btDev ? S.accent : S.text; onClicked: m => m.button === Qt.LeftButton ? Sh.popup("bt") : (Stat.bt ? Stat.bt.enabled = !Stat.bt.enabled : 0) }
             }
             Bubble {
-                Item {
-                    width: clkR.width + 8 * S.k; height: S.barH
+                id: b3
+                Cell {
                     SystemClock { id: clk; precision: S.user["time.clock"] === "hms" ? SystemClock.Seconds : SystemClock.Minutes }
-                    Row {
-                        id: clkR; anchors.centerIn: parent; anchors.verticalCenterOffset: -1; spacing: 8 * S.k
-                        Ic { text: "󰥔"; font.pixelSize: Math.round(17 * S.k); color: S.accent; anchors.verticalCenter: parent.verticalCenter }
-                        T { visible: S.user["time.clock"] === "date"; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Math.round(14 * S.k); font.weight: Font.DemiBold
-                            text: ["нд", "пн", "вт", "ср", "чт", "пт", "сб"][clk.date.getDay()] + " " + Qt.formatDateTime(clk.date, "dd.MM") }
-                        Digits {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Qt.formatDateTime(clk.date, S.user["time.clock"] === "hms" ? "HH:mm:ss" : "HH:mm")
-                            size: Math.round(21 * S.k); color: cm.containsMouse ? S.accent : S.text
-                        }
-                    }
-                    MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Sh.popup("cal") }
+                    icon: "󰥔"
+                    text: (S.user["time.clock"] === "date" ? ["нд", "пн", "вт", "ср", "чт", "пт", "сб"][clk.date.getDay()] + " " + Qt.formatDateTime(clk.date, "dd.MM") + " " : "")
+                          + Qt.formatDateTime(clk.date, S.user["time.clock"] === "hms" ? "HH:mm:ss" : "HH:mm")
+                    onClicked: Sh.popup("cal")
                 }
             }
+            Bubble { id: b4; Cell { text: Stat.lang; pad: bar.u(4); onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) } }
             Bubble {
-                Item1 { text: Stat.lang; slot: "WW"; pad: 4 * S.k; onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]) }
-            }
-            Bubble {
-                side: 16
-                Item1 {
-                    icon: Sh.dnd ? "󰂛" : "󰂚"; dim: Sh.dnd; big: 1.08
+                id: b5
+                Cell {
+                    id: bell
+                    pad: bar.u(4); isz: 19
+                    icon: Sh.dnd ? "󰂛" : Sh.unread > 0 ? "󱅫" : "󰂚"; dim: Sh.dnd; tint: dim ? S.a(S.text, 0.45) : Sh.unread > 0 ? S.accent2 : S.text
                     onClicked: m => { if (m.button === Qt.LeftButton) Sh.toggle("notifs"); else Sh.dnd = !Sh.dnd }
-                    Rectangle { visible: Sh.unread > 0; width: 8; height: 8; radius: 4; color: S.accent2; x: parent.width - 14 * S.k; y: 9 * S.k }
+                    Connections { target: Sh; function onUnreadChanged() { if (Sh.unread > 0 && !Sh.dnd) ring.restart() } }
+                    SequentialAnimation {           // нове сповіщення — дзвіночок хитнувся
+                        id: ring
+                        NumberAnimation { target: bell.glyph; property: "rotation"; to: 16; duration: 90; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: bell.glyph; property: "rotation"; to: -13; duration: 140; easing.type: Easing.InOutQuad }
+                        NumberAnimation { target: bell.glyph; property: "rotation"; to: 8; duration: 140; easing.type: Easing.InOutQuad }
+                        NumberAnimation { target: bell.glyph; property: "rotation"; to: 0; duration: 260; easing.type: Easing.OutBack }
+                    }
                 }
             }
         }
