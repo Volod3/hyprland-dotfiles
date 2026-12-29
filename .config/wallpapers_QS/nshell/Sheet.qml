@@ -53,7 +53,7 @@ Scope {
                 Cascade { id: cs }
                 property bool up: false
                 readonly property bool on: up && sheet.open
-                opacity: on ? 1 : 0
+                opacity: on ? 1 : sheet.open && bd.warm ? 0.01 : 0
                 transform: Translate { y: card.on ? 0 : -18; Behavior on y { NumberAnimation { duration: S.mid; easing.type: Easing.OutQuint } } }
                 scale: on ? 1 : sheet.open ? 0.84 : 0.93
                 transformOrigin: sheet.side === "left" ? Item.TopLeft : sheet.side === "right" ? Item.TopRight : Item.Top

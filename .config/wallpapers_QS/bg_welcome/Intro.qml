@@ -33,7 +33,9 @@ Item {
     VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop; endOfStreamPolicy: VideoOutput.KeepLastFrame }
     MediaPlayer {
         id: mus
-        source: fi.ready && fi.volume > 0 ? "file://" + fi.qsDir + "/sounds/" + fi.theme + "/intro.ogg" : ""
+        property bool orig: true                  // спершу оригінальний звук теми (sounds/original), якщо є
+        source: fi.ready && fi.volume > 0 ? "file://" + fi.qsDir + "/sounds/" + (orig ? "original/" : "") + fi.theme + "/intro.ogg" : ""
+        onErrorOccurred: if (orig) { orig = false; if (vid.playbackState === MediaPlayer.PlayingState) Qt.callLater(play) }
         audioOutput: AudioOutput { id: ao; volume: fi.volume }
         onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) fi.quiet = true
     }

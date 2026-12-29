@@ -20,8 +20,8 @@ Rectangle {
 
     height: playerCol.implicitHeight + 32
     radius: 24
-    color: theme.tile
-    Glass { rim: 0.42; lens: 7 }
+    color: theme.card
+    Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
 
     // 3:07, а для довгих треків/відео 1:02:07 (раніше було 62:07)
     function fmtTime(sec) {
@@ -61,16 +61,14 @@ Rectangle {
             text: card.player ? card.player.identity : ""
             elide: Text.ElideRight
             font.family: theme.textFont
-            font.pixelSize: 11
+            font.pixelSize: Skin.px(11)
             color: theme.subtext
         }
         Text {
             width: parent.width
             text: card.title || "Невідомий трек"
             elide: Text.ElideRight
-            font.family: theme.textFont
-            font.pixelSize: 20
-            font.weight: Font.DemiBold
+            font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(20); font.weight: Skin.headW
             color: theme.text
         }
         Text {
@@ -78,7 +76,7 @@ Rectangle {
             text: card.player ? card.player.trackArtist : ""
             elide: Text.ElideRight
             font.family: theme.textFont
-            font.pixelSize: 14
+            font.pixelSize: Skin.px(14)
             color: theme.accent
         }
 
@@ -125,14 +123,14 @@ Rectangle {
                 anchors.left: parent.left
                 text: card.player ? fmtTime(card.player.position) : ""
                 font.family: theme.textFont
-                font.pixelSize: 11
+                font.pixelSize: Skin.px(11)
                 color: theme.subtext
             }
             Text {
                 anchors.right: parent.right
                 text: card.player ? fmtTime(card.player.length) : ""
                 font.family: theme.textFont
-                font.pixelSize: 11
+                font.pixelSize: Skin.px(11)
                 color: theme.subtext
             }
         }

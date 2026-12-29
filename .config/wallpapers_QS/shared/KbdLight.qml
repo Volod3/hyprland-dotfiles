@@ -89,12 +89,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Glyph { text: "󰌌"; font.family: kb.iconFont; font.pixelSize: 16; color: kb.cur > 0 ? kb.lightColor : kb.cSub
                        anchors.verticalCenter: parent.verticalCenter; Behavior on color { ColorAnimation { duration: 250 } } }
-                Text { text: "Підсвітка клавіатури"; color: kb.cText; font.pixelSize: 13; font.family: kb.font; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Підсвітка клавіатури"; color: kb.cText; font.pixelSize: Skin.px(13); font.family: kb.font; anchors.verticalCenter: parent.verticalCenter }
             }
             Text {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 text: kb.cur === 0 ? "вимкнено" : (kb.cur === kb.maxB ? "максимум" : kb.cur + " з " + kb.maxB)
-                color: kb.cSub; font.pixelSize: 11; font.family: kb.font
+                color: kb.cSub; font.pixelSize: Skin.px(11); font.family: kb.font
             }
         }
 
@@ -228,7 +228,7 @@ Item {
                         spacing: 2
                         Glyph { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.i; font.family: kb.iconFont; font.pixelSize: 15
                                color: parent.parent.on ? kb.lightColor : kb.cSub }
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.pixelSize: 10; font.family: kb.font
+                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.pixelSize: Skin.px(10); font.family: kb.font
                                color: parent.parent.on ? kb.cText : kb.cSub }
                     }
                     MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

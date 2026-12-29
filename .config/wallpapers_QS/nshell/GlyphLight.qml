@@ -32,12 +32,14 @@ Scope {
     Behavior on level { enabled: g.lvl > 0.5; NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
     Timer { id: hold; interval: 1100; onTriggered: fadeA.restart() }
     NumberAnimation { id: fadeA; target: g; property: "lvl"; to: 0; duration: 450; easing.type: Easing.InOutQuad; onFinished: g.level = -1 }
-    Timer {
-        id: step; interval: 33; repeat: true
+    FrameAnimation {                       // партитура записана 30 разів на секунду — між записами світло перетікає з частотою екрана
+        id: step
+        running: false
         onTriggered: {
-            const i = Math.floor((Date.now() - g.t0) / 33.34)
+            const f = (Date.now() - g.t0) / 33.34, i = Math.floor(f), w = f - i
             if (!g.seq || i >= g.seq.length) { g.z = [0, 0, 0, 0, 0]; g.seq = null; stop(); return }
-            g.z = g.seq[i].map(v => v / 100)
+            const a = g.seq[i], b = g.seq[Math.min(i + 1, g.seq.length - 1)]
+            g.z = a.map((v, k) => (v + (b[k] - v) * w) / 100)
         }
     }
     component Side: PanelWindow {

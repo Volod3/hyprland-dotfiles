@@ -77,7 +77,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             color: box.theme.text
             font.family: box.theme.textFont
-            font.pixelSize: 15
+            font.pixelSize: Skin.px(15)
             selectByMouse: true
             focus: true
             onTextChanged: list.currentIndex = 0
@@ -102,7 +102,7 @@ Rectangle {
         x: 22; y: field.y + field.height + 10
         text: search.text.length ? ("Знайдено: " + box.filtered.length) : ("Усі програми · " + box.apps.length)
         font.family: box.theme.textFont
-        font.pixelSize: 11
+        font.pixelSize: Skin.px(11)
         color: box.theme.subtext
     }
     Text {
@@ -110,7 +110,7 @@ Rectangle {
         y: countLabel.y
         text: "☆ — в обране панелі"
         font.family: box.theme.textFont
-        font.pixelSize: 11
+        font.pixelSize: Skin.px(11)
         color: box.theme.subtext
     }
 
@@ -131,9 +131,9 @@ Rectangle {
     // ── список ──
     ListView {
         id: list
-        x: 8
+        x: 14                                        // рівно під полем пошуку
         y: countLabel.y + countLabel.height + 8
-        width: parent.width - 30                     // праворуч лише смуга прокрутки (букви прибрано)
+        width: parent.width - 36                     // праворуч лише смуга прокрутки (букви прибрано)
         height: parent.height - y - 12
         clip: true
         model: box.filtered
@@ -154,7 +154,7 @@ Rectangle {
             // вибір клавіатурою — яскравіше, наведення мишею — ледь помітно (і не прокручує список)
             color: current ? box.theme.tileHover : (rma.containsMouse ? box.theme.tile : "transparent")
             Behavior on color { ColorAnimation { duration: 160 } }
-            Glass { visible: row.current; rim: 0.45; lens: 6 }
+            Glass { visible: row.current && Skin.style !== 1; rim: 0.45; lens: 6 }
 
             MouseArea {
                 id: rma
@@ -174,7 +174,12 @@ Rectangle {
                 source: row.modelData.icon ? "file://" + row.modelData.icon : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
-                scale: rma.pressed ? 0.88 : rma.containsMouse ? 1.12 : 1
+                property real hop: 1
+                readonly property bool hot: rma.containsMouse || row.current
+                onHotChanged: if (hot) hopA.restart()
+                NumberAnimation { id: hopA; target: ic; property: "hop"; from: 0; to: 1; duration: 560 }
+                rotation: hop >= 1 ? 0 : 8 * Math.sin(hop * 12.566) * (1 - hop)
+                scale: rma.pressed ? 0.88 : rma.containsMouse ? 1.08 : 1
                 Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
             }
             Text {
@@ -194,7 +199,7 @@ Rectangle {
                     elide: Text.ElideRight
                     text: row.modelData.name
                     font.family: box.theme.textFont
-                    font.pixelSize: 14
+                    font.pixelSize: Skin.px(14)
                     font.weight: Font.DemiBold
                     color: box.theme.text
                 }
@@ -204,7 +209,7 @@ Rectangle {
                     elide: Text.ElideRight
                     text: row.modelData.comment || ""
                     font.family: box.theme.textFont
-                    font.pixelSize: 11
+                    font.pixelSize: Skin.px(11)
                     color: box.theme.subtext
                 }
             }

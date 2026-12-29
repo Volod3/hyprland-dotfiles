@@ -161,7 +161,7 @@ Scope {
             property bool up: false
             readonly property bool on: up && root.shown
 
-            opacity: on ? 1 : 0
+            opacity: on ? 1 : root.shown && bd.warm ? 0.01 : 0
             scale: on ? 1 : root.shown ? 0.84 : 0.93
             x: on ? 0 : 18
             transformOrigin: Item.TopRight

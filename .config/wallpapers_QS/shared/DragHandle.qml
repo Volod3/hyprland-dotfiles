@@ -82,6 +82,6 @@ Item {
         onReleased: { h.posX = tx; h.posY = ty; h.save() }
         onDoubleClicked: h.reset()
         // не частіше ніж раз на кадр — щоб композитор встиг посунути вікно і не було «тремтіння»
-        Timer { id: thr; interval: 16; onTriggered: { h.posX = ma.tx; h.posY = ma.ty } }
+        Timer { id: thr; interval: Math.max(4, Math.round(1000 / Math.max(30, h.Screen.refreshRate || 60))); onTriggered: { h.posX = ma.tx; h.posY = ma.ty } }
     }
 }

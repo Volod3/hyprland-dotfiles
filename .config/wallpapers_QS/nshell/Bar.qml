@@ -104,7 +104,7 @@ Variants {
                     color: ma.containsMouse ? S.accent : it.tint
                     Behavior on color { ColorAnimation { duration: 220 } }
                     property real pop: 1               // стан змінився (гучність, мережа, BT) — іконка пружинить
-                    scale: pop * (ma.containsMouse ? 1.14 : 1)
+                    scale: pop
                     Behavior on scale { enabled: !popA.running; SpringAnimation { spring: 5; damping: 0.24; epsilon: 0.004 } }
                     onTextChanged: if (it.visible) popA.restart()
                     NumberAnimation { id: popA; target: ic; property: "pop"; from: 0.55; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
@@ -132,7 +132,7 @@ Variants {
         }
         component BarText: Text {
             readonly property bool led: S.nothing && !S.user["ui.font_bar"] && !/[а-яіїєґ]/i.test(text)      // Nothing: цифри з крапок
-            color: S.text; font.family: led ? "Doto" : S.barFont; font.pixelSize: bar.u(led ? 18 : 15); font.weight: led ? Font.Black : S.barFont.startsWith("JetBrains") ? Font.ExtraBold : 640; font.features: ({ "tnum": 1 })
+            color: S.text; font.family: led ? "Doto" : S.barFont; font.pixelSize: bar.u(led ? 18 : 15 * (S.user["ui.font_bar"] ? 1 : Skin.sansK)); font.weight: led ? Font.Black : S.barFont.startsWith("JetBrains") ? Font.ExtraBold : S.barFont === "Fira Sans Condensed" || S.barFont === "Play" ? Font.Bold : 640; font.features: ({ "tnum": 1 })
             textFormat: Text.PlainText; verticalAlignment: Text.AlignVCenter
         }
 
@@ -208,7 +208,7 @@ Variants {
                             visible: !S.nothing
                             x: bar.u(7) + index * (wv.bw + 2); width: wv.bw; radius: 1.5; color: S.accent
                             y: Math.round(S.barH * 0.68) - height; height: 2 + v * S.barH * 0.44
-                            Behavior on height { NumberAnimation { duration: 70 } }
+                            Behavior on height { NumberAnimation { duration: 55 } }
                         }
                     }
                     Repeater { model: S.nothing ? 14 * 5 : 0          // Nothing: та сама хвилька, але діодами

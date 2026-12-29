@@ -10,7 +10,7 @@ Scope {
     ThemeColors { id: tcw }      // кольори поточної теми, зимовий режим
     readonly property string base: (Quickshell.env("NSHELL_SIDE") || Quickshell.env("HOME") + "/.config/wallpapers_QS/bg_sidepanel")
     readonly property string only: Quickshell.env("NSHELL_SCREEN") || ""      // показувати лише на цьому моніторі (для перевірки)
-    FileView { id: usf; path: Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
+    FileView { id: usf; path: Quickshell.env("NSHELL_USER") || Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
     readonly property var user: { try { return JSON.parse(usf.text()) } catch (e) { return ({}) } }
 
     FileView {
@@ -363,10 +363,11 @@ Scope {
     readonly property bool glass: user["ui.glass"] !== false
     readonly property var theme: ({
         iconFont: gopt("fonts", "icon", "", "iconFont") || "JetBrainsMono Nerd Font",
-        textFont: gopt("fonts", "text", "", "font") || user["ui.font"] || "Geologica",
+        textFont: gopt("fonts", "text", "", "font") || Skin.sans,
         bg: tint(col("background", tcw.bg), glass ? gopt("panel", "opacity", 0.44) : 1),
         border: tint(col("border", tcw.border), 0.14),
         tile: tint(col("tile", tcw.border), 0.075),
+        card: Skin.style === 1 ? "#f2121213" : tint(col("tile", tcw.border), 0.075),      // тло великих карток; Nothing — рівне чорне, без скляної грані
         tileHover: tint(col("tile", tcw.border), 0.15),
         track: tint(col("tile", tcw.border), 0.13),
         accent: Qt.color(col("accent", tcw.accent)),
@@ -376,13 +377,17 @@ Scope {
         subtext: tint(col("text", tcw.text), 0.62)
     })
 
+    readonly property bool sideFun: user["fx.side"] !== false
     readonly property var sectionSpecs: {
         const raw = cfg.sections
         if (Array.isArray(raw)) {
-            return raw.map((item, idx) => {
+            const list = raw.slice()
+            // сценка теми — одразу після плеєра, якщо її не поставили деінде самі ({ "type": "fun" })
+            if (sideFun && !list.some(x => (x.type || x) === "fun")) { const i = list.findIndex(x => (x.type || x) === "player"); list.splice(i < 0 ? list.length : i + 1, 0, "fun") }
+            return list.map((item, idx) => {
                 if (typeof item === "string") return { id: item + "_" + idx, type: item }
                 const copy = Object.assign({}, item || ({}))
-                if (["tiles", "player", "sliders", "apps", "keyboard", "transfers"].indexOf(copy.type) < 0)
+                if (["fun", "tiles", "player", "sliders", "apps", "keyboard", "transfers"].indexOf(copy.type) < 0)
                     console.warn("[sidepanel] невідома секція: " + JSON.stringify(copy.type) + " (є tiles, apps, player, sliders, keyboard, transfers)")
                 if (!copy.id) copy.id = (copy.type || "section") + "_" + idx
                 return copy
@@ -823,6 +828,7 @@ Scope {
         }
     }
 
+    readonly property string musicCmd: "a=$(xdg-mime query default audio/mpeg); a=${a%.desktop}; if [ -n \"$a\" ]; then gtk-launch \"$a\" || elisa; else elisa || celluloid; fi"      // типова програма для музики
     property var pending: ({})
     function queueSet(kind, v) {
         const p = pending
@@ -885,7 +891,7 @@ Scope {
         id: searchBox
         anchors.fill: parent
         // виростає з боку панелі трохи пізніше за неї; зсуву немає — нічого не обрізається об край вікна
-        opacity: appSearch.on ? 1 : 0
+        opacity: appSearch.on ? 1 : root.open && abd.warm ? 0.01 : 0
         scale: appSearch.on ? 1 : root.open ? 0.86 : 0.95
         transformOrigin: root.isRight ? Item.TopRight : Item.TopLeft
         layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
@@ -954,10 +960,10 @@ Scope {
             Backdrop { id: bd; settle: root.settle; screen: win.screen; active: win.visible }
             Cascade { id: cs }
             x: on ? 0 : closedX
-            opacity: on ? 1 : 0
+            opacity: on ? 1 : root.open && bd.warm ? 0.01 : 0      // 0.01 — розігрів (Backdrop.warm)
             focus: true
             // під час руху панель малюється як готова текстура — рух рівний на будь-якій частоті екрана
-            layer.enabled: xAnim.running
+            layer.enabled: xAnim.running || (root.open && !on)
             layer.smooth: true
 
             Behavior on x { NumberAnimation { id: xAnim; duration: root.gopt("panel", "slideMs", 460); easing.type: Easing.OutQuint } }
@@ -1006,6 +1012,14 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: root.avatarUrl
                                 visible: status === Image.Ready
+                                opacity: Skin.style === 1 ? 0 : 1
+                            }
+                            // Nothing: портрет зібрано з діодів, як на Glyph Matrix
+                            ShaderEffectSource { id: avS; sourceItem: Skin.style === 1 ? avatar : null; textureSize: Qt.size(25, 25); smooth: true; visible: false; live: root.open }
+                            ShaderEffect {
+                                visible: Skin.style === 1 && avatar.visible; anchors.fill: avatar; anchors.margins: -2
+                                property variant src: avS; property real px: width; property real hov: 0; property color tint: "#f4f4f4"
+                                fragmentShader: Qt.resolvedUrl("matrix.frag.qsb")
                             }
                             Rectangle {
                                 visible: !avatar.visible
@@ -1017,7 +1031,7 @@ Scope {
                                     anchors.centerIn: parent
                                     text: root.userName.length ? root.userName.charAt(0).toUpperCase() : "?"
                                     font.family: root.theme.textFont
-                                    font.pixelSize: 22
+                                    font.pixelSize: Skin.px(22)
                                     font.weight: Font.DemiBold
                                     color: root.theme.onAccent
                                 }
@@ -1032,19 +1046,16 @@ Scope {
                                     width: parent.width
                                     text: root.greeting
                                     elide: Text.ElideRight
-                                    readonly property bool led: Skin.style === 1 && !root.user["ui.font_head"]
-                                    font.family: led ? "Handjet" : root.theme.textFont; font.variableAxes: led ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
-                                    font.pixelSize: led ? 23 : 17
-                                    font.weight: led ? Font.Medium : Font.DemiBold
+                                    font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(17); font.weight: Skin.headW
                                     color: root.theme.text
                                 }
                                 Text {
                                     width: parent.width
                                     visible: text.length > 0
                                     elide: Text.ElideRight
-                                    text: root.infoLine
+                                    text: Skin.style === 1 ? root.infoLine.toUpperCase() : root.infoLine
                                     font.family: root.theme.textFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: Skin.px(12)
                                     color: root.theme.subtext
                                 }
                             }
@@ -1093,6 +1104,7 @@ Scope {
                                         if (secHost.modelData.type === "tiles") return tilesComp
                                         if (secHost.modelData.type === "player") return playerComp
                                         if (secHost.modelData.type === "sliders") return slidersComp
+                                        if (secHost.modelData.type === "fun") return root.sideFun ? funComp : null
                                         if (secHost.modelData.type === "apps") return appsComp
                                         if (secHost.modelData.type === "keyboard") return keyboardComp
                                         if (secHost.modelData.type === "transfers") return transfersComp
@@ -1118,8 +1130,8 @@ Scope {
                                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                                 clip: true
                                 radius: 20
-                                color: root.theme.tile
-                                Glass { rim: 0.42; lens: 7 }
+                                color: root.theme.card
+                                Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
                                 function human(n) { n = Number(n || 0); const u = ["Б", "КБ", "МБ", "ГБ"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++ } return (i < 2 || n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i] }
                                 Process {
                                     id: trP
@@ -1142,7 +1154,7 @@ Scope {
                                             Text {
                                                 width: parent.width; elide: Text.ElideRight
                                                 text: (ejecting ? "Дописую на «" : "Запис на «") + d.label + "»" + (d.write > 1024 ? "  ·  " + trBox.human(d.write) + "/с" : "")
-                                                color: root.theme.text; font.pixelSize: 13; font.family: root.theme.textFont
+                                                color: root.theme.text; font.pixelSize: Skin.px(13); font.family: root.theme.textFont
                                             }
                                             Rectangle {
                                                 width: parent.width; height: 6; radius: 3; clip: true
@@ -1158,7 +1170,7 @@ Scope {
                                             }
                                             Text {
                                                 text: ejecting ? ("після запису диск від'єднається сам · " + (ej.pct || 0) + "%") : ("ще не записано: " + trBox.human(d.pending))
-                                                color: root.theme.subtext; font.pixelSize: 11; font.family: root.theme.textFont
+                                                color: root.theme.subtext; font.pixelSize: Skin.px(11); font.family: root.theme.textFont
                                             }
                                         }
                                     }
@@ -1175,8 +1187,8 @@ Scope {
                                 width: parent ? parent.width : column.width
                                 height: kbl.present ? kbl.height + 28 : 0
                                 radius: 20
-                                color: root.theme.tile
-                                Glass { rim: 0.42; lens: 7 }
+                                color: root.theme.card
+                                Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
                                 clip: true
                                 KbdLight {
                                     id: kbl
@@ -1238,6 +1250,7 @@ Scope {
 
                                         spec: modelData.spec
                                         theme: root.theme
+                                        live: root.open
                                         onCloseRequested: root.open = false
                                     }
                                 }
@@ -1265,7 +1278,7 @@ Scope {
                                 width: parent ? parent.width : column.width
                                 readonly property var secCfg: root.sectionAt(secIndex)
                                 readonly property string playerFilter: secCfg.player || ""
-                                readonly property bool hideWhenIdle: secCfg.hideWhenIdle === true
+                                readonly property bool hideWhenIdle: secCfg.hideWhenIdle === true || root.sideFun      // «Нічого не грає» замінила сценка теми з кнопкою музики
                                 // джерела для карток: один плеєр за фільтром, або всі без дублів (див. playerIsDup)
                                 readonly property var list: {
                                     if (playerFilter.length > 0) {
@@ -1292,14 +1305,14 @@ Scope {
                                         width: parent.width
                                         height: 64
                                         radius: 24
-                                        color: root.theme.tile
-                                        Glass { rim: 0.42; lens: 7 }
+                                        color: root.theme.card
+                                        Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
                                         Text {
                                             anchors.left: parent.left; anchors.leftMargin: 22
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: playerSec.secCfg.emptyText || "♪  Нічого не грає"
                                             font.family: root.theme.textFont
-                                            font.pixelSize: 14
+                                            font.pixelSize: Skin.px(14)
                                             color: root.theme.subtext
                                         }
                                         Rectangle {      // відкрити програму для музики (типову для аудіо)
@@ -1308,13 +1321,12 @@ Scope {
                                             width: mText.implicitWidth + 26; height: 36; radius: 18
                                             color: mMa.containsMouse ? root.theme.accent : Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.16)
                                             Behavior on color { ColorAnimation { duration: 150 } }
-                                            Text { id: mText; anchors.centerIn: parent; text: "󰝚  Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: 13
+                                            Text { id: mText; anchors.centerIn: parent; text: "󰝚  Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: Skin.px(13)
                                                    color: mMa.containsMouse ? root.theme.onAccent || "#0e1420" : root.theme.text }
                                             MouseArea {
                                                 id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    Quickshell.execDetached(["sh", "-c", "a=$(xdg-mime query default audio/mpeg); a=${a%.desktop}; " +
-                                                        "if [ -n \"$a\" ]; then gtk-launch \"$a\" || " + "elisa; else elisa || celluloid; fi"])
+                                                    Quickshell.execDetached(["sh", "-c", root.musicCmd])
                                                     root.open = false
                                                 }
                                             }
@@ -1339,6 +1351,19 @@ Scope {
                             }
                         }
 
+                        // ----- Сценка теми (../../shared/Scene.qml): Win+I → Теми → «Приколи теми» -----
+                        Component {
+                            id: funComp
+                            Scene {
+                                property int secIndex: -1
+                                width: parent ? parent.width : column.width
+                                theme: root.theme; live: root.open; name: root.userName; greet: root.greeting; quiet: root.visiblePlayers.length === 0
+                                pct: { const v = parseInt(String(root.infoLine).replace(/^.*?(\d+)%.*$/, "$1")); return isNaN(v) ? -1 : v }
+                                onSfx: ev => Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", ev])
+                                onMusic: { Quickshell.execDetached(["sh", "-c", root.musicCmd]); root.open = false }
+                            }
+                        }
+
                         Component {
                             id: slidersComp
                             Rectangle {
@@ -1347,8 +1372,8 @@ Scope {
                                 width: parent ? parent.width : column.width
                                 height: slidersCol.implicitHeight + 28
                                 radius: 24
-                                color: root.theme.tile
-                                Glass { rim: 0.42; lens: 7 }
+                                color: root.theme.card
+                                Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
 
                                 readonly property var secCfg: root.sectionAt(secIndex)
                                 readonly property var currentItems: root.normalizeSliderItems(secCfg)

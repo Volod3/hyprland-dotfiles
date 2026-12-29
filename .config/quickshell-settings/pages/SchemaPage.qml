@@ -674,7 +674,10 @@ Item {
                                                 border.width: on ? 2 : 1; border.color: on ? Theme.accent : Theme.stroke
                                                 Behavior on color { ColorAnimation { duration: 180 } }
                                                 Text { x: 14; y: 9; width: parent.width - 24; elide: Text.ElideRight; text: row.it.sample; color: Theme.text
-                                                       font.family: parent.modelData.v || Theme.mono; font.pixelSize: 18; font.weight: parent.modelData.v === "Doto" ? Font.Black : Font.DemiBold }
+                                                       readonly property bool th: parent.modelData.v === "theme"
+                                                       readonly property var o: Skin.own
+                                                       readonly property int part: row.it.key === "ui.font_head" ? 1 : row.it.key === "ui.font_digits" ? 2 : 0
+                                                       font.family: th ? [o.b, o.h, o.n][part] : parent.modelData.v || Theme.mono; font.pixelSize: Math.round(18 * (th ? [o.bk, o.hk, o.nk][part] : 1)); font.weight: th ? [Font.DemiBold, o.hw, o.nw][part] : parent.modelData.v === "Doto" ? Font.Black : Font.DemiBold }
                                                 Text { x: 14; y: 38; text: parent.modelData.t; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: 12 }
                                                 MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setVal(row.it.key, parent.modelData.v) }
                                             }
@@ -694,7 +697,7 @@ Item {
                                                 required property var modelData
                                                 readonly property var t: modelData
                                                 width: Math.floor((parent.width - 28) / 3); height: Math.round(width * 9 / 16) + 36
-                                                scale: tma.pressed ? 0.97 : (tma.containsMouse ? 1.03 : 1)
+                                                scale: tma.pressed ? 0.97 : 1
                                                 Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                                                 Rectangle {
                                                     id: tthumb
@@ -747,6 +750,7 @@ Item {
                                                     anchors.top: tthumb.bottom; anchors.topMargin: 10
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     spacing: 8
+                                                    scale: Math.min(1, (tcard.width - 4) / Math.max(1, implicitWidth))      // довга назва не вилазить за картку
                                                     Text { text: tcard.t.name; color: tcard.t.current ? Theme.accent : Theme.text
                                                            font.pixelSize: Theme.px(13); font.weight: Font.DemiBold; font.family: Theme.mono; anchors.verticalCenter: parent.verticalCenter }
                                                     Repeater {

@@ -162,68 +162,71 @@ Item {
         Quickshell.execDetached(cmd)
     }
 
-    scale: ma.pressed ? 0.94 : ma.containsMouse ? 1.025 : 1.0
+    // при наведенні плитка НЕ росте (крайні різались об край панелі) — рухається те, що всередині
+    scale: ma.pressed ? 0.95 : 1
     Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2 } }
     onLitChanged: pop.restart()
     SequentialAnimation { id: pop
-        NumberAnimation { target: gl; property: "scale"; to: 1.35; duration: 110; easing.type: Easing.OutQuad }
-        NumberAnimation { target: gl; property: "scale"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.6 } }
+        NumberAnimation { target: gl; property: "scale"; to: 1.3; duration: 110; easing.type: Easing.OutQuad }
+        NumberAnimation { target: gl; property: "scale"; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+    property bool live: true
+    readonly property int st: Skin.style
+    readonly property bool plain: spec.color !== undefined || spec.activeColor !== undefined      // власні кольори плитки з sidepanel.json
+    readonly property color fg: !lit || st === 2 ? iconFg : activeFg                               // неон не заливається — текст лишається світлим
 
     Rectangle {
-        anchors.fill: parent
-        radius: 22
+        visible: tile.plain
+        anchors.fill: parent; radius: 22
         color: tile.lit ? tile.activeBg : (ma.containsMouse ? tile.hoverBg : tile.baseBg)
-        Glass { rim: tile.lit ? 0.95 : 0.42; lens: 7 }
         Behavior on color { ColorAnimation { duration: 160 } }
     }
-    Rectangle {          // ледь рожевий відблиск на увімкнених плитках
-        anchors.fill: parent
-        radius: 22
-        opacity: tile.lit ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.45; color: "transparent" }
-            GradientStop { position: 1.0; color: Qt.rgba(tile.theme.accent2.r, tile.theme.accent2.g, tile.theme.accent2.b, 0.45) }
-        }
+    Surf {
+        visible: !tile.plain; anchors.fill: parent
+        r: tile.st === 1 ? 24 : tile.st === 4 ? 14 : 22
+        base: tile.baseBg; ink: tile.theme.text; checked: tile.lit; hot: ma.containsMouse; at: Qt.point(ma.mouseX, ma.mouseY); live: tile.live
+        seed: 1 + Math.abs((tile.spec.title || "").length * 7 + (tile.spec.title || "a").charCodeAt(0) % 23)
     }
+    Glass { visible: tile.plain || tile.st === 0 || tile.st === 3 || tile.st === 5; anchors.fill: parent; r: 22; rim: tile.lit ? 0.95 : 0.42; lens: 7 }
 
+    // Nothing: як плитки швидких налаштувань телефона — значок угорі ліворуч, крапкова назва, підпис друкарським; червона крапка — увімкнено
+    readonly property bool corner: st === 1
+    Rectangle { visible: tile.corner; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 13; width: 6; height: 6; radius: 3
+                color: tile.lit ? "#d71921" : "#3a3a3a"; Behavior on color { ColorAnimation { duration: 240 } } }
+    Glyph {
+        id: gl
+        area: tile
+        x: tile.corner ? 13 : tile.centered ? (tile.width - width) / 2 : 15
+        y: tile.corner ? 9 : txt.y - height - 2
+        text: tile.spec.icon || ""
+        font.family: tile.theme.iconFont
+        font.pixelSize: tile.corner ? 16 : 17
+        color: tile.fg
+        Behavior on color { ColorAnimation { duration: 200 } }
+    }
     Column {
-        anchors.left: parent.left
-        anchors.leftMargin: tile.centered ? 10 : 15
-        anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 3
-
-        Glyph {
-            id: gl
-            x: tile.centered ? (parent.width - width) / 2 : 0
-            text: tile.spec.icon || ""
-            font.family: tile.theme.iconFont
-            font.pixelSize: 17
-            color: tile.lit ? tile.activeFg : tile.iconFg
-        }
+        id: txt
+        x: tile.corner ? 14 : tile.centered ? 8 : 15
+        width: tile.width - x - (tile.corner ? 10 : tile.centered ? 8 : 10)
+        y: tile.corner ? tile.height - height - 8 : (tile.height + gl.height + 2 - height) / 2
+        spacing: tile.corner ? -1 : 1
         Text {
             width: parent.width
-            horizontalAlignment: tile.centered ? Text.AlignHCenter : Text.AlignLeft
+            horizontalAlignment: tile.centered && !tile.corner ? Text.AlignHCenter : Text.AlignLeft
             text: tile.spec.title || ""
-            elide: Text.ElideRight
-            font.family: tile.theme.textFont
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-            color: tile.lit ? tile.activeFg : tile.titleFg
+            elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
+            font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(13); font.weight: Skin.headW
+            color: !tile.lit || tile.st === 2 ? tile.titleFg : tile.activeFg
         }
         Text {
             width: parent.width
             visible: text.length > 0
-            horizontalAlignment: tile.centered ? Text.AlignHCenter : Text.AlignLeft
-            text: tile.sub
+            horizontalAlignment: tile.centered && !tile.corner ? Text.AlignHCenter : Text.AlignLeft
+            text: tile.corner ? tile.sub.toUpperCase() : tile.sub
             elide: Text.ElideRight
             font.family: tile.theme.textFont
-            font.pixelSize: 11
-            color: tile.lit ? tile.activeFg : tile.subFg
-            opacity: tile.lit ? 0.75 : 1.0
+            font.pixelSize: tile.corner ? 9 : Skin.px(11)
+            color: tile.lit ? (tile.st === 2 ? tile.titleFg : tile.activeFg) : tile.subFg
+            opacity: tile.lit ? 0.80 : 1.0
         }
     }
 

@@ -129,7 +129,8 @@ Scope {
               text: "Зарядити до 100% один раз", cmd: "~/.config/wallpapers_QS/tools/powerd full-once" }
         ]}
     ]
-    readonly property var fontList: [ { v: "Geologica", t: "Geologica" }, { v: "Onest", t: "Onest" }, { v: "Wix Madefor Display", t: "Wix Madefor" }, { v: "Geist", t: "Geist" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
+    readonly property var themeFont: ({ v: "theme", t: "Шрифт теми" })      // у кожної теми свій (shared/Skin.qml)
+    readonly property var fontList: [ themeFont, { v: "Geologica", t: "Geologica" }, { v: "Onest", t: "Onest" }, { v: "Wix Madefor Display", t: "Wix Madefor" }, { v: "Geist", t: "Geist" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Nunito", t: "Nunito" }, { v: "Golos Text", t: "Golos" },
                                       { v: "Montserrat", t: "Montserrat" }, { v: "Inter", t: "Inter" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ]
     readonly property var ledSchema: [
         { title: "Стрічка за монітором", icon: "\uf0eb", items: [
@@ -159,9 +160,9 @@ Scope {
         { title: "Шрифти", icon: "\uf031", items: [
             { type: "fonts", key: "ui.font", label: "Основний шрифт", hint: "панель, меню, налаштування, сповіщення", sample: "Привіт, їжаче", options: fontList },
             { type: "fonts", key: "ui.font_head", label: "Заголовки", sample: "Налаштування",
-              options: [ { v: "", t: "Як основний" }, { v: "Handjet", t: "Крапковий" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" } ] },
+              options: [ themeFont, { v: "", t: "Як основний" }, { v: "Handjet", t: "Крапковий" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "Rubik", t: "Rubik" } ] },
             { type: "fonts", key: "ui.font_digits", label: "Годинник", sample: "12:45",
-              options: [ { v: "Doto", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ] },
+              options: [ themeFont, { v: "Doto", t: "Крапковий" }, { v: "", t: "Як основний" }, { v: "Unbounded", t: "Unbounded" }, { v: "Montserrat", t: "Montserrat" }, { v: "Comfortaa", t: "Comfortaa" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" } ] },
             { type: "fonts", key: "ui.font_bar", label: "Верхня панель", sample: "1 2 3 80%",
               options: [ { v: "", t: "Як основний" }, { v: "JetBrainsMono Nerd Font", t: "JetBrains Mono" }, { v: "Onest", t: "Onest" }, { v: "Manrope", t: "Manrope" }, { v: "Rubik", t: "Rubik" }, { v: "Montserrat", t: "Montserrat" } ] },
             { type: "slider", key: "ui.text", label: "Розмір тексту", from: 90, to: 115, step: 5, suffix: "%" }
@@ -178,6 +179,7 @@ Scope {
         ]},
         { title: "Приколи теми", icon: "\uf005", items: [
             { type: "toggle", key: "fx.toy", label: "Предмет теми на столі", hint: "чарки Femme, касета, неонова вивіска, сузір'я чи паперовий літачок; у Nothing — Glyph Matrix (нижче)" },
+            { type: "toggle", key: "fx.side", label: "Сценка в боковій панелі", hint: "світлодіодне табло з понгом, дощ і неон, гори, дорога, келих чи небо; оживає від кліку" },
             { type: "toggle", key: "fx.skin", label: "Панелі з матеріалу теми", hint: "діоди, неонова трубка, зоряне скло, екран касетника, рожевий напій; вимкнено — скрізь рідке скло" },
             { type: "text", key: "fx.sign", label: "Напис на вивісці", hint: "для теми «Неон Сіті»; порожньо — «Неон Сіті»" }
         ]},
@@ -504,7 +506,7 @@ Scope {
 
                 // поява: картка м'яко підростає
                 readonly property bool up: bd.ready && root.shown
-                opacity: up ? 1 : 0; scale: up ? 1 : root.shown ? 0.88 : 0.94
+                opacity: up ? 1 : root.shown && bd.warm ? 0.01 : 0; scale: up ? 1 : root.shown ? 0.88 : 0.94
                 Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
                 layer.enabled: opacity < 1 || scale < 1; layer.smooth: true
@@ -746,9 +748,9 @@ Scope {
                             text: root.titles[root.page]
                             color: Theme.text
                             font.family: Theme.dot
-                            font.variableAxes: Theme.dot === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
-                            font.weight: Font.DemiBold
-                            font.pixelSize: Theme.px(Theme.dot === "Handjet" ? 30 : 23)
+                            font.variableAxes: Skin.headAxes
+                            font.weight: Skin.headW
+                            font.pixelSize: Theme.hx(23)
                         }
                         Text {
                             anchors.left: parent.left

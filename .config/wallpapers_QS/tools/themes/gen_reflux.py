@@ -7,7 +7,7 @@
 скрипт сам завантажує картинку зі сторінки Steam і ріже її на шари лише на цьому ПК, для себе.
 Площини вирізано вручну по контурах: бар → Femme → рука зі склянкою → рука з пляшкою.
 """
-import json, os, sys, tempfile, urllib.request
+import json, os, subprocess, sys, tempfile, urllib.request
 import cv2
 import numpy as np
 
@@ -143,6 +143,10 @@ def main():
         extras()
     except Exception as e:  # noqa: BLE001 — без портрета й монети гра малює прості
         print("портрет і монета:", e)
+    try:
+        subprocess.run([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "sfx_reflux.py")], timeout=150, check=True)
+    except Exception as e:  # noqa: BLE001 — без трейлерів грають синтезовані звуки з sounds/reflux
+        print("звуки:", e)
     print("готово:", OUT)
 
 

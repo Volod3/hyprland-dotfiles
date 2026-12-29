@@ -127,6 +127,22 @@ ShellRoot {
         const pauseHere = snowBehind === "always" || (snowBehind === "battery" && UPower.onBattery)
         return pauseHere && cover.isHidden(name)
     }
+    // ===== ВІДКРИТЕ ВІКНО ОБОЛОНКИ (бокова панель, меню, пошук, налаштування) =====
+    // Кожен кадр снігу змушує Hyprland заново розмивати тло під склом. Поки вікно відкрите, сніг за ним іде ~24 кадри/с,
+    // а весь запас відеочіпа дістається самому вікну — тому воно їде з повною частотою екрана.
+    property int panes: 0
+    property bool busy: false
+    onPanesChanged: if (panes > 0) { calm.stop(); busy = true } else calm.restart()
+    Timer { id: calm; interval: 350; onTriggered: shell.busy = false }
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+            if (e.name !== "openlayer" && e.name !== "closelayer") return
+            const n = String(e.data)
+            if (n !== "glass" && n !== "glass-side" && n !== "nshell") return
+            shell.panes = e.name === "openlayer" ? shell.panes + 1 : Math.max(0, shell.panes - 1)
+        }
+    }
     // курсор опитуємо лише тоді, коли шпалери хоч десь видно (раніше — 30 разів/с завжди)
     readonly property bool cursorPaused: cover.allHidden
     Socket {
@@ -169,7 +185,7 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             mask: Region {}
-            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: false; paused: shell.snowPaused(modelData.name); slow: cover.isCovered(modelData.name) }
+            Snowfall { anchors.fill: parent; active: tcw.winter; amount: tcw.snow; drift: false; paused: shell.snowPaused(modelData.name); slow: cover.isCovered(modelData.name) || shell.busy }
             // сніг на вікнах і замет унизу — у nshell/SnowCaps.qml (накопичується, згрібається мишкою)
         }
     }
@@ -193,6 +209,7 @@ ShellRoot {
             Parallax {
                 id: par
                 paused: cover.isHidden(panel.modelData.name)
+                busy: shell.busy
                 cfg: shell.section("parallax")
                 win: panel
                 cx: shell.cursorX

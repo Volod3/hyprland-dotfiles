@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Services.UPower
 
 // ═══════════════════════════════════════════════════════════════════
 //  Снігопад (зимовий режим): дрібний далекий, середній і кришталики, що кружляють. Усе чітке — без розмитих плям.
@@ -49,10 +50,23 @@ Item {
     function step(dt) { root.t += dt; fall(farR, dt); fall(midR, dt); fall(cryR, dt) }
     FrameAnimation {
         property real acc: 0
+        // підлаштування під пристрій: якщо відеочіп не встигає за екраном, сніг малюється через кадр (або через два),
+        // а щойно з'явиться запас — знову кожен. avg — згладжений час кадру.
+        property real avg: 0
+        property int each: 1
+        property int n: 0
+        property real wait: 0
+        readonly property real want: 1 / Math.max(50, root.Screen.refreshRate || 60)
         running: root.visible && !root.paused && !root.slow
+        onRunningChanged: { avg = 0; wait = 0 }
         onTriggered: {
-            acc += Math.min(0.1, frameTime)
-            if (acc < 0.0185) return
+            const ft = Math.min(0.1, frameTime)
+            avg = avg ? avg + (ft - avg) * 0.02 : ft; wait += ft
+            if (wait > 1.5 && avg > want * 1.45 && each < 3) { each++; wait = 0; avg = 0 }
+            else if (wait > 20 && avg < want * 1.12 && each > 1) { each--; wait = 0; avg = 0 }
+            acc += ft
+            if (++n % each) return
+            if (UPower.onBattery && acc < 0.0185) return      // від мережі — кожен кадр екрана (144 Гц чи скільки є), від батареї — до ~50
             root.step(acc)
             acc = 0
         }

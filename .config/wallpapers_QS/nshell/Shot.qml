@@ -179,7 +179,7 @@ Scope {
                                 SequentialAnimation { running: st.on; PauseAnimation { duration: 60 + card.index * 55 } NumberAnimation { target: card; property: "k"; to: 1; duration: 480; easing.type: Easing.OutQuint } }
                                 Rectangle {
                                     anchors.fill: parent; radius: 22; color: card.hot ? S.accent : S.a(S.text, 0.07)
-                                    scale: card.hot ? 1.03 : 1
+                                    scale: 1
                                     Behavior on color { ColorAnimation { duration: 220 } }
                                     Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
                                 }

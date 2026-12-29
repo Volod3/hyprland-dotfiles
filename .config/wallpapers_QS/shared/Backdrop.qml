@@ -15,7 +15,12 @@ Item {
     Component.onCompleted: if (active) Qt.callLater(arm)
     readonly property bool shot: go && active && sc.hasContent
     property bool late: false              // знімка нема (заборонено / збій) — відкриваємось без заломлення
-    readonly property bool ready: shot || (active && late)
+    // розігрів: знімок уже є, а картка ще невидима (прозорість 0.01) — три кадри на завантаження літер, іконок і шейдерів,
+    // щоб рух почався рівно й без стрибка. Вміст має малюватися, поки warm.
+    readonly property bool warm: shot || (active && late)
+    property bool ready: false
+    onWarmChanged: if (!warm) ready = false
+    FrameAnimation { property int n: 0; property real tm: 0; running: b.warm && !b.ready; onRunningChanged: { n = 0; tm = 0 } onTriggered: { n++; tm += frameTime; if (n >= 4 || (n > 1 && tm > 0.15)) b.ready = true } }
     readonly property alias src: tex
     readonly property size size: screen ? Qt.size(screen.width, screen.height) : Qt.size(1920, 1080)
     onActiveChanged: if (!active) { late = false; go = false; wt.stop() } else Qt.callLater(arm)

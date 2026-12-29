@@ -27,9 +27,9 @@ ShellRoot {
     // шрифти — ті самі, що й у всьому інтерфейсі (Win+I → «Шрифти й панель»)
     FileView { id: uf; path: root.home + "/.config/hypr/user-settings.json"; blockLoading: true; printErrors: false }
     readonly property var ui: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
-    readonly property string fSans: ui["ui.font"] || "Geologica"
-    readonly property string fHead: ui["ui.font_head"] || fSans
-    readonly property string fClock: ui["ui.font_digits"] === undefined ? "Doto" : ui["ui.font_digits"] || fSans
+    readonly property string fSans: Skin.sans
+    readonly property string fHead: Skin.head
+    readonly property string fClock: Skin.num
     readonly property bool doto: fClock === "Doto"
 
     property string pw: ""
@@ -183,7 +183,7 @@ ShellRoot {
                 Swap {
                     visible: !root.doto
                     v: Qt.formatTime(clk.date, "HH:mm"); color: tc.text; font.family: root.fClock; font.features: ({ "tnum": 1 })
-                    font.pixelSize: root.fClock === "Unbounded" ? 130 : 164; font.weight: Font.DemiBold; font.letterSpacing: -3
+                    font.pixelSize: Math.round(196 * Skin.numK); font.weight: Skin.numW; font.letterSpacing: -3
                 }
                 Row {
                     visible: root.doto
@@ -193,7 +193,7 @@ ShellRoot {
                     Rectangle { y: 60; width: 18; height: 18; radius: 9; color: tc.p.signal || "#d71921" }
                 }
                 Text {
-                    x: 8 - 30 * (1 - v.st(0.24, 0.9)); opacity: v.st(0.24, 0.85); color: tc.text; font.family: root.fHead; font.variableAxes: root.fHead === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({}); font.pixelSize: root.fHead === "Handjet" ? 38 : 29; font.weight: Font.Medium
+                    x: 8 - 30 * (1 - v.st(0.24, 0.9)); opacity: v.st(0.24, 0.85); color: tc.text; font.family: root.fHead; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(28); font.weight: Skin.headW
                     text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
                             const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
                             return d[clk.date.getDay()] + ", " + clk.date.getDate() + " " + m[clk.date.getMonth()] }

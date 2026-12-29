@@ -15,6 +15,7 @@ Item {
     property real cy: 0
     // шпалери закриті вікнами / повноекранна програма — анімації на паузу (shell.qml → Coverage)
     property bool paused: false
+    property bool busy: false            // відкрите вікно оболонки — самоплив рухається ощадніше
 
     anchors.fill: parent
     clip: true
@@ -101,17 +102,20 @@ Item {
 
             // самоплив: анімація крутиться лише там, де speed != 0
             // (раніше таймер працював завжди і змушував перемальовувати весь екран 60 разів/с навіть без руху)
-            NumberAnimation on scroll {
-                id: scrollAnim
-                running: lay.speed !== 0 && lay.width > 0
-                from: lay.speed > 0 ? 0 : lay.width
-                to: lay.speed > 0 ? lay.width : 0
-                duration: Math.max(1, Math.abs(lay.width / (lay.speed || 1)) * 1000)
-                loops: Animation.Infinite
-                paused: running && root.paused
+            // крок — щойно шар зсунувся на чверть пікселя: око різниці з кожним кадром не бачить, а повільна хмара
+            // не змушує малювати весь екран 144 рази на секунду
+            FrameAnimation {
+                property real acc: 0
+                running: lay.speed !== 0 && lay.width > 0 && !root.paused
+                onTriggered: {
+                    acc += lay.speed * Math.min(0.1, frameTime)
+                    if (Math.abs(acc) < (root.busy ? 0.75 : 0.25)) return
+                    let v = (lay.scroll + acc) % lay.width
+                    lay.scroll = v < 0 ? v + lay.width : v
+                    acc = 0
+                }
             }
-            onSpeedChanged: { scroll = 0; if (scrollAnim.running) scrollAnim.restart(); }
-            onWidthChanged: if (scrollAnim.running) scrollAnim.restart()
+            onSpeedChanged: scroll = 0
 
             // 2 копії поруч, щоб шар прокручувався по колу без шва (якщо картинка тайлиться по горизонталі)
             Repeater {

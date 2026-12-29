@@ -17,7 +17,7 @@ Scope {
     property bool shown: false
     property var themes: []
     property int sel: 0
-    readonly property int cw: Math.min(300, Math.floor((1920 - 80) / Math.max(1, themes.length)) - 22)   // усі картки вміщаються в екран
+    readonly property int cw: Math.min(300, Math.floor(((Sh.screen ? Sh.screen.width : 1920) - 80) / Math.max(1, themes.length)) - 22)   // усі картки вміщаються в екран
     property real openedAt: 0
 
     // перехід

@@ -40,6 +40,8 @@ vol=$(get volume); vol=${vol:-0.7}
 
 theme=$(grep -o '"id": *"[^"]*"' "$QS/themes/current.json" 2>/dev/null | head -n1 | sed 's/.*"\([^"]*\)"$/\1/')
 f="$SND/${theme:-sky}/$ev.ogg"
+# оригінальні звуки (тема гри: tools/themes/sfx_reflux.py ріже їх із трейлерів на цьому ПК) — важливіші за синтезовані
+o="$SND/original/${theme:-sky}/$ev.ogg"; [ -f "$o" ] && f="$o"
 if [ "$ev" = volume ]; then
     # утримана клавіша чи рух повзунка: ноти накладаються й дзвенять, але не частіше ніж раз на 55 мс
     t=${EPOCHREALTIME/[.,]/}; stamp="${XDG_RUNTIME_DIR:-/tmp}/sfx-volume.t"; last=0
@@ -50,7 +52,7 @@ if [ "$ev" = volume ]; then
     [ -n "$p" ] || p=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%d", $2 * 100 + .5}')
     i=$(((p + 2) / 5)); [ $i -gt 20 ] && i=20
     st=$(get volumeStyle); st=${st:-theme}; [ "$st" = theme ] && st="theme-${theme:-sky}"
-    f="$SND/volume/$st/$i.ogg"; [ -f "$f" ] || f="$SND/volume/crystal/$i.ogg"
+    f="$SND/volume/$st/$i.ogg"; [ "$st" = "theme-${theme:-sky}" ] && [ -f "$SND/original/$theme/volume/$i.ogg" ] && f="$SND/original/$theme/volume/$i.ogg"; [ -f "$f" ] || f="$SND/volume/crystal/$i.ogg"
 fi
 # підключення (флешка, миша, телефон, навушники, зарядка) — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах.
 # sound.connect:  kde — KDE скрізь (типово),  theme — у стилі теми

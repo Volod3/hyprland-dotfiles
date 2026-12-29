@@ -6,10 +6,10 @@ Row {
     id: d
     property string text: ""
     property int size: 20
-    property int weight: doto ? Font.Black : Font.DemiBold
+    property int weight: Skin.numW
     property color color: S.text
     readonly property bool doto: S.digits === "Doto"
-    readonly property real fsize: doto ? size : S.digits === "Unbounded" ? size * 0.68 : S.digits === "Risque" ? size * 1.05 : size * 0.84
+    readonly property real fsize: size * Skin.numK
     TextMetrics { id: tm; font.family: S.digits; font.pixelSize: d.fsize; font.weight: d.weight; text: "0" }
     Repeater {
         model: d.text.length

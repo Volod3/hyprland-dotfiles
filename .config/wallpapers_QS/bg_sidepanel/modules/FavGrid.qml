@@ -14,8 +14,8 @@ Rectangle {
 
     height: head.height + grid.height + 34
     radius: 24
-    color: theme.tile
-    Glass { rim: 0.42; lens: 7 }
+    color: theme.card
+    Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
 
     Item {
         id: head
@@ -24,9 +24,7 @@ Rectangle {
         height: 20
         Text {
             text: "Обране"
-            font.family: fav.theme.textFont
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(14); font.weight: Skin.headW
             color: fav.theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -35,7 +33,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: fav.apps.length ? "ПКМ — прибрати" : ""
             font.family: fav.theme.textFont
-            font.pixelSize: 11
+            font.pixelSize: Skin.px(11)
             color: fav.theme.subtext
         }
     }
@@ -47,7 +45,7 @@ Rectangle {
         wrapMode: Text.Wrap
         text: "Тут поки порожньо. Натисни ☆ біля програми в пошуку праворуч — і вона з'явиться тут."
         font.family: fav.theme.textFont
-        font.pixelSize: 12
+        font.pixelSize: Skin.px(12)
         color: fav.theme.subtext
     }
 
@@ -79,8 +77,15 @@ Rectangle {
                     source: modelData.icon ? "file://" + modelData.icon : ""
                     fillMode: Image.PreserveAspectFit
                     smooth: true
-                    scale: ma.pressed ? 0.88 : (ma.containsMouse ? 1.08 : 1)
-                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    // іконка підстрибує, коли на неї наводиш, і присідає під пальцем
+                    property real hop: 1
+                    readonly property bool hot: ma.containsMouse
+                    onHotChanged: if (hot) hopA.restart()
+                    NumberAnimation { id: hopA; target: ico; property: "hop"; from: 0; to: 1; duration: 620 }
+                    transform: Translate { y: ico.hop >= 1 ? 0 : -6 * Math.abs(Math.sin(ico.hop * 6.2832)) * (1 - ico.hop) }
+                    rotation: hop >= 1 ? 0 : 7 * Math.sin(hop * 12.566) * (1 - hop)
+                    scale: ma.pressed ? 0.86 : ma.containsMouse ? 1.06 : 1
+                    Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 2 } }
                 }
                 Text {
                     visible: ico.status !== Image.Ready
@@ -97,7 +102,7 @@ Rectangle {
                     elide: Text.ElideRight
                     text: modelData.name
                     font.family: fav.theme.textFont
-                    font.pixelSize: 11
+                    font.pixelSize: Skin.px(11)
                     color: fav.theme.text
                 }
                 MouseArea {

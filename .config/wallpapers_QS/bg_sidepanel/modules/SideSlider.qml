@@ -22,56 +22,54 @@ Item {
 
     function clampV(v) { return Math.max(minValue, Math.min(maxValue, v)) }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: height / 2
-        color: s.theme.track
-        Glass { rim: 0.4; lens: 6 }
+    property bool live: true
+    readonly property int st: Skin.style
+    readonly property real fillW: Math.max(height, width * frac)
+    readonly property bool lightInk: st === 2                    // неон: заливки немає — значок світлий
+    Surf {
+        anchors.fill: parent; kind: 1; r: s.st === 4 ? 10 : s.height / 2
+        value: s.frac; instant: s.dragging; base: s.theme.track; ink: s.theme.text; live: s.live
+        hot: sma.containsMouse || s.dragging; at: Qt.point(sma.mouseX, sma.mouseY); seed: 3
     }
-
-    Rectangle {
-        id: fill
-        height: parent.height
-        radius: height / 2
-        width: Math.max(height, parent.width * s.frac)
-        // перелив: блакитний → ніжно-рожевий
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: s.theme.accent }
-            GradientStop { position: 1.0; color: Qt.tint(s.theme.accent, Qt.rgba(s.theme.accent2.r, s.theme.accent2.g, s.theme.accent2.b, 0.55)) }
-        }
-        Behavior on width { enabled: !s.dragging; NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
-        Glass { rim: 0.9; lens: 7 }
-        Rectangle {                     // ручка: проступає під мишкою, а коли тягнеш — витягується
-            anchors.right: parent.right; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter
-            width: 4; radius: 2; color: s.theme.onAccent
-            height: s.dragging ? 22 : sma.containsMouse ? 16 : 6
-            opacity: fill.width < 64 ? 0 : s.dragging ? 0.85 : sma.containsMouse ? 0.55 : 0
-            Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-        }
+    Glass { visible: s.st === 0 || s.st === 3 || s.st === 5; r: s.height / 2; rim: 0.5; lens: 6 }
+    Rectangle {                         // ручка: проступає під мишкою, а коли тягнеш — витягується
+        visible: s.st !== 1 && s.st !== 4
+        x: s.fillW - 13; anchors.verticalCenter: parent.verticalCenter
+        width: 4; radius: 2; color: s.lightInk ? "#ffffff" : s.theme.onAccent
+        height: s.dragging ? 20 : sma.containsMouse ? 14 : 6
+        opacity: s.fillW < 64 ? 0 : s.dragging ? 0.85 : sma.containsMouse ? 0.55 : 0
+        Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        Behavior on opacity { NumberAnimation { duration: 200 } }
     }
 
     Glyph {
-        x: 12
+        area: s
+        x: 11
         anchors.verticalCenter: parent.verticalCenter
         text: s.icon
         font.family: s.theme.iconFont
         font.pixelSize: 15
-        color: s.theme.onAccent
-        scale: s.dragging ? 1.22 : sma.containsMouse ? 1.1 : 1
+        color: s.lightInk ? "#ffffff" : s.theme.onAccent
+        scale: s.dragging ? 1.18 : 1
         Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
     }
 
+    Rectangle {                         // Синтвейв, Nothing: відсотки поверх сегментів і крапок — на своїй підкладці
+        visible: s.st === 4 || s.st === 1
+        anchors.fill: pctT; anchors.leftMargin: -8; anchors.rightMargin: -7; anchors.topMargin: -3; anchors.bottomMargin: -3
+        radius: s.st === 4 ? 5 : height / 2; color: s.st === 4 ? "#d0140a22" : s.onFill ? "#f4f4f4" : "#1b1b1c"
+    }
+    readonly property bool onFill: fillW > width - 56
     Text {
+        id: pctT
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         text: Math.round((s.percentOfRange ? s.frac : s.shown) * 100) + "%"
-        font.family: Skin.style === 1 ? "Doto" : s.theme.textFont
-        font.pixelSize: Skin.style === 1 ? 17 : 12; font.features: ({ "tnum": 1 })
+        font.family: Skin.style === 1 ? "Doto" : Skin.style === 5 ? s.theme.textFont : Skin.head
+        font.pixelSize: Skin.style === 1 ? 17 : Skin.style === 5 ? Skin.px(12) : Skin.hx(12); font.features: ({ "tnum": 1 })
         font.weight: Skin.style === 1 ? Font.Black : Font.DemiBold
-        color: fill.width > s.width - 56 ? s.theme.onAccent : s.theme.text
+        color: s.st === 4 ? s.theme.text : s.onFill && !s.lightInk ? s.theme.onAccent : s.theme.text
     }
 
     MouseArea {

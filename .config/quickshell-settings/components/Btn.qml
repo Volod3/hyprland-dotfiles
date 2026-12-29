@@ -24,7 +24,7 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: Theme.a(btn.base, btn.accent ? (ma.containsMouse ? 1 : 0.86) : btn.danger ? (ma.containsMouse ? 0.26 : 0.16) : (ma.containsMouse ? 0.15 : 0.08))
-        scale: ma.pressed ? 0.94 : ma.containsMouse ? 1.03 : 1
+        scale: ma.pressed ? 0.94 : 1
         Behavior on color { ColorAnimation { duration: 160 } }
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.003 } }
         Glass { rim: 0.4; lens: 5 }

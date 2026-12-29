@@ -14,7 +14,7 @@ Singleton {
     readonly property string tools: qs + "/tools"
 
     FileView { id: tf; path: Quickshell.env("NSHELL_THEME") || s.qs + "/themes/current.json"; watchChanges: true; blockLoading: true; onFileChanged: reload() }
-    FileView { id: uf; path: s.home + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
+    FileView { id: uf; path: Quickshell.env("NSHELL_USER") || s.home + "/.config/hypr/user-settings.json"; watchChanges: true; blockLoading: true; printErrors: false; onFileChanged: reload() }
     readonly property var theme: { try { return JSON.parse(tf.text()) } catch (e) { return ({}) } }
     readonly property var user: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }
     readonly property var p: theme.palette || ({})
@@ -46,16 +46,17 @@ Singleton {
     function a(c, k) { return Qt.rgba(c.r, c.g, c.b, k) }
 
     // ── шрифти ──
-    // вибір — Win+I → «Шрифти й панель» (ui.* у user-settings.json)
-    readonly property string sans: user["ui.font"] || "Geologica"
-    readonly property string dot: user["ui.font_head"] || (nothing ? "Handjet" : sans)      // заголовки вікон: типово як основний, у Nothing — крапкові
-    readonly property string digits: user["ui.font_digits"] === undefined ? (themeId === "reflux" ? "Risque" : "Doto") : user["ui.font_digits"] || sans  // годинник
-    readonly property real textK: (Number(user["ui.text"]) || 100) / 100
-    function px(n) { return Math.round(n * textK) }
-    function hpx(n) { return Math.round(n * textK * (dot === "Handjet" ? 1 : dot === "Unbounded" ? 0.66 : 0.78)) }     // Handjet вузький і дрібний — йому більший кегль
+    // свої в кожної теми (shared/Skin.qml); вибрати інші — Win+I → «Шрифти й панель»
+    readonly property string sans: Skin.sans
+    readonly property string dot: Skin.head                     // заголовки вікон
+    readonly property string digits: Skin.num                   // годинник
+    readonly property real textK: Skin.textK
+    function px(n) { return Math.round(n * textK * Skin.sansK) }
+    function hx(n) { return Skin.hx(n) }                          // заголовок, на вигляд такий, як текст кегля n
+    function hpx(n) { return Math.round(n * textK * 0.78 * Skin.headK) }
     readonly property string barFont: user["ui.font_bar"] || sans      // верхня панель: цифри однакової ширини (tnum) — нічого не їздить
     readonly property string icon: "JetBrainsMono Nerd Font"
-    readonly property var dotAxes: dot === "Handjet" ? ({ "ELSH": 2, "ELGR": 1 }) : ({})
+    readonly property var dotAxes: Skin.headAxes
 
     // ── розміри й рух ──
     readonly property int r: 26

@@ -302,7 +302,7 @@ Scope {
         color: primary || active ? root.cAccent : (ma.containsMouse ? root.cCardHover : root.cCard)
         border.width: 0
         border.color: root.cBorder
-        scale: ma.pressed ? 0.93 : ma.containsMouse ? 1.03 : 1
+        scale: ma.pressed ? 0.94 : 1
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.003 } }
         Behavior on color { ColorAnimation { duration: 150 } }
         Glass { rim: b.primary || b.active ? 0.8 : 0.38; lens: 4 }
@@ -369,7 +369,7 @@ Scope {
             width: 36; height: 36; radius: 11
             color: ir.highlight ? root.cAccent : root.cCard
             Behavior on color { ColorAnimation { duration: 180 } }
-            scale: ma2.pressed ? 0.9 : ma2.containsMouse ? 1.08 : 1
+            scale: ma2.pressed ? 0.9 : 1
             Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.004 } }
             Icon { anchors.centerIn: parent; text: ir.icon; color: ir.highlight ? root.cOnAccent : root.cText; font.pixelSize: 17 }
         }
@@ -478,7 +478,7 @@ Scope {
                 x: (track.width - width) * Math.max(0, Math.min(1, vs.shown / vs.max)) * vs.grow
                 Behavior on x { enabled: !vs.drag && vs.grow === 1; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
                 color: Qt.rgba(1, 1, 1, 0.92); Glass { rim: 1; lens: 5; glow: S.a(vs.muted ? S.sub : S.accent, 0.8) }
-                scale: tma.pressed ? 1.3 : tma.containsMouse ? 1.15 : 1
+                scale: tma.pressed ? 1.12 : tma.containsMouse ? 1.06 : 1
                 Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
             }
             Rectangle {                          // хвилька світла від ручки, коли її взяли
@@ -629,7 +629,7 @@ Scope {
                 SequentialAnimation on scale { running: root.cardOn; NumberAnimation { from: 0.3; to: 0.3; duration: 60 } NumberAnimation { to: 1; duration: 560; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
                 NumberAnimation on rotation { running: root.cardOn; from: -50; to: 0; duration: 700; easing.type: Easing.OutBack }
             }
-            Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.family: S.dot; font.variableAxes: S.dotAxes; font.pixelSize: S.nothing && S.dot === "Handjet" ? S.px(23) : S.px(16); font.weight: S.dot === "Handjet" ? Font.Medium : Font.DemiBold }
+            Label { anchors.verticalCenter: parent.verticalCenter; text: hd.title; font.family: S.dot; font.variableAxes: S.dotAxes; font.pixelSize: S.hx(16); font.weight: Skin.headW }
         }
         Row { id: rr; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8 }
     }
@@ -672,7 +672,7 @@ Scope {
             // поява: виїжджає згори з легким пружинням
             property bool up: false
             readonly property bool on: up && root.open
-            opacity: on ? 1 : 0
+            opacity: on ? 1 : root.open && bd.warm ? 0.01 : 0
             y: on ? 0 : -18
             scale: on ? 1 : root.open ? 0.84 : 0.93
             transformOrigin: root.lastSide ? Item.TopLeft : Item.TopRight
@@ -1855,7 +1855,7 @@ Scope {
                                 anchors.centerIn: parent; width: 36; height: 36; radius: 18
                                 color: modelData.today ? root.cAccent : (dm.containsMouse && modelData.cur ? root.cCardHover : "transparent")
                                 Behavior on color { ColorAnimation { duration: 160 } }
-                                scale: dm.containsMouse ? 1.1 : 1
+                                scale: 1
                                 Behavior on scale { SpringAnimation { spring: 5; damping: 0.26; epsilon: 0.004 } }
                                 Glass { rim: 0.7; lens: 5; visible: modelData.today === true }
                             }
