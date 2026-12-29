@@ -22,7 +22,6 @@ hl.monitor({
 -- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "dolphin"
-local menu = "wofi"
 
 -------------------
 ---- AUTOSTART ----
@@ -38,17 +37,12 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("systemd-inhibit --what=handle-lid-switch --who=Hyprland --why='кришку обробляє Hyprland (Win+I → Живлення)' --mode=block sh -c 'tail --pid=$(pgrep -xo Hyprland) -f /dev/null'")   -- лише поки живий Hyprland
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/remote-access session-start")  -- після автовходу — одразу блокування (Win+I → Віддалений доступ)
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_welcome/shell.qml")      -- заставка входу (сама закривається)
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_osd/shell.qml")          -- спливаючі віконця (гучність, зарядка, флешки…)
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_themes/shell.qml")       -- меню тем (Pause / Break)
-  --hl.exec_cmd("hyprpaper")
+  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml")          -- оболонка: панель, меню, сповіщення, OSD, буфер, теми, налаштування
   hl.exec_cmd("sh -c 'dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE'")   -- hermes-gateway вимкнено (не потрібен, ~280 МБ)
 
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml")
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_sidepanel/shell.qml")
   hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_pet/shell.qml")
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_popups/shell.qml")   -- вікна мережі / Bluetooth / системи з waybar
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/clipd watch")                -- історія буфера обміну
-  hl.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_clipboard/shell.qml")      -- вікно буфера обміну (Win+V)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/remote-desktop")             -- керування з телефона (VNC лише через Tailscale)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/audiod")                      -- звук на навушники одразу при підключенні (Win+I → Звук)
   hl.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/btauto watch")               -- автопідключення вибраних Bluetooth-пристроїв
@@ -59,9 +53,6 @@ hl.on("hyprland.start", function ()
   -- сон / вимкнення екрана (hypridle) і нічний режим — з налаштувань (Win+I → Живлення, Екран)
   hl.exec_cmd("/home/voltimeter/.config/quickshell-settings/bin/usettings startup")
   -- hl.exec_cmd("nm-applet")   -- замінено власними вікнами мережі/Bluetooth у waybar
-  hl.exec_cmd("systemctl --user start swaync")   -- лише через systemd (інакше два екземпляри змагаються і служба падає)
-  hl.exec_cmd("waybar")
-  hl.exec_cmd("env NSHELL_NOBAR=1 qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml")   -- налаштування, гучність, меню kitty (панель — поки waybar)
   hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
   -- hl.exec_cmd("~/.config/hypr/razer-mic.sh")  -- скрипта немає на цьому ПК
   hl.exec_cmd("/usr/lib/pam_kwallet_init")   -- розблоковує KWallet паролем входу (ключ від SDDM/PAM); не запускати kwalletd6 напряму
@@ -111,10 +102,10 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -- Refer to https://wiki.hypr.land/Configuring/Basics/Variables/
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 20,
+        gaps_in  = 4,
+        gaps_out = { top = 6, right = 10, bottom = 10, left = 10 },
 
-        border_size = 2,
+        border_size = 1,
 
         col = {
             --active_border = { colors = {"rgba(2f02e0ff)", "rgba(9f06d6ff)"}, angle =90 },
@@ -137,7 +128,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 14,
+        rounding       = 18,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -155,8 +146,8 @@ hl.config({
         -- звичайні вікна непрозорі (opacity 1.0), тож на них не впливає
         blur = {
             enabled   = true,
-            size      = 8,
-            passes    = 3,
+            size      = 6,
+            passes    = 2,
             vibrancy  = 0.18,
             noise     = 0.012,
             popups    = true,
@@ -230,8 +221,8 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOut
 
 
 ---------------- windows
-hl.animation({ leaf = "windows",       enabled = true,  speed = 4.79, spring = "easy" })
-hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 4.1,  spring = "easy",         style = "popin 87%" })
+hl.animation({ leaf = "windows",       enabled = true,  speed = 3.5, spring = "easy" })
+hl.animation({ leaf = "windowsIn",     enabled = true,  speed = 3,  spring = "easy",         style = "popin 87%" })
 hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.2,  bezier = "easeInOutCubic", style = "popin 90%" })   -- плавніше, ніж лінійно
 
 --hl.animation({ leaf = "windowsIn",   enabled = true, speed = 6, spring = "jelly",     style = "popin 60%" })
@@ -239,7 +230,7 @@ hl.animation({ leaf = "windowsOut",    enabled = true,  speed = 2.2,  bezier = "
 --hl.animation({ leaf = "windowsMove", enabled = true, speed = 6, spring = "jelly" })
 --hl.animation({ leaf = "windowsMove", enabled = true, speed = 6, spring = "jellyMove" })
 
-hl.animation({ leaf = "borderangle", enabled = true, speed = 50, bezier = "linear", style = "loop" })
+hl.animation({ leaf = "borderangle", enabled = false })   -- «loop» змушував перемальовувати екран безперервно, навіть у спокої
 
 
 
@@ -373,16 +364,17 @@ hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(minimizeRun .. "google-chrome-stable"
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(minimizeRun .. "Telegram"))
 -- hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("flatpak run com.ktechpit.whatsie"))  -- Whatsie не встановлений
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd(minimizeRun .. "dolphin"))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("c=$(wofi --show drun --define=drun-print_command=true) && [ -n \"$c\" ] && " .. minimizeRun .. "\"$c\""))   -- згорнуту програму поверне, а не відкриє вдруге
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call launcher toggle"))   -- пошук: програми, налаштування, дії, калькулятор
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(minimizeRun .. "kate"))                -- текстовий редактор
 hl.bind(mainMod .. " + SHIFT + Z", hl.dsp.exec_cmd(minimizeRun .. "code"))       -- Visual Studio Code
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/lock"))   -- заблокувати екран
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("/home/voltimeter/.config/theme-switch/bin/hypr-settings"))   -- налаштування Hyprland
 
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle power"))   -- меню живлення (раніше одразу виходило з сесії)
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_clipboard/shell.qml ipc call clipboard toggle"))   -- буфер обміну, як Meta+V у KDE
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call popup toggle power"))   -- меню живлення (раніше одразу виходило з сесії)
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call clipboard toggle"))   -- буфер обміну, як Meta+V у KDE
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))   -- плаваюче вікно (раніше було на Win+V)
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call launcher toggle"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call notifs toggle"))   -- центр сповіщень
 hl.bind(mainMod .. " + CTRL + X", hl.dsp.exec_cmd("/home/voltimeter/.config/wallpapers_QS/tools/whatsthere"))   -- що за невидима штука під курсором не пропускає кліки — показати й прибрати
 hl.bind(mainMod .. " + ALT + P", hl.dsp.window.pseudo())   -- «псевдоплитка» (вікно свого розміру по центру); було Win+P — легко натиснути випадково
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
@@ -391,9 +383,9 @@ hl.bind("F11", hl.dsp.window.fullscreen({ mode = "0" }))                 -- на
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "1" }))   -- розгорнути (з панеллю) / назад
 
 -- Натиснути й відпустити Win (без інших клавіш) — бокова панель
-hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_sidepanel/shell.qml ipc call sidepanel toggle"), { release = true })
+hl.bind("SUPER + Super_L", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call sidepanel toggle"), { release = true })
 -- Copilot-клавіша ноутбука (шле Win+Shift+F23)
-hl.bind("SUPER + SHIFT + F23", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_sidepanel/shell.qml ipc call sidepanel toggle"))
+hl.bind("SUPER + SHIFT + F23", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call sidepanel toggle"))
 
 
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --freeze -o /home/voltimeter/Картинки/\"Знімки вікон\" && ~/.config/wallpapers_QS/tools/sfx screenshot"))
@@ -452,7 +444,7 @@ hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(usettings .. " lid open"),  { l
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("Pause", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_themes/shell.qml ipc call themes toggle"))   -- меню тем
+hl.bind("Pause", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call themes toggle"))   -- меню тем
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
 
@@ -466,19 +458,19 @@ hl.bind("SUPER + CTRL + F24", hl.dsp.exec_cmd(QSTOOLS .. "touchpad toggle"), { l
 hl.bind("F21",                hl.dsp.exec_cmd(QSTOOLS .. "touchpad toggle"), { locked = true })   -- так шлють деякі Lenovo
 hl.bind("XF86WLAN",           hl.dsp.exec_cmd(QSTOOLS .. "airplane"))        -- літачок
 hl.bind("XF86RFKill",         hl.dsp.exec_cmd(QSTOOLS .. "airplane"))
-hl.bind("XF86Display",        hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings start; sleep 0.8; qs -p ~/.config/quickshell-settings/shell.qml ipc call settings openPage 5"))   -- екрани
+hl.bind("XF86Display",        hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call settings openPage 5"))   -- екрани
 hl.bind("XF86Calculator",     hl.dsp.exec_cmd("kcalc || gnome-calculator || qalculate-qt"))
 hl.bind("XF86Sleep",          hl.dsp.exec_cmd("systemctl suspend"))
 hl.bind("XF86ScreenSaver",    hl.dsp.exec_cmd(QSTOOLS .. "lock"))
 hl.bind("XF86Explorer",       hl.dsp.exec_cmd("dolphin"))
 hl.bind("XF86MyComputer",     hl.dsp.exec_cmd("dolphin"))
-hl.bind("XF86Search",         hl.dsp.exec_cmd("wofi --show drun"))
+hl.bind("XF86Search",         hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call launcher toggle"))
 hl.bind("XF86HomePage",       hl.dsp.exec_cmd("xdg-open https://"))
 hl.bind("XF86WWW",            hl.dsp.exec_cmd("xdg-open https://"))
 hl.bind("XF86Mail",           hl.dsp.exec_cmd("xdg-email"))
 hl.bind("XF86Tools",          hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings"))
 hl.bind("XF86Launch1",        hl.dsp.exec_cmd("~/.config/theme-switch/bin/hypr-settings"))   -- «фірмова» клавіша (Armoury / ROG / Vantage)
-hl.bind("XF86PowerOff", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/bg_popups/shell.qml ipc call popup toggle power"))   -- меню живлення (замість wlogout)
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("qs -p /home/voltimeter/.config/wallpapers_QS/nshell/shell.qml ipc call popup toggle power"))   -- меню живлення (замість wlogout)
 
 
 
@@ -605,9 +597,8 @@ hl.window_rule({
 ---- БЛЮР ПІД ПАНЕЛЯМИ (скло) ----
 -------------------------------------------------
 -- waybar, бокова панель, пошук програм, вікна мережі/Bluetooth/системи/звуку, налаштування, сповіщення
-for _, ns in ipairs({ "waybar", "sidepanel", "sidepanel-apps", "popups", "clipboard", "kittymenu", "osd", "themes", "hypr-settings", "swaync-control-center", "swaync-notification-window" }) do
-    hl.layer_rule({ name = "blur-" .. ns, match = { namespace = "^" .. ns .. "$" }, blur = true, ignore_alpha = 0.2 })
-end
+-- вікна nshell непрозорі: розмиття під ними не потрібне (і не навантажує відеокарту); анімацію вони малюють самі
+hl.layer_rule({ name = "nshell-noanim", match = { namespace = "^nshell.*$" }, no_anim = true })
 
 -------------------------------------------------
 ---- НАЛАШТУВАННЯ З ЗАСТОСУНКУ (Win+I) ----

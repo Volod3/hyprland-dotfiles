@@ -37,10 +37,10 @@
 |---|---|---|
 | ![](screenshots/ui/nshell-dash.png) | ![](screenshots/ui/nshell-launcher.png) | ![](screenshots/ui/kitty-menu.png) |
 
-Поки що вона вмикається окремо, стара панель лишається типовою:
+Вона ввімкнена типово. Керування:
 
 ```bash
-~/.config/wallpapers_QS/tools/nsh switch                       # перейти на nshell
+~/.config/wallpapers_QS/tools/nsh restart                      # перезапустити оболонку (ще: log, mem)
 ~/.config/wallpapers_QS/tools/theme set nothing                # чорно-біла тема з крапковим місяцем
 ~/.config/wallpapers_QS/tools/nsh rollback                     # повернути waybar і swaync
 sudo ~/.config/wallpapers_QS/system/nshell-root                # екран входу в кольорах теми + ліміт заряду одразу при старті
@@ -71,7 +71,7 @@ sudo ~/.config/wallpapers_QS/system/nshell-root                # екран вх
 | └ `boot-splash/archglass` | заставка завантаження Plymouth |
 | `.config/quickshell-settings` | вікно налаштувань (**Win+I**): теми, дисплеї, курсор, диски, батарея… |
 | └ `nshell` | нова оболонка (див. вище) |
-| `.config/waybar` | верхня панель |
+| `.config/waybar` | стара верхня панель (для `nsh rollback`) |
 | `.config/kitty`, `.config/fish`, `.config/bash`, `.config/fastfetch` | термінал, оболонки, fetch |
 | `.config/swaync`, `wofi`, `wlogout`, `cava`, `btop`, `mpv`, `gtk-3.0/4.0` | решта |
 | `.local/share/icons/Glass`, `Minimal` | курсори |
@@ -112,9 +112,10 @@ grep -rIl /home/voltimeter ~/.config | xargs sed -i "s|/home/voltimeter|$HOME|g"
 | **Win** (натиснути й відпустити) | бокова панель |
 | **Win+Q** | термінал (kitty) |
 | **Win+C** | закрити вікно |
-| **Win+Space** / **Win+R** | запуск програм (wofi) |
+| **Win+Space** / **Win+R** | пошук: програми, налаштування, калькулятор |
 | **Win+D** | файли (Dolphin) |
 | **Win+V** | буфер обміну |
+| **Win+N** | сповіщення |
 | **Win+I** | налаштування |
 | **Win+L** | заблокувати екран |
 | **Win+M** / кнопка живлення | меню живлення |
