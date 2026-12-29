@@ -23,7 +23,14 @@ Singleton {
     readonly property bool micMuted: mic && mic.audio ? mic.audio.muted : false
     readonly property bool headset: !!sink && /bluez|headphone|headset/i.test(sink.name || "")
     readonly property string volIcon: muted || vol <= 0 ? "󰝟" : headset ? "󰋋" : vol < 0.34 ? "󰕿" : vol < 0.67 ? "󰖀" : "󰕾"
-    function setVol(v, top) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(top || 1, v)) } }
+    function setVol(v, top) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = Math.max(0, Math.min(top || 1, v)); volNote(v) } }
+    property int _vn: -1
+    function volNote(v) {                      // коліщатко й повзунок грають ноту на кожній сходинці 5 % (tools/sfx)
+        const k = Math.round(Math.max(0, Math.min(1, v)) * 20)
+        if (k === _vn) return
+        _vn = k; vnT.restart(); Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume", String(k * 5)])
+    }
+    Timer { id: vnT; interval: 700; onTriggered: st._vn = -1 }
     function setMic(v) { if (mic && mic.audio) mic.audio.volume = Math.max(0, Math.min(1, v)) }
     function mute() { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted }
     function muteMic() { if (mic && mic.audio) mic.audio.muted = !mic.audio.muted }

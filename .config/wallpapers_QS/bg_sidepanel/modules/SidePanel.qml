@@ -841,6 +841,8 @@ Scope {
             for (const k in p) ls[k] = Date.now()     // відлік «свіжості» — від реальної відправки
             if (p.vol !== undefined) {
                 Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.5", "@DEFAULT_AUDIO_SINK@", p.vol.toFixed(2)])
+                const k = Math.round(Math.min(1, p.vol) * 20)          // нота на кожній сходинці 5 % (tools/sfx)
+                if (k !== root.volStep) { root.volStep = k; Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume", String(k * 5)]) }
                 volSfx.restart()
             }
             if (p.mic !== undefined)
@@ -850,11 +852,8 @@ Scope {
         }
     }
 
-    Timer {      // «тук» на новій гучності, коли повзунок зупинився (як у KDE)
-        id: volSfx
-        interval: 260
-        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume"])
-    }
+    property int volStep: -1
+    Timer { id: volSfx; interval: 700; onTriggered: root.volStep = -1 }
 
     PanelWindow {
         id: appsWin

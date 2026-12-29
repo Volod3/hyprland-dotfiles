@@ -777,9 +777,8 @@ Scope {
                 muted: Stat.muted
                 icon: sink && sink.bt ? "󰋋" : "󰕾"
                 label: sink ? sink.desc : ""
-                onMoved: (v) => { Stat.setVol(v / 100, 1.5); sinkSfx.restart() }
+                onMoved: (v) => Stat.setVol(v / 100, 1.5)
                 onIconClicked: Stat.mute()
-                Timer { id: sinkSfx; interval: 260; onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "volume"]) }   // «тук» після зміни, як у KDE
             }
             DevPicker { options: opts(sinks, "sink") }
 

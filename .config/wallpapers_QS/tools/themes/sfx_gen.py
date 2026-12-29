@@ -11,7 +11,7 @@
   synthwave  — теплий аналоговий синт із хорусом
   aurora     — скляні дзвони й повітряний хор
 
-Події: короткі дотики (volume, notify, …), «theme» — підпис теми, коли її вмикаєш,
+Події: короткі дотики (notify, …; гучність — окремо, sfx_volume.py), «theme» — підпис теми, коли її вмикаєш,
 «welcome» — вітання після входу, «intro» — звук фільму завантаження (10 с, тональність теми).
 """
 import os, subprocess, sys
@@ -243,7 +243,6 @@ THEMES = {
 
 #  дотики: (ступінь, октава, старт, тривалість, сила)
 EVENTS = {
-    "volume":   [(2, 0, 0, .16, .9)],
     "notify":   [(2, 0, 0, 1.0, .62), (4, 0, .11, 1.5, .8)],
     "error":    [(1, -1, 0, .7, .8), (0, -1, .13, 1.1, .75)],
     "critical": [(3, -1, 0, .6, .85), (1, -1, .12, .6, .8), (3, -1, .42, .6, .9), (1, -1, .54, 1.2, .85)],
@@ -265,7 +264,7 @@ def touch(th, name):
     if name in ("lock", "unlock"): p.append((0, th.bed([x for x in th.chord[1:5]], 1.9, .34, a=.12, r=1.4), 0))
     if name == "critical": p.append((0, boom(55, .5, .3, .4), 0)); p.append((.42, boom(55, .5, .3, .4), 0))
     x = score(p)
-    return hall(fade(x[:int(SR * .2)], .001, .08), .3, .06) if name == "volume" else th.space(x, .55 if name in ("error", "critical") else .8)
+    return th.space(x, .55 if name in ("error", "critical") else .8)
 
 
 def shot(th):                                                       # шторка камери з дзеркалом — і нота теми
@@ -333,7 +332,7 @@ def intro(th, name):
 
 
 # ── зведення ───────────────────────────────────────────────────────
-LOUD = {"volume": .050, "notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090}
+LOUD = {"notify": .090, "error": .095, "critical": .125, "lock": .080, "unlock": .085, "screenshot": .085, "theme": .105, "welcome": .110, "intro": .150, "game-on": .110, "game-off": .090}
 def master(x, name):
     x = hp(x, 28); x = x - .18 * hp(x, 7500, 1)                                                                          # зрізати гул, трохи пригладити верх
     m = hp(x.mean(1), 110) ** 2; w = int(SR * (.4 if len(x) > SR * 2 else .1)); e = np.sqrt(np.convolve(m, np.ones(w) / w, "valid").max() if len(m) > w else m.sum() / w)

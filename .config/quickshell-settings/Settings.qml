@@ -401,7 +401,9 @@ Scope {
         ]},
         { title: "Звуки інтерфейсу", icon: "\uf028", items: [
             { type: "toggle", key: "sound.enabled", label: "Звуки", hint: "помилки, флешки, зарядка, знімки екрана, блокування, теми — у стилі поточної теми" },
-            { type: "toggle", key: "sound.volumeFeedback", label: "Звук при зміні гучності", hint: "короткий «тук» на новій гучності, як у KDE" },
+            { type: "toggle", key: "sound.volumeFeedback", label: "Звук при зміні гучності", hint: "нота на кожній сходинці: гучніше — вище" },
+            { type: "choice", key: "sound.volumeStyle", label: "Звучання гучності", hint: "одразу грає", options: [
+                { v: "crystal", t: "Кришталь" }, { v: "bubble", t: "Бульбашка" }, { v: "wood", t: "Дерево" }, { v: "tick", t: "Тихий дотик" }, { v: "theme", t: "Як у теми" } ] },
             { type: "slider", key: "sound.volume", label: "Гучність звуків", from: 5, to: 100, step: 5, suffix: "%" },
             { type: "button", label: "Прослухати всі звуки теми", hint: "по черзі, ~20 с", text: "Грати", cmd: "~/.config/wallpapers_QS/tools/sfx test" }
         ]}

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # sfx <подія> — звук інтерфейсу поточної теми (~/.config/wallpapers_QS/sounds/<тема>/<подія>.ogg).
 #   події: volume notify error critical plug unplug usb-in usb-out screenshot theme game-on game-off lock unlock
-#   sfx test   — програти всі по черзі
+#   sfx volume 45   — нота рівня: 21 сходинка, гучніше = вище (sounds/volume/<стиль>, tools/themes/sfx_volume.py)
+#   sfx volume-demo — перебір угору, послухати стиль        sfx test — програти всі по черзі
 # Налаштування: ~/.config/wallpapers_QS/sounds/config.json
-#   {"enabled": true, "volume": 0.7, "volumeFeedback": true}   (Win+I → Сповіщення)
+#   {"enabled": true, "volume": 0.7, "volumeFeedback": true, "volumeStyle": "crystal"}   (Win+I → Сповіщення)
 # Звуки генерує tools/themes/sfx_gen.py.
 QS="$HOME/.config/wallpapers_QS"
 SND="$QS/sounds"
@@ -11,16 +12,22 @@ CFG="$SND/config.json"
 ev="${1:-notify}"
 
 if [ "$ev" = test ]; then
-    for e in volume notify error critical plug unplug usb-in usb-out screenshot theme game-on game-off lock unlock; do
+    "$0" volume-demo; sleep 1.2
+    for e in notify error critical plug unplug usb-in usb-out screenshot theme game-on game-off lock unlock; do
         echo "$e"; "$0" "$e" --force; sleep 1.6
     done
+    exit 0
+fi
+
+if [ "$ev" = volume-demo ]; then
+    for p in 30 40 50 60 70 80 90 100; do "$0" volume $p --force; sleep .09; done
     exit 0
 fi
 
 # налаштування (без python — швидко)
 cfg=$(cat "$CFG" 2>/dev/null)
 get() { printf '%s' "$cfg" | grep -o "\"$1\"[[:space:]]*:[[:space:]]*[^,}]*" | head -n1 | sed 's/.*:[[:space:]]*//; s/"//g'; }
-if [ "$2" != --force ]; then
+if [ "$2" != --force ] && [ "$3" != --force ]; then
     [ "$(get enabled)" = false ] && exit 0
     [ "$ev" = volume ] && [ "$(get volumeFeedback)" = false ] && exit 0
     # в ігровому режимі — лише важливе
@@ -32,6 +39,18 @@ vol=$(get volume); vol=${vol:-0.7}
 
 theme=$(grep -o '"id": *"[^"]*"' "$QS/themes/current.json" 2>/dev/null | head -n1 | sed 's/.*"\([^"]*\)"$/\1/')
 f="$SND/${theme:-sky}/$ev.ogg"
+if [ "$ev" = volume ]; then
+    # утримана клавіша чи рух повзунка: ноти накладаються й дзвенять, але не частіше ніж раз на 55 мс
+    t=${EPOCHREALTIME/[.,]/}; stamp="${XDG_RUNTIME_DIR:-/tmp}/sfx-volume.t"; last=0
+    [ -f "$stamp" ] && read -r last < "$stamp"
+    [ $((t - ${last:-0})) -lt 55000 ] && [ "$t" -ge "${last:-0}" ] && exit 0
+    echo "$t" > "$stamp"
+    p=${2%%[!0-9]*}
+    [ -n "$p" ] || p=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{printf "%d", $2 * 100 + .5}')
+    i=$(((p + 2) / 5)); [ $i -gt 20 ] && i=20
+    st=$(get volumeStyle); st=${st:-crystal}; [ "$st" = theme ] && st="theme-${theme:-sky}"
+    f="$SND/volume/$st/$i.ogg"; [ -f "$f" ] || f="$SND/volume/crystal/$i.ogg"
+fi
 # підключення — звуки KDE Plasma (тема Ocean, пакет ocean-sound-theme), однакові в усіх темах
 KDE=/usr/share/sounds/ocean/stereo
 case "$ev" in
@@ -43,12 +62,4 @@ esac
 [ -f "$f" ] || f="$SND/sky/$ev.ogg"
 [ -f "$f" ] || exit 0
 
-# звук гучності — лише один за раз (при утриманні клавіші не накопичуються)
-if [ "$ev" = volume ]; then
-    pidf="${XDG_RUNTIME_DIR:-/tmp}/sfx-volume.pid"
-    [ -f "$pidf" ] && kill "$(cat "$pidf")" 2>/dev/null
-    pw-play --volume "$vol" "$f" >/dev/null 2>&1 &
-    echo $! > "$pidf"
-    exit 0
-fi
 setsid -f pw-play --volume "$vol" "$f" >/dev/null 2>&1
