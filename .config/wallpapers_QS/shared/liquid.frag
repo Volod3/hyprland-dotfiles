@@ -58,7 +58,7 @@ vec3 bg(vec2 p, float lod) { return textureLod(src, clamp((pos + p) / scr, vec2(
 // матове тло картки: 9 проб дрібного рівня знімка — рівно й без «кубиків». Розмиває сам шейдер, а не Hyprland на кожному кадрі
 vec3 frost(vec2 p) {
     vec3 s = bg(p, 4.4) * 2.0;
-    for (int i = 0; i < 8; i++) { float w = float(i) * 0.785398, q = (i & 1) == 0 ? 17.0 : 30.0; s += bg(p + vec2(cos(w), sin(w)) * q, 4.4); }
+    for (int i = 0; i < 8; i++) { float w = float(i) * 0.785398, q = mod(float(i), 2.0) < 0.5 ? 17.0 : 30.0; s += bg(p + vec2(cos(w), sin(w)) * q, 4.4); }
     s *= 0.1; float l = dot(s, vec3(0.299, 0.587, 0.114));
     return min(mix(vec3(l), s, 1.22) * gain, vec3(0.94));
 }

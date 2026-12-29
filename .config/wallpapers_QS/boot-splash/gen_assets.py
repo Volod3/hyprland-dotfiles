@@ -13,8 +13,14 @@ S1 = 240                         # висота значка в кінці ан�
 
 def save(img, name): img.save(os.path.join(OUT, name))
 
-# ── значок Arch з SVG ──
-png = subprocess.run(["rsvg-convert", "-w", "1024", "-h", "1024", "/usr/share/pixmaps/archlinux-logo.svg"], capture_output=True).stdout
+# ── значок дистрибутива з SVG (LOGO з /etc/os-release; нема — Arch) ──
+def os_logo():
+    try: name = next(l.split("=", 1)[1].strip().strip('"\'') for l in open("/etc/os-release") if l.startswith("LOGO="))
+    except (OSError, StopIteration): name = "archlinux-logo"
+    for d in ("/usr/share/pixmaps", "/usr/share/icons/hicolor/scalable/apps", "/usr/share/icons/hicolor/scalable/places"):
+        if os.path.exists(f"{d}/{name}.svg"): return f"{d}/{name}.svg"
+    return "/usr/share/pixmaps/archlinux-logo.svg"
+png = subprocess.run(["rsvg-convert", "-w", "1024", "-h", "1024", os_logo()], capture_output=True).stdout
 ic = Image.open(io.BytesIO(png)).convert("RGBA")
 ic = ic.crop(ic.getchannel("A").getbbox())
 w = round(ic.width * S1 / ic.height)

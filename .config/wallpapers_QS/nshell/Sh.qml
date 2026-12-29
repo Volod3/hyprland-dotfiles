@@ -78,7 +78,7 @@ Singleton {
         ], x)
     }
     function archMenu(x) {
-        menu("arch", "Система", [
+        menu("arch", Distro.name, [
             { icon: "󰀻", text: "Програми", key: "Win+Space", act: () => sh.open("launcher") },
             { icon: "󰒓", text: "Налаштування", key: "Win+I", act: () => sh.settings(-1, "") },
             { icon: "󰏘", text: "Теми", key: "Pause", act: () => sh.themes() },

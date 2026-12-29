@@ -16,12 +16,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 tint;        // колір тіні снігу
     mat4 h0; mat4 h1; mat4 h2; mat4 h3; mat4 h4; mat4 h5; mat4 h6; mat4 h7; mat4 h8; mat4 h9; mat4 h10; mat4 h11;
 };
-float hv(int i) {
-    i = clamp(i, 0, int(n) - 1);
-    int q = i >> 4, k = i & 15;
+float hv(int j) {                                            // без побітових дій: драйвер NVIDIA їх у GLSL 120 не приймає
+    float f = clamp(float(j), 0.0, n - 1.0);
+    int i = int(f + 0.5), q = i / 16, k = i - q * 16;
     mat4 m = q < 6 ? (q < 3 ? (q == 0 ? h0 : q == 1 ? h1 : h2) : (q == 3 ? h3 : q == 4 ? h4 : h5))
                    : (q < 9 ? (q == 6 ? h6 : q == 7 ? h7 : h8) : (q == 9 ? h9 : q == 10 ? h10 : h11));
-    return m[k & 3][k >> 2];
+    int col = k / 4;
+    return m[k - col * 4][col];
 }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, seed)), hash(vec2(i + 1.0, seed)), f); }

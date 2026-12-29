@@ -9,6 +9,7 @@ Item {
     id: page
 
     property var bridge
+    property bool shown: visible              // щоразу, як сторінку відкрили, логотип грає знову
 
     property var rowsModel: [
         { "icon": "\uf108", "label": "Модель", "value": page.info("model") },
@@ -35,6 +36,64 @@ Item {
         anchors.top: parent.top
         spacing: 0
 
+        // ── шапка: оболонка й система ──
+        Rectangle {
+            id: hero
+            width: parent.width; height: 114; radius: Theme.radius
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07)
+            border.width: 1; border.color: Theme.strokeSoft
+            clip: true
+            readonly property real go: logo.hit < 1 ? logo.hit : 1
+            Rectangle {                         // спалах від удару блискавки
+                anchors.fill: parent; radius: parent.radius
+                visible: logo.hit > 0 && logo.hit < 1; opacity: 0.30 * Math.pow(1 - logo.hit, 3)
+                color: Theme.accent
+            }
+            VoltixLogo {
+                id: logo
+                x: 22; anchors.verticalCenter: parent.verticalCenter; width: 86; height: 86
+                c1: Theme.text; c2: Theme.accent
+                shown: page.shown
+            }
+            Row {                               // літери вилітають від удару одна за одною
+                id: word
+                x: 134; y: 20
+                Repeater {
+                    model: ["V", "o", "l", "t", "i", "x"]
+                    Text {
+                        required property string modelData
+                        required property int index
+                        readonly property real p: { const v = Math.max(0, Math.min(1, (logo.hit - index * 0.07) / 0.45)); return logo.bolt < 1 ? 0 : 1 - Math.pow(1 - v, 3) }
+                        text: modelData; color: Theme.text; opacity: p
+                        font.family: "Unbounded"; font.weight: Font.Bold; font.pixelSize: 31
+                        transform: Translate { x: -26 * (1 - p); y: 10 * (1 - p) }
+                    }
+                }
+            }
+            Text {
+                x: 136; y: 66; opacity: hero.go
+                text: "оболонка для Hyprland"
+                color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(13)
+            }
+            Rectangle { width: 1; height: 64; anchors.verticalCenter: parent.verticalCenter; anchors.right: distro.left; anchors.rightMargin: 22; color: Theme.stroke }
+            Row {
+                id: distro
+                anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
+                spacing: 14
+                Glyph {
+                    text: Distro.glyph; color: Qt.tint(Distro.tint, Qt.rgba(1, 1, 1, 0.15)); font.pixelSize: 44
+                    anchors.verticalCenter: parent.verticalCenter
+                    scale: 0.6 + 0.4 * hero.go; opacity: hero.go
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter; spacing: 3; opacity: hero.go
+                    Text { text: Distro.name; color: Theme.text; font.family: Theme.mono; font.pixelSize: Theme.px(16); font.weight: Font.DemiBold }
+                    Text { visible: text !== ""; text: Distro.version; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(12) }
+                }
+            }
+        }
+        Item { width: 1; height: 4 }
+
         Repeater {
             model: page.rowsModel
 
@@ -44,7 +103,7 @@ Item {
                     ? page.rowsModel[index]
                     : ({ "icon": "", "label": "", "value": "—", "sub": "" })
                 width: parent.width
-                height: 52
+                height: 41
 
                 Rectangle {
                     anchors.left: parent.left
@@ -98,7 +157,7 @@ Item {
         // --------------------------------------------------------- RAM ----
         Item {
             width: parent.width
-            height: 60
+            height: 56
 
             Rectangle {
                 anchors.left: parent.left
