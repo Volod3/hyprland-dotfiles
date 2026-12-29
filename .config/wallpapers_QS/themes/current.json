@@ -1,28 +1,67 @@
 {
- "id": "sky",
- "name": "Небо й хмари",
- "icon": "󰖐",
- "wallpaper": "wp4",
- "strength": 20,
+ "id": "reflux",
+ "name": "Drunken Goddess Reflux",
+ "icon": "󰡶",
+ "wallpaper": "reflux",
+ "fetch": "gen_reflux.py",
+ "strength": 24,
  "palette": {
-  "bg": "#12141c",
-  "accent": "#8cc8ff",
-  "accent2": "#f2b8d4",
-  "text": "#e8ecf4",
-  "sub": "#9aa3b5",
-  "warn": "#ff9db0",
-  "good": "#8ff0c4",
-  "onAccent": "#0e1420",
-  "border": "#c9d6ff"
+  "bg": "#140910",
+  "accent": "#ff5fa8",
+  "accent2": "#c77bff",
+  "text": "#fff0f6",
+  "sub": "#c29bb0",
+  "warn": "#ff4a5e",
+  "good": "#8be04e",
+  "onAccent": "#210512",
+  "border": "#ffb3d6",
+  "signal": "#ff1f5a"
  },
  "viz": [
-  "#2a3f6e",
-  "#c97b9b"
+  "#ffb3dc",
+  "#c01f7a"
  ],
- "term": "#0f1a3a",
+ "term": "#12080f",
  "borders": [
-  "#5a8cff",
-  "#c97bd6"
+  "#ff2f7e",
+  "#a24bff"
  ],
- "preview": "/home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/wp4/preview1080.png"
+ "clockLayer": 0,
+ "clock": {
+  "format": "hh:mm",
+  "x": 478,
+  "y": 134,
+  "color": "#fff4f8",
+  "shadow": "#c0100612",
+  "font": {
+   "family": "Risque",
+   "size": 172,
+   "weight": 400,
+   "style": "Regular"
+  }
+ },
+ "visualizer": {
+  "afterLayer": 0,
+  "bars": {
+   "count": 96,
+   "bidirectional": false,
+   "maxHeight": 430,
+   "spacing": 6,
+   "overflow": 0,
+   "offsetY": 0,
+   "radius": 5,
+   "opacity": 0.72,
+   "gain": 1.4,
+   "segment": 0,
+   "peaks": false,
+   "fade": true
+  },
+  "glow": {
+   "enabled": true,
+   "opacity": 0.8,
+   "blur": 1.0,
+   "radius": 48
+  }
+ },
+ "preview": "/home/voltimeter/.config/wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux/preview1080.png"
 }

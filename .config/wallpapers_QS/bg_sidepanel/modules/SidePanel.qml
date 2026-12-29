@@ -1195,7 +1195,7 @@ Scope {
                                     x: 14; y: 14; width: parent.width - 28
                                     cAccent: root.theme.accent; cText: root.theme.text; cSub: root.theme.subtext
                                     cTrack: root.theme.track; cHover: root.theme.tileHover; cOnAccent: root.theme.onAccent
-                                    font: root.theme.textFont; iconFont: root.theme.iconFont
+                                    font: root.theme.textFont; iconFont: root.theme.iconFont; px: n => Skin.px(n)
                                 }
                                 Connections { target: root; function onRefreshSections() { kbl.refresh() } }
                             }

@@ -70,7 +70,7 @@ for x in ogg mp3 wav; do [ -f "$SND/custom/${theme:-sky}/$ev.$x" ] && f="$SND/cu
 [ -f "$f" ] || exit 0
 # Nothing: разом зі звуком блимає світло Glyph (nshell/GlyphLight.qml)
 # в інших темах на подію відгукується предмет на столі: вивіска іскрить, падає зоря, літачок летить (Win+I → Теми → «Приколи теми»)
-case "$theme:$ev" in nothing:*|*:volume|*:tap|*:toy|*:toy2|*:screenshot) ;; *) { qs -p "$QS/nshell/shell.qml" ipc call fx play "$ev" >/dev/null 2>&1 & } ;; esac
+case "$theme:$ev" in nothing:*|*:volume|*:tap|*:toy|*:toy2|*:screenshot|*:avalanche|*:hop|*:star|*:tumble) ;; *) { qs -p "$QS/nshell/shell.qml" ipc call fx play "$ev" >/dev/null 2>&1 & } ;; esac
 [ "$theme" = nothing ] && [ "$ev" != volume ] && [ "$ev" != tap ] && { qs -p "$QS/nshell/shell.qml" ipc call glyph play "$ev" >/dev/null 2>&1 & }
 
 setsid -f pw-play --volume "$vol" "$f" >/dev/null 2>&1

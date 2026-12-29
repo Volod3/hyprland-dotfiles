@@ -64,7 +64,7 @@ DEFAULTS = {
     # звуки інтерфейсу (tools/sfx) — пишуться в ~/.config/wallpapers_QS/sounds/config.json
     "sound.enabled": True, "sound.volume": 70, "sound.volumeFeedback": True, "sound.volumeStyle": "theme", "sound.connect": "kde", "sound.notify": False,
     # тема Nothing (nshell/Nothing.qml, читає сама)
-    "nothing.lights": True, "nothing.matrix": True, "fx.toy": True, "fx.side": True, "fx.skin": True,
+    "nothing.lights": True, "nothing.matrix": True, "fx.toy": True, "mountains.toy": "both", "fx.side": True, "fx.skin": True,
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
     "mouse.binds": "[]",
@@ -829,7 +829,7 @@ def cmd_set(key, raw):
             run([POPCTL, "bt-" + a, mac])
     elif key == "game.on":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "on" if str(raw).lower() in ("1", "true", "on") else "off"])
-    elif key in ("game.auto", "game.background", "game.latency", "boot.film", "boot.film_sound", "nothing.lights", "nothing.matrix", "fx.toy", "fx.side", "fx.skin"):
+    elif key in ("game.auto", "game.background", "game.latency", "boot.film", "boot.film_sound", "nothing.lights", "nothing.matrix", "fx.toy", "mountains.toy", "fx.side", "fx.skin"):
         d[key] = coerce(key, raw); save(d)
     elif key == "touchpad.enabled":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/touchpad"),

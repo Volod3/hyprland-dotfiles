@@ -18,11 +18,11 @@ ShellRoot {
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; Bar {} }
     LazyLoader { active: Quickshell.env("NSHELL_NOBAR") !== "1"; SnowCaps {} }        // після панелі: сніг лежить поверх країв бульбашок
     LazyLoader { active: S.themeId === "nothing" && Quickshell.env("NSHELL_NOBAR") !== "1"; Nothing {} }
-    // предмет теми на столі: чарки й бар (Reflux), касета (Синтвейв), скляна куля (Гори), літачок (Небо); у «Неон Сіті» стіл чистий. Win+I → Теми → «Приколи теми»
+    // предмет теми на столі: чарки й бар (Reflux), касета (Синтвейв), сноубордист і жива гора (Гори), літачок (Небо); у «Неон Сіті» стіл чистий. Win+I → Теми → «Приколи теми»
     readonly property bool toy: S.user["fx.toy"] !== false && Quickshell.env("NSHELL_NOBAR") !== "1"
     LazyLoader { active: root.toy && S.themeId === "reflux"; Reflux {} }
     LazyLoader { active: root.toy && S.themeId === "synthwave"; Scope { Cassette {} Tv {} } }
-    LazyLoader { active: root.toy && S.themeId === "mountains"; Globe {} }
+    LazyLoader { active: root.toy && S.themeId === "mountains"; Mountains {} }
     LazyLoader { active: root.toy && S.themeId === "sky"; Scope { PaperPlane {} Porthole {} } }
     IpcHandler { target: "fx"; function play(ev: string): void { Sh.fx(ev) } }          // tools/sfx повідомляє про подію разом зі звуком
     Guard {}

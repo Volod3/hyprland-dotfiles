@@ -40,9 +40,11 @@ Item {
             if (!r) { if (++tries < 8) restart(); return }
             tries = 0
             page.hitRow = r
-            flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, r.mapToItem(col, 0, 0).y - flick.height / 3))
+            aim(); aimT.left = 8; aimT.restart()
             hitOff.restart()
         } }
+    function aim() { if (hitRow) flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, hitRow.mapToItem(col, 0, 0).y - flick.height / 3)) }
+    Timer { id: aimT; property int left: 0; interval: 130; onTriggered: { if (flick.moving || !page.hitRow) return; page.aim(); if (--left > 0) restart() } }      // сторінка ще дозавантажується й росте — наздоганяємо рядок
     Timer { id: hitOff; interval: 2600; onTriggered: page.hitRow = null }
 
     function reload() { if (!getP.running) getP.running = true }
@@ -571,7 +573,7 @@ Item {
                                         x: 0; y: 12
                                         width: parent.width
                                         sourceComponent: KbdLight {
-                                            font: Theme.mono
+                                            font: Theme.mono; px: n => Skin.px(n)
                                             cAccent: Theme.accent; cText: Theme.text; cSub: Theme.textMute
                                             cTrack: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07); cHover: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.13); cOnAccent: Theme.bg0
                                         }
