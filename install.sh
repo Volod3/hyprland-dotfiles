@@ -224,7 +224,7 @@ P
         [ -z "$b" ] || sed -i "s|\"google-chrome-stable\"|\"$b\"|" "$CFG/hypr/hyprland.lua"
     fi
     sed -i "s|\"format\": \"Voltimeter\"|\"format\": \"${USER^}\"|" "$CFG/fastfetch/config.jsonc"
-    sed -i "s/voltimeter@voltimeter-pc/$USER@$(uname -n)/g; s/voltimeter-pc/$(uname -n)/g" "$CFG/quickshell-settings/Settings.qml"
+    sed -i "s/voltimeter@voltimeter-pc/$USER@$(uname -n)/g; s/voltimeter-pc/$(uname -n)/g" "$CFG/quickshell-settings/Settings.qml" "$CFG"/wallpapers_QS/i18n/*.json
     grep -q 'hypr/custom.lua' "$CFG/hypr/hyprland.lua" || cat >> "$CFG/hypr/hyprland.lua" <<'L'
 
 hl.config({ ecosystem = { no_update_news = true } })      -- без вікна новин Hyprland після кожного оновлення
