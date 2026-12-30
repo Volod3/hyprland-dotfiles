@@ -18,7 +18,7 @@ done
 cp -a "$HOME/.local/share/icons/Glass" "$HOME/.local/share/icons/Minimal" "$REPO/.local/share/icons/" 2>/dev/null || true
 
 mkdir -p "$REPO/.local/bin" && cp -a "$HOME/.local/bin/ambilight" "$REPO/.local/bin/" 2>/dev/null || true      # підсвітка; drm2hyperion збирається з wallpapers_QS/system/drm2hyperion.c
-mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "$REPO/.local/share/fonts/" 2>/dev/null || true
+mkdir -p "$REPO/.local/share/fonts" && cp -a "$HOME/.local/share/fonts/nshell" "$HOME/.local/share/fonts/clock" "$REPO/.local/share/fonts/" 2>/dev/null || true
 
 cd "$REPO/.config"
 rm -rf wallpapers_QS/sounds/original    # звуки гри належать її авторам: їх нарізає tools/themes/sfx_reflux.py

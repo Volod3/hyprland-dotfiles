@@ -1,0 +1,13 @@
+{
+  "hypr": {
+    "input:numlock_by_default": true
+  },
+  "remote.autologin": false,
+  "remote.tailscale": false,
+  "remote.vnc": false,
+  "remote.ssh": false,
+  "remote.claude_phone": false,
+  "battery.limit": "100",
+  "idle.lock_before_sleep": true,
+  "ui.font": "theme"
+}

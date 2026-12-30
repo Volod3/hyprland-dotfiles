@@ -67,17 +67,30 @@ def run(cmd, timeout=6):
 
 
 def ensure_art(t):
-    """Арт гри не лежить у репозиторії — скрипт теми сам завантажує його зі Steam (потрібні python-opencv і numpy)."""
+    """Арт гри не лежить у репозиторії — скрипт теми сам завантажує його зі Steam.
+    Потрібен OpenCV; якщо його нема — легка збірка (~60 МБ) ставиться в окреме середовище, а не в систему (python-opencv з pacman тягне пів гігабайта)."""
     if os.path.exists(os.path.join(PB, t["wallpaper"], "layers.json")) or not t.get("fetch"):
         return True
     gen = os.path.join(QS, "tools/themes", t["fetch"])
-    for py in (os.path.join(HOME, ".local/share/parallax-venv/bin/python"), "python3"):
+    venv = os.path.join(HOME, ".local/share/parallax-venv")
+    vpy = os.path.join(venv, "bin/python")
+
+    def quiet(cmd, timeout):
+        try:
+            return subprocess.run(cmd, capture_output=True, timeout=timeout).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    run(["notify-send", "-a", "Теми", t["name"], "Завантажую шпалери зі Steam — це лише раз"])
+    if not any(quiet([py, "-c", "import cv2"], 30) for py in (vpy, "python3")):
+        if os.path.exists(vpy) or quiet(["python3", "-m", "venv", "--system-site-packages", venv], 120):
+            quiet([vpy, "-m", "pip", "install", "-q", "--retries", "5", "opencv-python-headless"], 600)
+    for py in (vpy, "python3"):
         try:
             if subprocess.run([py, "-B", gen], capture_output=True, timeout=180).returncode == 0:
                 return True
         except (OSError, subprocess.TimeoutExpired):
             pass
-    run(["notify-send", "-a", "Теми", t["name"], "Не вдалося завантажити шпалери зі Steam — перевір інтернет і пакет python-opencv"])
+    run(["notify-send", "-a", "Теми", t["name"], "Не вдалося завантажити шпалери зі Steam — перевір інтернет і вибери тему ще раз"])
     return False
 
 

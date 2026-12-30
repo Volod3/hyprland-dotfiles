@@ -19,6 +19,33 @@
 | **Зоряні гори** | **Свої іграшки в кожної теми** |
 | ![](screenshots/mountains.png) | ![](screenshots/ui/sky-disc.jpg) |
 
+## Встановлення
+
+На **Arch Linux** (або похідному: EndeavourOS, CachyOS…) — одна команда від звичайного користувача:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Volod3/hyprland-dotfiles/main/install.sh | bash
+```
+
+Перезавантажся, увійди — і ти вже у Voltix. Скрипт сам:
+
+- оновлює систему й ставить усе потрібне **лише з офіційних репозиторіїв** (без AUR; близько 1 ГБ пакунків і 350 МБ самої оболонки);
+- ставить конфіги, а твої старі відкладає в `~/.config-backup-<дата>`;
+- бере розкладку клавіатури із системи, вмикає екран входу SDDM із темою Voltix і одразу вибирає Hyprland;
+- не чіпає мережу, якщо нею вже хтось керує, і завантажувач.
+
+| | |
+| --- | --- |
+| Оновити | та сама команда; налаштування, обране й власні звуки лишаються |
+| Повернути, як було | `~/.local/share/voltix/install.sh --restore` |
+| Без запитань | `… \| bash -s -- --yes` |
+| Без екрана входу й служб | `… \| bash -s -- --no-login` |
+| Спершу прочитати | `git clone --depth 1 https://github.com/Volod3/hyprland-dotfiles && less hyprland-dotfiles/install.sh` |
+
+Свої зміни до Hyprland пиши в `~/.config/hypr/custom.lua`: оновлення цей файл не чіпає. Журнал встановлення — `~/.local/state/voltix/install.log`.
+
+**English.** On Arch Linux (or a derivative) run the command above as a normal user, reboot and log in: you land in Voltix. It uses only official packages, backs up your old configs to `~/.config-backup-<date>`, and `~/.local/share/voltix/install.sh --restore` undoes it. Run the same command again to update. The interface itself is in Ukrainian.
+
 ## Інтерфейс
 
 | Бокова панель (Win) | Меню тем (Pause) |
@@ -87,7 +114,7 @@
 
 6 тем: **Nothing**, **Небо й хмари**, **Неон Сіті**, **Зоряні гори**, **Синтвейв**, **Drunken Goddess Reflux**.
 
-Тема **Drunken Goddess Reflux** — фанатська, за [однойменною грою](https://store.steampowered.com/app/4150720/). Арт гри захищений авторським правом, тож у репозиторії його немає: коли вперше вибираєш тему, `tools/themes/gen_reflux.py` сам завантажує офіційні картинки зі сторінки гри в Steam і ріже їх на шари паралаксу (потрібні інтернет і `python-opencv`). Звуки теми теж справжні: `sfx_reflux.py` нарізає їх з офіційних трейлерів гри (Steam і YouTube видавця) у `sounds/original/reflux` на твоєму ПК (потрібні `ffmpeg`, `yt-dlp`, `python-numpy`, `python-scipy`); у репозиторії їх немає. Якщо гру встановлено, `game_reflux.py` дістає з її файлів музику й справжні звуки: тему кожного раунду в трьох станах сп'яніння, автомат на 22 треки, вступну пісню для входу. Саму гру він не змінює, а музика лишається на твоєму ПК.
+Тема **Drunken Goddess Reflux** — фанатська, за [однойменною грою](https://store.steampowered.com/app/4150720/). Арт гри захищений авторським правом, тож у репозиторії його немає: коли вперше вибираєш тему, `tools/themes/gen_reflux.py` сам завантажує офіційні картинки зі сторінки гри в Steam і ріже їх на шари паралаксу (потрібен інтернет; OpenCV, якщо його нема, ставиться сам в окреме середовище). Звуки теми теж справжні: `sfx_reflux.py` нарізає їх з офіційних трейлерів гри (Steam і YouTube видавця) у `sounds/original/reflux` на твоєму ПК (потрібні `ffmpeg`, `yt-dlp`, `python-numpy`, `python-scipy`); у репозиторії їх немає. Якщо гру встановлено, `game_reflux.py` дістає з її файлів музику й справжні звуки: тему кожного раунду в трьох станах сп'яніння, автомат на 22 треки, вступну пісню для входу. Саму гру він не змінює, а музика лишається на твоєму ПК.
 Тема міняє шпалери, звуки, іграшку на столі й кольори панелі, сповіщень, бокової панелі, вікон Quickshell, kitty та рамок вікон.
 
 ```bash
