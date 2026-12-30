@@ -3,7 +3,7 @@ import QtMultimedia
 
 // ═══════════════════════════════════════════════════════════════════
 //  Фільм входу: продовжує заставку завантаження (чорна діра → гіперстрибок → схід сонця) і вітає на ім'я.
-//  Звук — sounds/<тема>/intro.ogg, у тональності поточної теми. skip() — м'яко перервати (клавіша або клік).
+//  Звук — в усіх темах уривок «Pulsewidth» (Aphex Twin; tools/themes/sfx_mountains.py), а якщо його нема — музика теми. skip() — м'яко перервати (клавіша або клік).
 //  Якщо відео не пішло за 3 с (немає кодека, збій) — лише вітання, екран не застрягне.
 // ═══════════════════════════════════════════════════════════════════
 Item {
@@ -19,7 +19,7 @@ Item {
     property bool quiet: false               // звук теж стих
     signal finished()
     function skip() { if (fi.over) return; fi.end(); mute.restart() }
-    function end() { if (fi.over) return; hello.shown = false; fi.over = true; fi.finished() }
+    function end() { if (fi.over) return; hello.shown = false; fi.over = true; if (mus.playbackState !== MediaPlayer.PlayingState) fi.quiet = true; fi.finished() }
     function hush() { mute.duration = 380; mute.restart() }
 
     Rectangle { anchors.fill: parent; color: "black" }
@@ -33,9 +33,11 @@ Item {
     VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop; endOfStreamPolicy: VideoOutput.KeepLastFrame }
     MediaPlayer {
         id: mus
-        property bool orig: true                  // спершу оригінальний звук теми (sounds/original), якщо є
-        source: fi.ready && fi.volume > 0 ? "file://" + fi.qsDir + "/sounds/" + (orig ? "original/" : "") + fi.theme + "/intro.ogg" : ""
-        onErrorOccurred: if (orig) { orig = false; if (vid.playbackState === MediaPlayer.PlayingState) Qt.callLater(play) }
+        readonly property var dirs: ["custom/" + fi.theme, "original/mountains", "original/" + fi.theme, fi.theme]      // своє → Pulsewidth → музика теми
+        property int at: 0
+        source: fi.ready && fi.volume > 0 && at < dirs.length ? "file://" + fi.qsDir + "/sounds/" + dirs[at] + "/intro.ogg" : ""
+        onErrorOccurred: if (at < dirs.length) Qt.callLater(next)
+        function next() { if (++at >= dirs.length) fi.quiet = true; else if (vid.playbackState === MediaPlayer.PlayingState && !fi.over) play() }
         audioOutput: AudioOutput { id: ao; volume: fi.volume }
         onMediaStatusChanged: if (mediaStatus === MediaPlayer.EndOfMedia) fi.quiet = true
     }

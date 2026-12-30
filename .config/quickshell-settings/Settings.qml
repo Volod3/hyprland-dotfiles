@@ -58,7 +58,7 @@ Scope {
             { type: "toggle", key: "remote.autologin", label: "Автоматичний вхід", hint: "без екрана входу SDDM: ПК сам входить у сеанс. Пароль гаманця (KWallet, Chrome) — той, що вводиш на екрані блокування" },
             { type: "toggle", key: "remote.autologin_lock", label: "Одразу блокувати після автовходу", hint: "без цього будь-хто з ноутбуком у руках потрапить у твій сеанс. Розблокувати — паролем (і через VNC)" },
             { type: "toggle", key: "boot.film", label: "Фільм входу", hint: "раз після ввімкнення: чорна діра, схід сонця й вітання · клавіша пропускає" },
-            { type: "toggle", key: "boot.film_sound", label: "Звук фільму", hint: "музика в тональності поточної теми, гучність — як у звуків інтерфейсу" },
+            { type: "toggle", key: "boot.film_sound", label: "Звук фільму", hint: "Aphex Twin — Pulsewidth у всіх темах, гучність — як у звуків інтерфейсу" },
             { type: "button", label: "Подивитися фільм зараз", text: "Показати", cmd: "NSHELL_FILM=1 qs -p ~/.config/wallpapers_QS/bg_welcome/shell.qml" }
         ]},
         { needs: "hw.lid", title: "Коли закриваєш кришку", icon: "\uf109", items: [
@@ -99,8 +99,8 @@ Scope {
               options: [ { v: "always", t: "Завжди" }, { v: "ac", t: "Лише на зарядці" }, { v: "off", t: "Нерухома" } ] },
             { type: "toggle", key: "perf.wall_pause", label: "Пауза шпалер під вікнами",
               hint: "паралакс, хвилька й самоплив замирають, поки шпалери закриті вікнами — непомітно, але не жере" },
-            { type: "choice", key: "perf.snow_behind", label: "Сніг за вікнами (зимовий режим)",
-              hint: "коли вікна закривають стіл, сніг у проміжках падає з меншою частотою кадрів, але все одно трохи навантажує процесор. На весь екран (F11) він зупиняється завжди",
+            { type: "choice", key: "perf.snow_behind", label: "Сніг за вікнами",
+              hint: "коли вікна закривають стіл. На весь екран (F11) зупиняється завжди",
               options: [ { v: "never", t: "Падає завжди" }, { v: "battery", t: "Замирає від батареї" }, { v: "always", t: "Замирає завжди" } ] },
             { needs: "hw.highhz", type: "toggle", key: "perf.battery_hz60", label: "60 Гц від батареї", hint: "і в «Балансі»; на зарядці — знову максимум" },
             { needs: "hw.battery", type: "toggle", key: "perf.ambilight_battery", label: "Вимикати підсвітку й у «Балансі» від батареї", hint: "типово підсвітка гасне лише в «Економії»; на зарядці вмикається знову" },

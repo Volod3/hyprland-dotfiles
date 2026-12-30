@@ -57,18 +57,20 @@ Scope {
     property real txRate: 0
     property var lastNet: null
 
+    readonly property var modes: ["audio", "bt", "cal", "dev", "net", "power", "sys"]      // інша назва відкрила б порожню смужку
     property string lastClosed: ""
     property real lastClosedAt: 0
 
     IpcHandler {
         target: "popup"
         function toggle(name: string): void {
+            if (!root.modes.includes(name)) return
             if (root.mode === name) { root.mode = ""; return }
             if (root.lastClosed === name && Date.now() - root.lastClosedAt < 350) return
             root.mode = name
         }
         function close(): void { root.mode = "" }
-        function open(name: string): void { root.mode = name }      // відкрити (не перемикати) — напр. меню флешок при підключенні
+        function open(name: string): void { if (root.modes.includes(name)) root.mode = name }      // відкрити (не перемикати) — напр. меню флешок при підключенні
     }
 
     Connections { target: Sh

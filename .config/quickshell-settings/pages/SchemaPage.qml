@@ -270,8 +270,9 @@ Item {
                                           : it.type === "colors" ? 84
                                           : it.type === "chips" ? 52 + chips.implicitHeight
                                           : it.type === "list" ? (it.label ? 40 : 8) + Math.max(1, page.listOf(it).length) * 52 + 6
-                                          : (it.hint || it.hintKey ? 60 : 50)
-                                    Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
+                                          : (it.hint || it.hintKey ? 60 : 50) + (hintT.lineCount > 1 ? hintT.height * (1 - 1 / hintT.lineCount) : 0)      // довге пояснення — на кілька рядків
+                                    readonly property bool plain: ["toggle", "choice", "button", "note", "text", "time"].includes(it.type)
+                                    Behavior on height { enabled: !row.plain; NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
                                     clip: it.type === "layouts"
 
                                     Rectangle {          // роздільник між рядками
@@ -297,11 +298,12 @@ Item {
                                         spacing: 2
                                         // labelKey — напис під конкретне залізо (напр. «60 Гц замість 144» — частота з монітора)
                                         Text { font.family: Theme.mono; text: row.it.labelKey ? String(page.val(row.it.labelKey, row.it.label)) : row.it.label; color: Theme.text; font.pixelSize: Theme.px(13); width: parent.width; elide: Text.ElideRight }
-                                        Text { font.family: Theme.mono;
+                                        Text { id: hintT; font.family: Theme.mono;
                                             // hintKey — підказка береться зі значень бекенда (живий стан: ліміт заряду, відеокарта…)
                                             readonly property string t: row.it.hintKey ? String(page.val(row.it.hintKey, "")) : (row.it.hint || "")
                                             visible: t.length > 0; text: t
                                             color: Theme.textMute; font.pixelSize: Theme.px(11); width: parent.width; elide: Text.ElideRight
+                                            wrapMode: row.plain ? Text.WordWrap : Text.NoWrap; maximumLineCount: row.plain ? 3 : 1
                                         }
                                     }
 
@@ -957,9 +959,17 @@ Item {
                 }
             }
 
+            // ── на цьому пристрої такого заліза нема (сторінку відкрили напряму — з плитки чи пошуку) ──
+            readonly property bool nothing: page.loaded && !page.schema.some(x => page.has(x))
+            Text { font.family: Theme.mono
+                visible: col.nothing
+                width: col.width; topPadding: 60; horizontalAlignment: Text.AlignHCenter
+                text: "на цьому пристрої такого обладнання не знайдено"; color: Theme.textMute; font.pixelSize: Theme.px(13)
+            }
+
             // ── скинути цей розділ до заводських (двоклік: «Скинути» → «Точно?») ──
             Item {
-                visible: page.resetKeys.length > 0
+                visible: page.resetKeys.length > 0 && !col.nothing
                 width: col.width; height: 64
                 Rectangle { width: parent.width; height: 1; y: 8; color: Theme.strokeSoft }
                 Btn {
