@@ -89,7 +89,7 @@
       "stateCmd": { "sh": [
         "p=$(powerprofilesctl get 2>/dev/null); b=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1)",
         "case $p in performance) n='Потужність';; power-saver) n='Економія';; *) n='Баланс';; esac",
-        "echo off; echo \"$n · ${b}%\""
+        "echo off; echo \"$n${b:+ · $b%}\""
       ]},
       "toggleCmd": "~/.config/wallpapers_QS/tools/nsh ipc popup toggle sys"                        // батарея, режими живлення, процеси
     },

@@ -49,7 +49,7 @@ Scope {
     function sfx(ev) { if (ev) Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", ev]) }
     function eventSfx(kind, title) {
         if (kind === "error") return "error"
-        if (kind === "game") return title.indexOf("вимкнено") >= 0 ? "game-off" : "game-on"
+        if (kind === "game") return title === Tr.t("Ігровий режим вимкнено") ? "game-off" : "game-on"
         if (kind === "ac") return "plug"
         if (kind === "usb") return "usb-in"
         if (kind === "usb-off") return "usb-out"
@@ -64,7 +64,7 @@ Scope {
         if (kind === "kbd") return v <= 0 ? "󰌌" : "󰌌"
         return "󰋽"
     }
-    readonly property var levelTitle: ({ volume: "Гучність", mic: "Мікрофон", brightness: "Яскравість", kbd: "Підсвітка клавіатури" })
+    readonly property var levelTitle: ({ volume: Tr.t("Гучність"), mic: Tr.t("Мікрофон"), brightness: Tr.t("Яскравість"), kbd: Tr.t("Підсвітка клавіатури") })
     readonly property var eventIcon: ({ usb: "󱊞", "usb-off": "󱊟", "usb-ok": "󰕓", ac: "󰚥", battery: "󰁹", layout: "󰌌",
                                         error: "󰀦", game: "󰊴", touchpad: "󰍽", "touchpad-off": "󰍾", airplane: "󰀝", eco: "󰌪", info: "󰋽", dnd: "󰂛" })
 
@@ -73,7 +73,7 @@ Scope {
         function level(kind: string, percent: int, muted: int): void {
             const p = Math.max(0, Math.min(100, percent))
             root.show(root.levelIcon(kind, p, muted), muted ? root.cSub : root.cAccent, root.levelTitle[kind] || kind,
-                      muted ? "вимкнено" : p + "%", p / 100, muted, 1500)
+                      muted ? Tr.t("вимкнено") : p + "%", p / 100, muted, 1500)
             Sh.glyphLevel(muted ? 0 : p / 100)
         }
         function event(kind: string, title: string, sub: string): void {
@@ -98,8 +98,8 @@ Scope {
                 if (!pct) return
                 const on = root.acOnline === 1
                 root.sfx(on ? "plug" : "unplug")
-                root.show(on ? "󰂄" : "󰁹", on ? root.cGood : root.cAccent, on ? "Зарядку підключено" : "Зарядку відключено",
-                          "батарея " + pct + "%", -1, false, 2600)
+                root.show(on ? "󰂄" : "󰁹", on ? root.cGood : root.cAccent, on ? Tr.t("Зарядку підключено") : Tr.t("Зарядку відключено"),
+                          Tr.t("батарея ") + pct + "%", -1, false, 2600)
             }
         }
     }
@@ -123,7 +123,7 @@ Scope {
             const k = Number(text())
             if (isNaN(k) || root.kbdMax <= 0) return
             if (root.kbdLast !== -1 && k !== root.kbdLast && Sh.active !== "dash")      // у бічній панелі повзунок і так на очах
-                root.show("󰌌", k > 0 ? S.accent : S.sub, "Підсвітка клавіатури", "", k / root.kbdMax, k === 0, 1500)
+                root.show("󰌌", k > 0 ? S.accent : S.sub, Tr.t("Підсвітка клавіатури"), "", k / root.kbdMax, k === 0, 1500)
             root.kbdLast = k
         }
     }
@@ -145,13 +145,13 @@ Scope {
                 if (e.ev.startsWith("gadget")) {               // миша, телефон, плата, навушники — теж як у KDE
                     const on = e.ev === "gadget-added"
                     root.sfx(on ? "usb-in" : "usb-out")
-                    root.show(({ phone: "󰄜", audio: "󰋋", input: "󰍽", serial: "󰘚" })[e.kind] || "󰕓", on ? root.cAccent : root.cSub, (on ? "Підключено «" : "Від'єднано «") + e.label + "»", e.more > 0 ? "і ще " + e.more : "", -1, false, 2600)
+                    root.show(({ phone: "󰄜", audio: "󰋋", input: "󰍽", serial: "󰘚" })[e.kind] || "󰕓", on ? root.cAccent : root.cSub, (on ? Tr.t("Підключено «") : Tr.t("Від'єднано «")) + e.label + Tr.t("»"), e.more > 0 ? Tr.t("і ще ") + e.more : "", -1, false, 2600)
                     return
                 }
                 if (e.ev === "added") root.sfx("usb-in")
                 if (e.ev === "removed") root.sfx("usb-out")
-                if (e.ev === "added") root.show("󱊞", root.cAccent, "Підключено «" + e.label + "»", e.size + " · меню — у панелі вгорі", -1, false, 3500)
-                else if (e.ev === "removed") root.show("󱊟", root.cSub, "Від'єднано «" + e.label + "»", "", -1, false, 2200)
+                if (e.ev === "added") root.show("󱊞", root.cAccent, Tr.t("Підключено «") + e.label + Tr.t("»"), e.size + Tr.t(" · меню — у панелі вгорі"), -1, false, 3500)
+                else if (e.ev === "removed") root.show("󱊟", root.cSub, Tr.t("Від'єднано «") + e.label + Tr.t("»"), "", -1, false, 2200)
             }
         }
     }
@@ -165,7 +165,7 @@ Scope {
         if (root.btCalm || on === !!root.btSeen) { root.btSeen = on ? n : null; return }
         root.btSeen = on ? n : null
         root.sfx(on ? "usb-in" : "usb-out")
-        root.show(on ? "󰂱" : "󰂯", on ? root.cAccent : root.cSub, (on ? "Підключено «" : "Від'єднано «") + n + "»", "", -1, false, 2600)
+        root.show(on ? "󰂱" : "󰂯", on ? root.cAccent : root.cSub, (on ? Tr.t("Підключено «") : Tr.t("Від'єднано «")) + n + Tr.t("»"), "", -1, false, 2600)
     } }
 
     // ── розкладка клавіатури ──
@@ -176,7 +176,7 @@ Scope {
             const parts = String(ev.data).split(",")
             const lay = parts.slice(1).join(",")
             const short = ({ "Ukrainian": "UA", "English (US)": "US", "English (UK)": "EN", "Russian": "RU", "Polish": "PL", "German": "DE" })[lay] || lay.slice(0, 2).toUpperCase()
-            root.show("󰌌", root.cAccent, ({ UA: "Українська", US: "English", EN: "English", PL: "Polski", DE: "Deutsch" })[short] || lay, short, -1, false, 1100)
+            root.show("󰌌", root.cAccent, ({ UA: Tr.t("Українська"), US: "English", EN: "English", PL: "Polski", DE: "Deutsch" })[short] || lay, short, -1, false, 1100)
         }
     }
 

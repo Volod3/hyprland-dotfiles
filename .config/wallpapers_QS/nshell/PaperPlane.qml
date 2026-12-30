@@ -38,7 +38,7 @@ Scope {
     Connections { target: Sh; function onFx(ev) { if (pp.live && !pp.flying && (ev === "notify" || ev === "unlock" || ev === "theme" || ev === "usb-in")) pp.launch(-1150, -420) } }
     function home() { px = Qt.binding(() => pp.hx); py = Qt.binding(() => pp.hy); rot = -14 }
     function launch(a, b) { vx = a; vy = b; age = 0; dist = 0; note = ""; back.stop(); air = true; Sh.tool(["sfx", "toy"]) }
-    function land() { const d = Math.round(dist); if (d > best) { best = d; mem.setText(String(d)); note = "Рекорд — " + d + " м!"; Sh.tool(["sfx", "toy2"]) } else note = d + " м · рекорд " + best + " м"; noteT.restart(); back.restart(); air = false }
+    function land() { const d = Math.round(dist); if (d > best) { best = d; mem.setText(String(d)); note = Tr.t("Рекорд — ") + d + Tr.t(" м!"); Sh.tool(["sfx", "toy2"]) } else note = d + Tr.t(" м · рекорд ") + best + Tr.t(" м"); noteT.restart(); back.restart(); air = false }
     onCoveredChanged: if (covered && flying) { back.stop(); air = false; held = false; home() }
     Timer { id: noteT; interval: 4200; onTriggered: pp.note = "" }
     FrameAnimation {
@@ -98,7 +98,7 @@ Scope {
     component Label: T {
         property real ox: 0; property real oy: 0
         x: Math.max(12, Math.min(pp.sw - width - 12, pp.px + 48 - width / 2)) - ox; y: pp.py - 30 - oy; style: Text.Outline; styleColor: "#70102040"; font.weight: Font.DemiBold
-        text: pp.air ? Math.round(pp.dist) + " м" : pp.note || "схопи й кинь"
+        text: pp.air ? Math.round(pp.dist) + Tr.t(" м") : pp.note || Tr.t("схопи й кинь")
         opacity: pp.air || pp.note || pp.over ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } }
     }
 

@@ -16,6 +16,7 @@ import os
 import subprocess
 import sys
 import time
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 LOG = os.path.join(HOME, ".cache/whatsthere.log")
@@ -95,9 +96,9 @@ def suspect(res):
 
 def describe(h):
     if h["kind"] == "layer":
-        return "шар «%s» (%s), pid %s" % (h["namespace"], h["level"], h["pid"])
-    return "вікно %s «%s»%s%s" % (h["class"] or "без класу", h["title"] or "без заголовка",
-                                  " · XWayland" if h["xwayland"] else "", " · плаваюче" if h["floating"] else "")
+        return tx("шар «%s» (%s), pid %s") % (h["namespace"], h["level"], h["pid"])
+    return tx("вікно %s «%s»%s%s") % (h["class"] or tx("без класу"), h["title"] or tx("без заголовка"),
+                                  " · XWayland" if h["xwayland"] else "", tx(" · плаваюче") if h["floating"] else "")
 
 
 def fix(h):
@@ -107,11 +108,11 @@ def fix(h):
             os.kill(int(h["pid"]), 15)
             time.sleep(0.8)
             subprocess.Popen(["setsid", "-f"] + cmd.split(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return "перезапущено " + os.path.basename(os.path.dirname(cmd.split(" -p ")[1].split()[0]))
+            return tx("перезапущено ") + os.path.basename(os.path.dirname(cmd.split(" -p ")[1].split()[0]))
         os.kill(int(h["pid"]), 15)
-        return "закрито " + h["namespace"]
+        return tx("закрито ") + h["namespace"]
     sh(["hyprctl", "eval", 'hl.dispatch(hl.dsp.window.close({ window = "address:%s" }))' % h["address"]])
-    return "закрито " + describe(h)
+    return tx("закрито ") + describe(h)
 
 
 def restart_chrome():
@@ -132,28 +133,28 @@ def main():
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return
     s = suspect(res)
-    lines = [describe(h) for h in res["hits"][:4]] or ["нічого, крім шпалер"]
+    lines = [describe(h) for h in res["hits"][:4]] or [tx("нічого, крім шпалер")]
     body = "\n".join("• " + l for l in lines)
     acts = []
     if s:
-        acts += ["-A", "fix=Прибрати: " + (s.get("namespace") or s.get("class") or "вікно")]
+        acts += ["-A", tx("fix=Прибрати: ") + (s.get("namespace") or s.get("class") or tx("вікно"))]
     if any(h["kind"] == "window" and "chrome" in h["class"].lower() for h in res["hits"]):
-        acts += ["-A", "chrome=Перезапустити Chrome"]
-    title = "Під курсором (%d, %d)" % tuple(int(v) for v in res["cursor"])
+        acts += ["-A", tx("chrome=Перезапустити Chrome")]
+    title = tx("Під курсором (%d, %d)") % tuple(int(v) for v in res["cursor"])
     if not acts:
-        sh(["notify-send", "-a", "Що тут?", "-i", "edit-find", title, body])
+        sh(["notify-send", "-a", tx("Що тут?"), "-i", "edit-find", title, body])
         return
-    out = sh(["notify-send", "-a", "Що тут?", "-i", "edit-find", "-t", "20000"] + acts + [title, body], timeout=25).strip()
+    out = sh(["notify-send", "-a", tx("Що тут?"), "-i", "edit-find", "-t", "20000"] + acts + [title, body], timeout=25).strip()
     if out == "fix" and s:
         msg = fix(s)
     elif out == "chrome":
         restart_chrome()
-        msg = "Chrome перезапущено, вкладки відновлено"
+        msg = tx("Chrome перезапущено, вкладки відновлено")
     else:
         return
     with open(LOG, "a") as f:
         f.write(time.strftime("%F %T ") + "FIX: " + msg + "\n")
-    sh(["notify-send", "-a", "Що тут?", "-i", "dialog-ok", "Готово", msg])
+    sh(["notify-send", "-a", tx("Що тут?"), "-i", "dialog-ok", tx("Готово"), msg])
 
 
 if __name__ == "__main__":

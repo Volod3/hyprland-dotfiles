@@ -49,7 +49,7 @@ Singleton {
     readonly property var netDev: Networking.devices.values.find(d => d.connected) || null
     readonly property bool online: netDev !== null
     readonly property bool wifi: !!netDev && netDev.type === DeviceType.Wifi
-    readonly property string netName: { if (!netDev) return "Немає мережі"; if (!wifi) return "Дротова"
+    readonly property string netName: { if (!netDev) return Tr.t("Немає мережі"); if (!wifi) return Tr.t("Дротова")
                                         const n = netDev.networks.values.find(x => x.connected); return n ? n.name : "Wi-Fi" }
     readonly property string netIcon: !online ? "󰲛" : wifi ? "󰤨" : "󰈀"
     readonly property var bt: Bluetooth.defaultAdapter

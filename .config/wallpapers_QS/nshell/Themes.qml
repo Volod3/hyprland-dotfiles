@@ -166,12 +166,12 @@ Scope {
                 spacing: 6
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Теми"
+                    text: Tr.t("Теми")
                     color: "#ffffff"; font.pixelSize: S.hpx(46); font.family: S.dot; font.variableAxes: S.dotAxes
                 }
                 Text { font.family: S.sans;
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "← → вибір   ·   Enter застосувати   ·   1–" + root.themes.length + " одразу   ·   Esc закрити"
+                    text: Tr.t("← → вибір   ·   Enter застосувати   ·   1–") + root.themes.length + Tr.t(" одразу   ·   Esc закрити")
                     color: Qt.rgba(1, 1, 1, 0.6); font.pixelSize: S.px(13)
                 }
             }
@@ -257,7 +257,7 @@ Scope {
                                 anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 10
                                 height: 24; radius: 12; width: curT.implicitWidth + 18
                                 color: Qt.rgba(0, 0, 0, 0.55)
-                                Text { font.family: S.sans; id: curT; anchors.centerIn: parent; text: "зараз"; color: "#ffffff"; font.pixelSize: S.px(11) }
+                                Text { font.family: S.sans; id: curT; anchors.centerIn: parent; text: Tr.t("зараз"); color: "#ffffff"; font.pixelSize: S.px(11) }
                             }
                             Text { font.family: S.sans;
                                 anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 10
@@ -272,7 +272,7 @@ Scope {
                             spacing: 7
                             IconText {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                icon: card.t.icon; text: card.t.name
+                                icon: card.t.icon; text: Tr.t(card.t.name)
                                 color: card.isSel ? "#ffffff" : Qt.rgba(1, 1, 1, 0.7)
                                 font.pixelSize: S.px(15); font.weight: Font.DemiBold
                                 font.family: S.sans
@@ -353,7 +353,7 @@ Scope {
                 // назва нової теми — коротко по центру
                 Text {
                     anchors.centerIn: parent
-                    text: root.target ? root.target.name : ""
+                    text: root.target ? Tr.t(root.target.name) : ""
                     color: "#ffffff"
                     font.pixelSize: S.hpx(64); font.family: S.dot; font.variableAxes: S.dotAxes
                     style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.35)

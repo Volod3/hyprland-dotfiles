@@ -32,17 +32,17 @@ Scope {
     readonly property string iconFont: S.icon
 
     readonly property var items: [
-        { id: "copy", icon: "󰆏", text: "Копіювати", key: "Ctrl+C", needSel: true },
-        { id: "paste", icon: "󰆒", text: "Вставити", key: "Ctrl+V" },
+        { id: "copy", icon: "󰆏", text: Tr.t("Копіювати"), key: "Ctrl+C", needSel: true },
+        { id: "paste", icon: "󰆒", text: Tr.t("Вставити"), key: "Ctrl+V" },
         { id: "sep" },
-        { id: "output", icon: "󰆍", text: "Копіювати вивід команди", key: "" },
-        { id: "screen", icon: "󰍹", text: "Копіювати весь екран", key: "" },
+        { id: "output", icon: "󰆍", text: Tr.t("Копіювати вивід команди"), key: "" },
+        { id: "screen", icon: "󰍹", text: Tr.t("Копіювати весь екран"), key: "" },
         { id: "sep" },
-        { id: "shell", icon: "󰞷", text: km.shell === "bash" ? "Повернутись у fish" : "Увійти в bash", key: "Ctrl+Alt+B", needShell: true },
-        { id: "clear", icon: "󰃢", text: "Очистити термінал", key: "Ctrl+L" },
+        { id: "shell", icon: "󰞷", text: km.shell === "bash" ? Tr.t("Повернутись у fish") : Tr.t("Увійти в bash"), key: "Ctrl+Alt+B", needShell: true },
+        { id: "clear", icon: "󰃢", text: Tr.t("Очистити термінал"), key: "Ctrl+L" },
         { id: "sep" },
-        { id: "font", icon: "󰛖", text: "Скинути розмір шрифту", key: "Ctrl+Shift+⌫" },
-        { id: "reload", icon: "󰑓", text: "Перечитати конфіг", key: "Ctrl+Shift+F5" }
+        { id: "font", icon: "󰛖", text: Tr.t("Скинути розмір шрифту"), key: "Ctrl+Shift+⌫" },
+        { id: "reload", icon: "󰑓", text: Tr.t("Перечитати конфіг"), key: "Ctrl+Shift+F5" }
     ]
 
     function enabled(it) { return it.id !== "sep" && !(it.needSel && !km.hasSel) && !(it.needShell && km.shell === "") }

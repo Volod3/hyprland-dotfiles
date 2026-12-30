@@ -16,8 +16,8 @@ import QtQuick.Shapes
 Gizmo {
     id: rx
     key: "reflux"; shader: Qt.resolvedUrl("bar.frag.qsb"); w: 372; h: 356; foot: 52; hot: toy === "music" && scored ? [2, 88, 368, 224] : [2, 88, 368, 266]; clickAct: true; caption: false; free: toy === "game"
-    toys: [ { id: "game", n: "Чарки", h: "у кого сп'яніння дійде до 21 — програв" }, { id: "glass", n: "Келих", h: "заряд батареї · потягни — розхлюпається" }, { id: "card", n: "Карта", h: "клік — перевернути" },
-            { id: "coin", n: "Монета", h: "клік — ставка 5: рогата подвоює" }, { id: "music", n: "Пляшки", h: "автомат: музика гри · по пляшках можна грати" }, { id: "timer", n: "Таймер", h: "коліщатко — хвилини, клік — старт" } ]
+    toys: [ { id: "game", n: Tr.t("Чарки"), h: Tr.t("у кого сп'яніння дійде до 21 — програв") }, { id: "glass", n: Tr.t("Келих"), h: Tr.t("заряд батареї · потягни — розхлюпається") }, { id: "card", n: Tr.t("Карта"), h: Tr.t("клік — перевернути") },
+            { id: "coin", n: Tr.t("Монета"), h: Tr.t("клік — ставка 5: рогата подвоює") }, { id: "music", n: Tr.t("Пляшки"), h: Tr.t("автомат: музика гри · по пляшках можна грати") }, { id: "timer", n: Tr.t("Таймер"), h: Tr.t("коліщатко — хвилини, клік — старт") } ]
     tex: coinTex
     Image { id: coinTex; source: rx.art + "coin.png"; visible: false; mipmap: true }
     readonly property string art: "file://" + S.qs + "/bg_parallax_MDRG/assets/parallax_backgrounds/reflux/"
@@ -121,8 +121,8 @@ Gizmo {
     Timer { id: coinT; interval: 1330; onTriggered: { const won = rx.next === 0; if (rx.bet) { rx.coins += won ? rx.bet : -rx.bet; rx.save() } rx.res = won ? "+" + (rx.bet || 1) : "−" + rx.bet; if (won && !rx.bet) { rx.coins++; rx.save() } Sh.tool(["sfx", won ? "coin-win:toy2" : "coin-lose:toy"]) } }
     property bool back: false
     property string fate: ""
-    readonly property var fates: ["Сьогодні тобі пощастить. Або ні. Наливай.", "Не вір третій чарці. Вона бреше.", "Хтось думає про тебе. Можливо, це я.", "Закрий ще одну вкладку, darling. Стане легше.", "Ризикни. Монета вже на твоєму боці.", "Те, що ти відкладаєш, займе десять хвилин.",
-                                "Вода теж напій. Випий склянку.", "Ця ніч довша, ніж здається.", "Збережи файл. Просто повір мені.", "Скажи «так» — і подивимось, що буде."]
+    readonly property var fates: [Tr.t("Сьогодні тобі пощастить. Або ні. Наливай."), Tr.t("Не вір третій чарці. Вона бреше."), Tr.t("Хтось думає про тебе. Можливо, це я."), Tr.t("Закрий ще одну вкладку, darling. Стане легше."), Tr.t("Ризикни. Монета вже на твоєму боці."), Tr.t("Те, що ти відкладаєш, займе десять хвилин."),
+                                Tr.t("Вода теж напій. Випий склянку."), Tr.t("Ця ніч довша, ніж здається."), Tr.t("Збережи файл. Просто повір мені."), Tr.t("Скажи «так» — і подивимось, що буде.")]
     onToyChanged: { res = ""; if (toy !== "card") back = false }
     onEvent: ev => { if (ev !== "toy" && ev !== "toy2" && ev !== "volume" && (toy === "glass" || toy === "timer")) shake(0.5) }
     function again() { round++; turn = 1; you = 0; fem = 0; say(""); pour(); vibe(); line_("cheers:toy2", 2400) }
@@ -132,7 +132,7 @@ Gizmo {
     Timer { id: lineT; interval: 9000; onTriggered: rx.line = "" }
     Connections { target: Sh; function onFx(ev) {
         if (ev === "unlock" || ev === "theme") rx.say("Surrender your life to me, darling. Let's spend eternity together.")
-        else if (ev === "critical") rx.say("Darling, батарея майже порожня.")
+        else if (ev === "critical") rx.say(Tr.t("Darling, батарея майже порожня."))
     } }
 
     component Num: Text { font.family: "Risque"; color: "#fff4f7"; font.pixelSize: 30; horizontalAlignment: Text.AlignHCenter; renderType: Text.QtRendering }
@@ -245,10 +245,10 @@ Gizmo {
             x: 10; y: 321; spacing: 6
             Brush { width: 92; text: "Check · 5"; ink: "#f6e9ee"; on: rx.phase === "you" && rx.coins >= 5; onHit: rx.check() }
             Brush { width: 98; text: "Change · 3"; ink: "#f6e9ee"; on: rx.phase === "you" && rx.coins >= 3; onHit: rx.change() }
-            Brush { width: 92; text: rx.phase === "over" ? "Ще раунд" : "R" + rx.round + " · T" + rx.turn; plain: rx.phase !== "over"; onHit: rx.again() }
+            Brush { width: 92; text: rx.phase === "over" ? Tr.t("Ще раунд") : "R" + rx.round + " · T" + rx.turn; plain: rx.phase !== "over"; onHit: rx.again() }
             Row { spacing: 5; anchors.verticalCenter: parent.verticalCenter; leftPadding: 2; Coin { anchors.verticalCenter: parent.verticalCenter } Num { anchors.verticalCenter: parent.verticalCenter; text: rx.coins; font.pixelSize: 21; style: Text.Outline; styleColor: "#a0100810" } }
         }
-        T { anchors.horizontalCenter: parent.horizontalCenter; y: 201; text: rx.phase === "you" ? "Обери чарку" : rx.phase === "over" ? (rx.fem >= rx.limit ? "Femme впала · +16" : "Ти впав… клікни чарку") : femT.running ? "Femme обирає…" : ""
+        T { anchors.horizontalCenter: parent.horizontalCenter; y: 201; text: rx.phase === "you" ? Tr.t("Обери чарку") : rx.phase === "over" ? (rx.fem >= rx.limit ? Tr.t("Femme впала · +16") : Tr.t("Ти впав… клікни чарку")) : femT.running ? Tr.t("Femme обирає…") : ""
             font.pixelSize: 12; font.weight: Font.DemiBold; style: Text.Outline; styleColor: "#a0100810"; opacity: rx.hover || rx.phase !== "you" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } }
         }
         // сторінка: стара гасне одразу, нова з'являється, коли мазок уже пройшов
@@ -267,7 +267,7 @@ Gizmo {
         Page {
             page: "glass"
             Num { x: 20; y: 100; text: Stat.hasBat ? Stat.pct + "%" : "∞"; font.pixelSize: 42; style: Text.Outline; styleColor: "#a0100810" }
-            Lab { x: 22; y: 150; text: !Stat.hasBat ? "бездонний келих" : Stat.charging ? "доливаємо" : Stat.ac ? "повен по вінця" : Stat.pct < 20 ? "на денці" : "п'ємо повільно" }
+            Lab { x: 22; y: 150; text: !Stat.hasBat ? Tr.t("бездонний келих") : Stat.charging ? Tr.t("доливаємо") : Stat.ac ? Tr.t("повен по вінця") : Stat.pct < 20 ? Tr.t("на денці") : Tr.t("п'ємо повільно") }
         }
         Page {
             page: "card"
@@ -305,7 +305,7 @@ Gizmo {
             page: "music"
             readonly property var pl: Stat.player
             Num { x: 20; y: 99; width: 332; horizontalAlignment: Text.AlignLeft; elide: Text.ElideRight; textFormat: Text.PlainText; font.family: S.dot; font.weight: Skin.headW; font.pixelSize: 17; style: Text.Outline; styleColor: "#a0100810"
-                  text: rx.mp ? rx.now : parent.pl && parent.pl.isPlaying && parent.pl.trackTitle ? parent.pl.trackTitle : rx.scored ? rx.titles[rx.track] : "Зіграй на пляшках" }
+                  text: rx.mp ? rx.now : parent.pl && parent.pl.isPlaying && parent.pl.trackTitle ? parent.pl.trackTitle : rx.scored ? rx.titles[rx.track] : Tr.t("Зіграй на пляшках") }
             Row {                                  // кнопки автомата — на стійці під пляшками
                 visible: rx.scored
                 anchors.horizontalCenter: parent.horizontalCenter; y: 317; spacing: 8
@@ -318,12 +318,12 @@ Gizmo {
         Page {
             page: "timer"
             Num { width: rx.w; y: 208; text: rx.leftText; font.pixelSize: 40; style: Text.Outline; styleColor: "#c01a0a14" }
-            Lab { x: 20; y: 102; text: rx.end > 0 ? "останнє замовлення" : "налити на" }
+            Lab { x: 20; y: 102; text: rx.end > 0 ? Tr.t("останнє замовлення") : Tr.t("налити на") }
         }
         // вкладки
         Row {
             x: 3; y: 361; spacing: 3
             Repeater { model: rx.toys; Brush { required property var modelData; readonly property bool cur: rx.toy === modelData.id; width: 58.5; height: 25; text: modelData.n; ink: cur ? S.accent : "#e0251019"; fg: cur ? "#1a0610" : "#f3d3df"; onHit: if (!cur) { rx.show(modelData.id); Sh.tool(["sfx", "tab:toy"]) } } }
         }
-        Lab { anchors.horizontalCenter: parent.horizontalCenter; y: 389; font.pixelSize: 11; font.weight: Font.Medium; text: rx.end > 0 && rx.toy === "timer" ? "клік — скасувати" : rx.toys[rx.idx].h; opacity: rx.hover ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } }
+        Lab { anchors.horizontalCenter: parent.horizontalCenter; y: 389; font.pixelSize: 11; font.weight: Font.Medium; text: rx.end > 0 && rx.toy === "timer" ? Tr.t("клік — скасувати") : rx.toys[rx.idx].h; opacity: rx.hover ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } }
 }

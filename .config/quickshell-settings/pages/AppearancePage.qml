@@ -77,11 +77,11 @@ Item {
             width: 291
             spacing: 12
 
-            SectionTitle { title: "Компонування"; icon: "\uf0c9"; width: parent.width }
+            SectionTitle { title: Tr.t("Компонування"); icon: "\uf0c9"; width: parent.width }
 
             SettingSlider {
                 width: parent.width
-                label: "Внутрішні відступи"
+                label: Tr.t("Внутрішні відступи")
                 from: 0; to: 30; step: 1
                 value: page.v("general:gaps_in", 5)
                 onMoved: (v) => page.onChange("general:gaps_in", v)
@@ -89,7 +89,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Зовнішні відступи"
+                label: Tr.t("Зовнішні відступи")
                 from: 0; to: 60; step: 1
                 value: page.v("general:gaps_out", 20)
                 onMoved: (v) => page.onChange("general:gaps_out", v)
@@ -97,7 +97,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Товщина рамки"
+                label: Tr.t("Товщина рамки")
                 suffix: " px"
                 from: 0; to: 8; step: 1
                 value: page.v("general:border_size", 2)
@@ -106,7 +106,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Скруглення кутів"
+                label: Tr.t("Скруглення кутів")
                 suffix: " px"
                 from: 0; to: 30; step: 1
                 value: page.v("decoration:rounding", 10)
@@ -116,11 +116,11 @@ Item {
 
             Item { width: 1; height: 10 }
 
-            SectionTitle { title: "Прозорість вікон"; icon: "\uf06e"; width: parent.width }
+            SectionTitle { title: Tr.t("Прозорість вікон"); icon: "\uf06e"; width: parent.width }
 
             SettingSlider {
                 width: parent.width
-                label: "Активне вікно"
+                label: Tr.t("Активне вікно")
                 from: 0.5; to: 1.0; step: 0.01; decimals: 2
                 value: page.v("decoration:active_opacity", 0.93)
                 onMoved: (v) => page.onChange("decoration:active_opacity", v)
@@ -128,7 +128,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Неактивне вікно"
+                label: Tr.t("Неактивне вікно")
                 from: 0.4; to: 1.0; step: 0.01; decimals: 2
                 value: page.v("decoration:inactive_opacity", 0.87)
                 onMoved: (v) => page.onChange("decoration:inactive_opacity", v)
@@ -140,7 +140,7 @@ Item {
             width: 291
             spacing: 12
 
-            SectionTitle { title: "Розмиття"; icon: "\uf0c2"; width: parent.width }
+            SectionTitle { title: Tr.t("Розмиття"); icon: "\uf0c2"; width: parent.width }
 
             Item {
                 width: parent.width
@@ -149,7 +149,7 @@ Item {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Увімкнено"
+                    text: Tr.t("Увімкнено")
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: Theme.px(12)
@@ -169,7 +169,7 @@ Item {
 
             SettingSlider {
                 width: parent.width
-                label: "Радіус"
+                label: Tr.t("Радіус")
                 from: 1; to: 16; step: 1
                 enabled: page.v("decoration:blur:enabled", true)
                 value: page.v("decoration:blur:size", 6)
@@ -178,7 +178,7 @@ Item {
             }
             SettingSlider {
                 width: parent.width
-                label: "Проходи"
+                label: Tr.t("Проходи")
                 from: 1; to: 6; step: 1
                 enabled: page.v("decoration:blur:enabled", true)
                 value: page.v("decoration:blur:passes", 3)
@@ -188,7 +188,7 @@ Item {
 
             Item { width: 1; height: 10 }
 
-            SectionTitle { title: "Анімації"; icon: "\uf0e7"; width: parent.width }
+            SectionTitle { title: Tr.t("Анімації"); icon: "\uf0e7"; width: parent.width }
 
             Item {
                 width: parent.width
@@ -197,7 +197,7 @@ Item {
                 Text {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Увімкнено"
+                    text: Tr.t("Увімкнено")
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: Theme.px(12)
@@ -217,7 +217,7 @@ Item {
 
             Text {
                 width: parent.width
-                text: "Вимкнення анімацій і блюру також робить ігровий режим — окремі профілі не конфліктують."
+                text: Tr.t("Вимкнення анімацій і блюру також робить ігровий режим — окремі профілі не конфліктують.")
                 color: Theme.textMute
                 font.family: Theme.mono
                 font.pixelSize: Theme.px(9)
@@ -247,7 +247,7 @@ Item {
             anchors.right: buttonsRow.left
             anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            text: "Зміни діють одразу"
+            text: Tr.t("Зміни діють одразу")
             color: Theme.textMute
             font.family: Theme.mono
             font.pixelSize: Theme.px(9)
@@ -261,7 +261,7 @@ Item {
             spacing: 8
 
             Btn {
-                text: "Скинути до теми"
+                text: Tr.t("Скинути до теми")
                 icon: "\uf0e2"
                 onClicked: {
                     page.pending = ({});
@@ -269,7 +269,7 @@ Item {
                 }
             }
             Btn {
-                text: "Відновити збережене"
+                text: Tr.t("Відновити збережене")
                 icon: "\uf1da"
                 onClicked: {
                     page.pending = ({});
@@ -277,7 +277,7 @@ Item {
                 }
             }
             Btn {
-                text: "Застосувати"
+                text: Tr.t("Застосувати")
                 icon: "\u2713"
                 accent: true
                 onClicked: page.applyEverything()

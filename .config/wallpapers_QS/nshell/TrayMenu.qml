@@ -34,7 +34,7 @@ Scope {
                 HoverHandler { id: th }
                 Column {
                     id: col; x: 8; y: 8; width: parent.width - 16
-                    MenuRow { visible: tm.stack.length > 1; icon: "󰅁"; text: "Назад"; onClicked: tm.stack = tm.stack.slice(0, -1) }
+                    MenuRow { visible: tm.stack.length > 1; icon: "󰅁"; text: Tr.t("Назад"); onClicked: tm.stack = tm.stack.slice(0, -1) }
                     Repeater {
                         model: op.children
                         MenuRow {

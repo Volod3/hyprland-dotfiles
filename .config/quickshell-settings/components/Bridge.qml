@@ -18,7 +18,7 @@ QtObject {
 
     property bool loaded: false
     property bool busy: false
-    property string status: "Завантажую стан Hyprland…"
+    property string status: Tr.t("Завантажую стан Hyprland…")
     property bool statusOk: true
     property string lastShot: ""
     property string actionTag: ""
@@ -50,10 +50,10 @@ QtObject {
                 bridge.defaults = d.defaults || ({});
                 bridge.savedOverrides = d.overrides || ({});
                 bridge.loaded = true;
-                if (bridge.status === "Завантажую стан Hyprland…")
+                if (bridge.status === Tr.t("Завантажую стан Hyprland…"))
                     bridge.status = "";
             } else {
-                bridge.note("Не вдалося прочитати опції Hyprland (hyprctl)", false);
+                bridge.note(Tr.t("Не вдалося прочитати опції Hyprland (hyprctl)"), false);
             }
         }
     }
@@ -66,7 +66,7 @@ QtObject {
             if (d && d.ok) {
                 bridge.binds = d;
                 } else {
-                bridge.note("Не вдалося розібрати hyprland.lua", false);
+                bridge.note(Tr.t("Не вдалося розібрати hyprland.lua"), false);
             }
         }
     }
@@ -114,7 +114,7 @@ QtObject {
 
     function runAction(tag, args, msg) {
         if (action.running) {
-            note("Зачекайте: попередня дія ще виконується…", false);
+            note(Tr.t("Зачекайте: попередня дія ще виконується…"), false);
             return false;
         }
         actionTag = tag;
@@ -147,7 +147,7 @@ QtObject {
         busy = false;
         var d = parseJson(text);
         if (!d) {
-            note("Помилка: бекенд не повернув JSON", false);
+            note(Tr.t("Помилка: бекенд не повернув JSON"), false);
             return;
         }
 
@@ -155,7 +155,7 @@ QtObject {
             if (d.values)
                 mergeValues(d.values);
             if (!d.ok && d.error) {
-                note("Помилка: " + d.error, false);
+                note(Tr.t("Помилка: ") + d.error, false);
                 return;
             }
             var results = d.results || [];
@@ -164,16 +164,16 @@ QtObject {
                 for (var i = 0; i < results.length; i++)
                     if (!results[i].verified) failed++;
                 if (failed === 0)
-                    note("Застосовано й перевірено getoption: " + pluralResults(results) + " опцій ✓", true);
+                    note(Tr.t("Застосовано й перевірено getoption: ") + pluralResults(results) + Tr.t(" опцій ✓"), true);
                 else
-                    note("Застосовано, але " + failed + " опцій не збіглися з getoption", false);
+                    note(Tr.t("Застосовано, але ") + failed + Tr.t(" опцій не збіглися з getoption"), false);
             } else if (d.key) {
                 note(d.key + " = " + d.got + (d.verified ? " · getoption ✓" : " · getoption ✗"), d.verified);
             }
             if (actionTag === "reset")
-                note("Скинуто до теми: gaps 5/20, border 2, rounding 10, opacity 0.93/0.87, blur 6/3, анімації ✓", true);
+                note(Tr.t("Скинуто до теми: gaps 5/20, border 2, rounding 10, opacity 0.93/0.87, blur 6/3, анімації ✓"), true);
             if (actionTag === "restore")
-                note("Відновлено збережені значення з overrides.json ✓", true);
+                note(Tr.t("Відновлено збережені значення з overrides.json ✓"), true);
             return;
         }
 
@@ -184,7 +184,7 @@ QtObject {
                 st.theme = d.theme;
                 state = st;
             }
-            note(d.ok ? "Тему застосовано: " + (d.theme ? d.theme.label : "?") : "Не вдалося змінити тему", d.ok);
+            note(d.ok ? Tr.t("Тему застосовано: ") + (d.theme ? d.theme.label : "?") : Tr.t("Не вдалося змінити тему"), d.ok);
             refreshState();
             return;
         }
@@ -194,14 +194,14 @@ QtObject {
             for (var k2 in state) st2[k2] = state[k2];
             st2.game_on = !!d.game_on;
             state = st2;
-            note(d.ok ? ("Ігровий режим: " + (d.game_on ? "УВІМКНЕНО" : "вимкнено")) : "Не вдалося перемкнути ігровий режим", d.ok);
+            note(d.ok ? (Tr.t("Ігровий режим: ") + (d.game_on ? Tr.t("УВІМКНЕНО") : Tr.t("вимкнено"))) : Tr.t("Не вдалося перемкнути ігровий режим"), d.ok);
             refreshValues();
             refreshState();
             return;
         }
 
         if (actionTag === "wallpaper") {
-            note(d.ok ? "Шпалери теми оновлено" : "Не вдалося оновити шпалери", d.ok);
+            note(d.ok ? Tr.t("Шпалери теми оновлено") : Tr.t("Не вдалося оновити шпалери"), d.ok);
             refreshState();
             return;
         }
@@ -209,50 +209,50 @@ QtObject {
         if (actionTag === "shot") {
             if (d.ok) {
                 lastShot = d.path;
-                note("Скріншот: " + d.path, true);
+                note(Tr.t("Скріншот: ") + d.path, true);
             } else {
-                note("Скріншот не вдався: " + (d.error || "?"), false);
+                note(Tr.t("Скріншот не вдався: ") + (d.error || "?"), false);
             }
             return;
         }
 
-        note(d.ok ? "Готово" : ("Помилка (код " + code + ")"), d.ok);
+        note(d.ok ? Tr.t("Готово") : (Tr.t("Помилка (код ") + code + ")"), d.ok);
     }
 
     function applyValues(map) {
         var keys = Object.keys(map || {});
         if (keys.length === 0) {
-            note("Немає змін для застосування");
+            note(Tr.t("Немає змін для застосування"));
             return;
         }
-        runAction("apply", ["apply", JSON.stringify(map)], "Застосовую " + keys.length + " опцій…");
+        runAction("apply", ["apply", JSON.stringify(map)], Tr.t("Застосовую ") + keys.length + Tr.t(" опцій…"));
     }
 
     function resetToTheme() {
-        runAction("reset", ["reset"], "Скидаю до типових значень теми…");
+        runAction("reset", ["reset"], Tr.t("Скидаю до типових значень теми…"));
     }
 
     function restoreSaved() {
-        runAction("restore", ["restore"], "Відновлюю збережені значення…");
+        runAction("restore", ["restore"], Tr.t("Відновлюю збережені значення…"));
     }
 
     function setTheme(id) {
-        runAction("theme", ["theme", String(id)], "Застосовую тему…");
+        runAction("theme", ["theme", String(id)], Tr.t("Застосовую тему…"));
     }
 
     function toggleTheme() {
-        runAction("theme", ["theme", "toggle"], "Перемикаю тему…");
+        runAction("theme", ["theme", "toggle"], Tr.t("Перемикаю тему…"));
     }
 
     function toggleGame() {
-        runAction("game", ["game", "toggle"], "Перемикаю ігровий режим…");
+        runAction("game", ["game", "toggle"], Tr.t("Перемикаю ігровий режим…"));
     }
 
     function refreshWallpaper() {
-        runAction("wallpaper", ["wallpaper"], "Оновлюю шпалери…");
+        runAction("wallpaper", ["wallpaper"], Tr.t("Оновлюю шпалери…"));
     }
 
     function screenshot() {
-        runAction("shot", ["shot"], "Роблю скріншот (spectacle)…");
+        runAction("shot", ["shot"], Tr.t("Роблю скріншот (spectacle)…"));
     }
 }

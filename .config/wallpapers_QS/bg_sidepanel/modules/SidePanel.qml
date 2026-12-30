@@ -134,6 +134,7 @@ Scope {
     readonly property int launcherW: gopt("launcher", "width", 420)
 
     property string appsRaw: ""
+    Connections { target: Tr; function onLangChanged() { appsProc.running = false; appsProc.running = true } }      // назви й описи — мовою інтерфейсу
     Process {
         id: appsProc
         command: ["python3", base + "/tools/apps.py"]
@@ -450,10 +451,10 @@ Scope {
         const g = cfg.greeting
         if (g && Array.isArray(g.times)) return g.times
         return [
-            { range: opt("morningTime", "05:00-11:59"), text: opt("greetMorning", "Доброго ранку") },
-            { range: opt("dayTime", "12:00-17:59"), text: opt("greetDay", "Добрий день") },
-            { range: opt("eveningTime", "18:00-22:59"), text: opt("greetEvening", "Добрий вечір") },
-            { range: opt("nightTime", "23:00-04:59"), text: opt("greetNight", "Тихої ночі") }
+            { range: opt("morningTime", "05:00-11:59"), text: opt("greetMorning", Tr.t("Доброго ранку")) },
+            { range: opt("dayTime", "12:00-17:59"), text: opt("greetDay", Tr.t("Добрий день")) },
+            { range: opt("eveningTime", "18:00-22:59"), text: opt("greetEvening", Tr.t("Добрий вечір")) },
+            { range: opt("nightTime", "23:00-04:59"), text: opt("greetNight", Tr.t("Тихої ночі")) }
         ]
     }
     readonly property string greetingWord: {
@@ -461,9 +462,9 @@ Scope {
         for (let i = 0; i < greetTimes.length; i++) {
             const t = greetTimes[i] || ({})
             const range = t.range !== undefined ? t.range : (t.from + "-" + t.to)
-            if (inTimeRange(range, curMins)) return String(t.text || "")
+            if (inTimeRange(range, curMins)) return Tr.t(String(t.text || ""))
         }
-        return String(gopt("greeting", "fallback", opt("greetFallback", "Привіт")))
+        return Tr.t(String(gopt("greeting", "fallback", opt("greetFallback", "Привіт"))))
     }
     readonly property string greeting: {
         const tpl = String(gopt("greeting", "format", "{greeting}, {name}", "greetFormat"))
@@ -536,7 +537,7 @@ Scope {
                 const s = parseInt(v)
                 if (isNaN(s)) return ""
                 const d = Math.floor(s / 86400)
-                v = (d > 0 ? d + "д " : "") + Math.floor((s % 86400) / 3600) + "г " + Math.floor((s % 3600) / 60) + "хв"
+                v = (d > 0 ? d + Tr.t("д ") : "") + Math.floor((s % 86400) / 3600) + Tr.t("г ") + Math.floor((s % 3600) / 60) + Tr.t("хв")
             } else if (sp.preset === "battery") {
                 v = v.endsWith("%") ? v : v + "%"
             } else if (sp.preset === "powerprofile") {
@@ -1046,7 +1047,7 @@ Scope {
                                 radius: 20
                                 color: root.theme.card
                                 Glass { visible: Skin.style !== 1; rim: 0.42; lens: 7 }
-                                function human(n) { n = Number(n || 0); const u = ["Б", "КБ", "МБ", "ГБ"]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++ } return (i < 2 || n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i] }
+                                function human(n) { n = Number(n || 0); const u = [Tr.t("Б"), Tr.t("КБ"), Tr.t("МБ"), Tr.t("ГБ")]; let i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++ } return (i < 2 || n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i] }
                                 Process {
                                     id: trP
                                     command: [Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/devices", "list"]
@@ -1067,7 +1068,7 @@ Scope {
                                             width: trCol.width; spacing: 6
                                             Text {
                                                 width: parent.width; elide: Text.ElideRight
-                                                text: (ejecting ? "Дописую на «" : "Запис на «") + d.label + "»" + (d.write > 1024 ? "  ·  " + trBox.human(d.write) + "/с" : "")
+                                                text: (ejecting ? Tr.t("Дописую на «") : Tr.t("Запис на «")) + d.label + Tr.t("»") + (d.write > 1024 ? "  ·  " + trBox.human(d.write) + Tr.t("/с") : "")
                                                 color: root.theme.text; font.pixelSize: Skin.px(13); font.family: root.theme.textFont
                                             }
                                             Rectangle {
@@ -1083,7 +1084,7 @@ Scope {
                                                 }
                                             }
                                             Text {
-                                                text: ejecting ? ("після запису диск від'єднається сам · " + (ej.pct || 0) + "%") : ("ще не записано: " + trBox.human(d.pending))
+                                                text: ejecting ? (Tr.t("після запису диск від'єднається сам · ") + (ej.pct || 0) + "%") : (Tr.t("ще не записано: ") + trBox.human(d.pending))
                                                 color: root.theme.subtext; font.pixelSize: Skin.px(11); font.family: root.theme.textFont
                                             }
                                         }
@@ -1239,7 +1240,7 @@ Scope {
                                         Text {
                                             anchors.left: parent.left; anchors.leftMargin: 22
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: playerSec.secCfg.emptyText || "♪  Нічого не грає"
+                                            text: Tr.t(playerSec.secCfg.emptyText || "♪  Нічого не грає")
                                             font.family: root.theme.textFont
                                             font.pixelSize: Skin.px(14)
                                             color: root.theme.subtext
@@ -1250,7 +1251,7 @@ Scope {
                                             width: mText.implicitWidth + 26; height: 36; radius: 18
                                             color: mMa.containsMouse ? root.theme.accent : Qt.rgba(root.theme.accent.r, root.theme.accent.g, root.theme.accent.b, 0.16)
                                             Behavior on color { ColorAnimation { duration: 150 } }
-                                            IconText { id: mText; anchors.centerIn: parent; icon: "󰝚"; text: "Відкрити музику"; font.family: root.theme.textFont; font.pixelSize: Skin.px(13)
+                                            IconText { id: mText; anchors.centerIn: parent; icon: "󰝚"; text: Tr.t("Відкрити музику"); font.family: root.theme.textFont; font.pixelSize: Skin.px(13)
                                                    color: mMa.containsMouse ? root.theme.onAccent || "#0e1420" : root.theme.text }
                                             MouseArea {
                                                 id: mMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

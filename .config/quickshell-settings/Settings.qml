@@ -16,7 +16,7 @@ Scope {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth", "Дата й час", "Віддалений доступ", "Шрифти й панель", "Підсвітка"]
+                          "Звук", "Мережа", "Bluetooth", "Мова, дата й час", "Віддалений доступ", "Шрифти й панель", "Підсвітка"]
     property bool shown: true              // оболонка тримає вікно напоготові й лише показує / ховає
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
@@ -34,7 +34,7 @@ Scope {
         "куди йде звук, мікрофон, автоперемикання на навушники",
         "дротове з'єднання, Wi-Fi, збережені мережі",
         "пристрої, автопідключення, видимість для телефона",
-        "синхронізація з інтернетом, часовий пояс, годинник на панелі",
+        "мова інтерфейсу, час з інтернету, часовий пояс, годинник на панелі",
         "Tailscale, автовхід, керування з телефона",
         "шрифти, розмір тексту й панелі, скло, хвилька звуку",
         "світлодіодна стрічка: екран, колір або ефект — Hyperion"
@@ -387,6 +387,10 @@ Scope {
         ]}
     ]
     readonly property var timeSchema: [
+        { title: "Мова", icon: "\uf1ab", items: [
+            { type: "choice", key: "ui.lang", label: "Мова інтерфейсу", hint: "Language · Язык — міняється одразу, у всіх вікнах", options: [
+                { v: "auto", t: "Як у системі" }, { v: "uk", t: "Українська", own: true }, { v: "en", t: "English" }, { v: "ru", t: "Русский" } ] }
+        ]},
         { title: "Час", icon: "\uf017", items: [
             { type: "note", label: "Зараз", hintKey: "time.status" },
             { type: "toggle", key: "time.ntp", label: "Автоматично з інтернету", hint: "точний час із серверів NTP (systemd-timesyncd); без інтернету годинник іде сам" },
@@ -426,9 +430,9 @@ Scope {
     readonly property var index: {
         const pages = [[2, effectsSchema], [4, powerSchema], [5, displaySchema], [6, keyboardSchema], [7, mouseSchema], [8, windowsSchema], [9, notifySchema],
                        [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema], [18, ledSchema]]
-        const out = titles.map((t, i) => ({ n: i, t: t, p: "Розділ", h: subtitles[i] }))
+        const out = titles.map((t, i) => ({ n: i, t: t, p: ["Розділ"], h: [subtitles[i]] }))
         for (const [n, sc] of pages) for (const sec of sc) for (const it of sec.items || [])
-            if (it.label) out.push({ n: n, t: it.label, p: titles[n] + " · " + sec.title, h: (it.hint || "") + " " + sec.title })
+            if (it.label) out.push({ n: n, t: it.label, p: [titles[n], sec.title], h: [it.hint || "", sec.title] })
         return out
     }
     property int hit: 0
@@ -437,9 +441,9 @@ Scope {
         if (!q.length) return []
         const sc = x => { let w = 0; const t = x.t.toLowerCase(), h = String(x.h || "").toLowerCase()
                           for (const k of q) { const i = t.indexOf(k); if (i === 0) w += 10; else if (i > 0) w += t[i - 1] === " " ? 8 : 5; else if (h.indexOf(k) >= 0) w += 2; else return 0 } return w }
-        return index.map(x => [sc(x), x]).filter(a => a[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1])
+        return index.map(x => ({ n: x.n, id: x.p.length > 1 ? x.t : "", t: Tr.t(x.t), p: x.p.map(s => Tr.t(s)).join(" · "), h: x.h.map(s => Tr.t(s)).join(" ") })).map(x => [sc(x), x]).filter(a => a[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 40).map(a => a[1])
     }
-    function goHit(x) { if (!x) return; root.find = ""; root.page = x.n; root.find = x.p === "Розділ" ? "" : x.t }
+    function goHit(x) { if (!x) return; root.find = ""; root.page = x.n; root.find = x.id }
 
     function handleEscape() {
         if (searchF.text !== "") { searchF.text = ""; return }
@@ -450,6 +454,8 @@ Scope {
         root.closeReq();
     }
 
+    // нова мова — перечитати й те, що пишуть скрипти (комбінації, стан)
+    Connections { target: Tr; function onLangChanged() { bridge.refreshAll() } }
     FileView { id: idxOut; path: Quickshell.env("HOME") + "/.config/quickshell-settings/index.json"; printErrors: false }
     readonly property var br: bridge
     Bridge {
@@ -537,7 +543,7 @@ Scope {
                             Keys.onDownPressed: root.hit = Math.min(root.hits.length - 1, root.hit + 1)
                             Keys.onUpPressed: root.hit = Math.max(0, root.hit - 1)
                             Keys.onReturnPressed: root.goHit(root.hits[root.hit])
-                            Text { visible: !searchF.text; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "Пошук"; color: Theme.textMute; font: searchF.font }
+                            Text { visible: !searchF.text; height: parent.height; verticalAlignment: Text.AlignVCenter; text: Tr.t("Пошук"); color: Theme.textMute; font: searchF.font }
                         }
                     }
                     Flickable {
@@ -547,7 +553,7 @@ Scope {
                         contentHeight: hitCol.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
                         Column {
                             id: hitCol; width: parent.width; spacing: 2
-                            Text { visible: root.hits.length === 0; text: "Нічого не знайдено"; color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(12); padding: 12 }
+                            Text { visible: root.hits.length === 0; text: Tr.t("Нічого не знайдено"); color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(12); padding: 12 }
                             Repeater {
                                 model: root.hits
                                 Rectangle {
@@ -615,7 +621,7 @@ Scope {
                                 { "p": 9, "icon": "\uf0f3", "label": "Сповіщення" },
                                 { "p": 0, "icon": "\uf084", "label": "Комбінації клавіш" },
                                 { "p": 16, "icon": "\uf108", "label": "Віддалений доступ" },
-                                { "p": 15, "icon": "\uf017", "label": "Дата й час" },
+                                { "p": 15, "icon": "\uf017", "label": "Мова, дата й час" },
                                 { "p": 3, "icon": "\uf2db", "label": "Про систему" }
                             ].filter(x => !x.hw || Vals.v[x.hw] !== false || x.p === root.page)          // сторінок для заліза, якого нема, у меню не видно
 
@@ -654,7 +660,7 @@ Scope {
                                     anchors.right: parent.right
                                     anchors.rightMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: modelData.label
+                                    text: Tr.t(modelData.label)
                                     color: root.page === modelData.p ? Theme.text : Theme.textDim
                                     font.family: Theme.mono
                                     font.pixelSize: Theme.px(13)
@@ -704,7 +710,7 @@ Scope {
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: Theme.name.length ? Theme.name + " · Pause — змінити" : "Тема"
+                                text: Theme.name.length ? Tr.t(Theme.name) + Tr.t(" · Pause — змінити") : Tr.t("Тема")
                                 color: Theme.textDim
                                 font.family: Theme.mono
                                 font.pixelSize: Theme.px(11)
@@ -713,7 +719,7 @@ Scope {
                         }
 
                         Text {
-                            text: "Esc — закрити"
+                            text: Tr.t("Esc — закрити")
                             color: Theme.textMute
                             font.family: Theme.mono
                             font.pixelSize: Theme.px(11)
@@ -744,7 +750,7 @@ Scope {
                             id: pageTitle
                             anchors.left: parent.left
                             anchors.top: parent.top
-                            text: root.titles[root.page]
+                            text: Tr.t(root.titles[root.page])
                             color: Theme.text
                             font.family: Theme.dot
                             font.variableAxes: Skin.headAxes
@@ -755,7 +761,7 @@ Scope {
                             anchors.left: parent.left
                             anchors.top: pageTitle.bottom
                             anchors.topMargin: 2
-                            text: root.subtitles[root.page]
+                            text: Tr.t(root.subtitles[root.page])
                             color: Theme.textMute
                             font.family: Theme.mono
                             font.pixelSize: Theme.px(11)
@@ -876,7 +882,7 @@ Scope {
                             anchors.leftMargin: 8
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            text: bridge.busy ? (bridge.status !== "" ? bridge.status : "Виконую…") : bridge.status
+                            text: bridge.busy ? (bridge.status !== "" ? bridge.status : Tr.t("Виконую…")) : bridge.status
                             color: bridge.status === ""
                                 ? Theme.textMute
                                 : (bridge.statusOk ? Theme.textDim : Theme.danger)

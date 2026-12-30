@@ -212,7 +212,7 @@ Item {
         Text {
             width: parent.width
             horizontalAlignment: tile.centered && !tile.corner ? Text.AlignHCenter : Text.AlignLeft
-            text: tile.spec.title || ""
+            text: Tr.t(tile.spec.title || "")
             elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
             font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(13); font.weight: Skin.headW
             color: !tile.lit || tile.st === 2 ? tile.titleFg : tile.activeFg
@@ -221,7 +221,8 @@ Item {
             width: parent.width
             visible: text.length > 0
             horizontalAlignment: tile.centered && !tile.corner ? Text.AlignHCenter : Text.AlignLeft
-            text: tile.corner ? tile.sub.toUpperCase() : tile.sub
+            readonly property string words: tile.sub.split(" · ").map(s => Tr.t(s)).join(" · ")
+            text: tile.corner ? words.toUpperCase() : words
             elide: Text.ElideRight
             font.family: tile.theme.textFont
             font.pixelSize: tile.corner ? 9 : Skin.px(11)

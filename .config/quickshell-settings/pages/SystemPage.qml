@@ -12,13 +12,13 @@ Item {
     property bool shown: visible              // щоразу, як сторінку відкрили, логотип грає знову
 
     property var rowsModel: [
-        { "icon": "\uf108", "label": "Модель", "value": page.info("model") },
-        { "icon": "\uf2db", "label": "Процесор", "value": page.info("cpu"),
-          "sub": page.info("cores", 0) + " потоків" },
-        { "icon": "\uf26c", "label": "Відео", "value": page.info("gpu") },
+        { "icon": "\uf108", "label": Tr.t("Модель"), "value": page.info("model") },
+        { "icon": "\uf2db", "label": Tr.t("Процесор"), "value": page.info("cpu"),
+          "sub": page.info("cores", 0) + Tr.t(" потоків") },
+        { "icon": "\uf26c", "label": Tr.t("Відео"), "value": page.info("gpu") },
         { "icon": "\uf233", "label": "Hyprland", "value": page.info("hyprland") },
-        { "icon": "\uf17c", "label": "Ядро", "value": page.info("kernel") },
-        { "icon": "\uf109", "label": "Екран", "value": (page.bridge && page.bridge.sysinfo
+        { "icon": "\uf17c", "label": Tr.t("Ядро"), "value": page.info("kernel") },
+        { "icon": "\uf109", "label": Tr.t("Екран"), "value": (page.bridge && page.bridge.sysinfo
               && page.bridge.sysinfo.monitors) ? page.bridge.sysinfo.monitors.join(" · ") : "—" }
     ]
 
@@ -72,7 +72,7 @@ Item {
             }
             Text {
                 x: 136; y: 66; opacity: hero.go
-                text: "оболонка для Hyprland"
+                text: Tr.t("оболонка для Hyprland")
                 color: Theme.textMute; font.family: Theme.mono; font.pixelSize: Theme.px(13)
             }
             Rectangle { width: 1; height: 64; anchors.verticalCenter: parent.verticalCenter; anchors.right: distro.left; anchors.rightMargin: 22; color: Theme.stroke }
@@ -186,7 +186,7 @@ Item {
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: 110
-                text: "Пам'ять"
+                text: Tr.t("Пам'ять")
                 color: Theme.textDim
                 font.family: Theme.mono
                 font.pixelSize: Theme.px(13)
@@ -245,19 +245,19 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - fBtn.width - 48
             spacing: 3
-            Text { font.family: Theme.mono; text: "Скинути всі налаштування до заводських"; color: Theme.text; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
+            Text { font.family: Theme.mono; text: Tr.t("Скинути всі налаштування до заводських"); color: Theme.text; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
             Text { font.family: Theme.mono;
                 width: parent.width; wrapMode: Text.WordWrap; color: Theme.textMute; font.pixelSize: Theme.px(13)
-                text: factory.stage === 3 ? "Готово. Резервна копія попередніх налаштувань: " + factory.backup
-                    : factory.stage === 1 ? "Усі сторінки, «Оформлення», зимовий режим, звуки, кнопки миші, тема — як після встановлення. Резервна копія зробиться сама."
-                    : "живлення, екран, клавіатура, миша, вікна, звук, теми, оформлення… Спарені пристрої й файли не чіпаються"
+                text: factory.stage === 3 ? Tr.t("Готово. Резервна копія попередніх налаштувань: ") + factory.backup
+                    : factory.stage === 1 ? Tr.t("Усі сторінки, «Оформлення», зимовий режим, звуки, кнопки миші, тема — як після встановлення. Резервна копія зробиться сама.")
+                    : Tr.t("живлення, екран, клавіатура, миша, вікна, звук, теми, оформлення… Спарені пристрої й файли не чіпаються")
             }
         }
         Btn {
             id: fBtn
             anchors.right: parent.right; anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
-            text: factory.stage === 1 ? "Так, скинути все" : factory.stage === 2 ? "Скидаю…" : "Скинути все"
+            text: factory.stage === 1 ? Tr.t("Так, скинути все") : factory.stage === 2 ? Tr.t("Скидаю…") : Tr.t("Скинути все")
             icon: "\uf0e2"
             danger: factory.stage === 1
             enabled: factory.stage !== 2
@@ -280,7 +280,7 @@ Item {
     Text {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        text: "Дані: /proc/cpuinfo, /proc/meminfo, /sys/…/dmi, lspci, hyprctl version, uname"
+        text: Tr.t("Дані: /proc/cpuinfo, /proc/meminfo, /sys/…/dmi, lspci, hyprctl version, uname")
         color: Theme.textMute
         font.family: Theme.mono
         font.pixelSize: Theme.px(9)

@@ -14,11 +14,11 @@ Scope {
     id: m
     signal glow(string ev)
     readonly property var toys: [
-        { id: "clock", n: "Годинник", h: "" }, { id: "battery", n: "Батарея", h: "" }, { id: "music", n: "Музика", h: "утримай — пауза" }, { id: "sun", n: "Сонце", h: "схід — захід" },
-        { id: "moon", n: "Місяць", h: "" }, { id: "watch", n: "Секундомір", h: "утримай — старт / стоп" }, { id: "sand", n: "Таймер", h: "коліщатко — хвилини, утримай — старт" },
-        { id: "bottle", n: "Пляшечка", h: "утримай — крутнути" }, { id: "ball", n: "Чарівна куля", h: "запитай і утримай" },
-        { id: "snake", n: "Змійка", h: "веди курсором" }, { id: "dice", n: "Кубики", h: "утримай — кинути" }, { id: "rps", n: "Камінь, ножиці, папір", h: "утримай — раз, два, три" }, { id: "eye", n: "Око", h: "дивиться за тобою" },
-        { id: "draw", n: "Малюнок", h: "малюй · утримай — оживе" }, { id: "load", n: "Процесор", h: "" } ]
+        { id: "clock", n: Tr.t("Годинник"), h: "" }, { id: "battery", n: Tr.t("Батарея"), h: "" }, { id: "music", n: Tr.t("Музика"), h: Tr.t("утримай — пауза") }, { id: "sun", n: Tr.t("Сонце"), h: Tr.t("схід — захід") },
+        { id: "moon", n: Tr.t("Місяць"), h: "" }, { id: "watch", n: Tr.t("Секундомір"), h: Tr.t("утримай — старт / стоп") }, { id: "sand", n: Tr.t("Таймер"), h: Tr.t("коліщатко — хвилини, утримай — старт") },
+        { id: "bottle", n: Tr.t("Пляшечка"), h: Tr.t("утримай — крутнути") }, { id: "ball", n: Tr.t("Чарівна куля"), h: Tr.t("запитай і утримай") },
+        { id: "snake", n: Tr.t("Змійка"), h: Tr.t("веди курсором") }, { id: "dice", n: Tr.t("Кубики"), h: Tr.t("утримай — кинути") }, { id: "rps", n: Tr.t("Камінь, ножиці, папір"), h: Tr.t("утримай — раз, два, три") }, { id: "eye", n: Tr.t("Око"), h: Tr.t("дивиться за тобою") },
+        { id: "draw", n: Tr.t("Малюнок"), h: Tr.t("малюй · утримай — оживе") }, { id: "load", n: Tr.t("Процесор"), h: "" } ]
     property int idx: 0
     readonly property string toy: toys[idx].id
     FileView { id: mem; path: S.home + "/.cache/nshell-glyph"; blockLoading: true; printErrors: false }
@@ -85,13 +85,13 @@ Scope {
         stepAt = t; const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], h = body[0], to = over_ ? [cx, cy] : food
         const free = d => { const x = h[0] + D[d][0], y = h[1] + D[d][1]; return inside(x, y) && !body.slice(0, -1).some(b => b[0] === x && b[1] === y) }
         const l = [0, 1, 2, 3].filter(d => d !== (dir + 2) % 4).map(d => ({ d: d, k: Math.abs(h[0] + D[d][0] - to[0]) + Math.abs(h[1] + D[d][1] - to[1]) - (d === dir ? 0.3 : 0), ok: free(d) })).filter(q => q.ok).sort((a, b) => a.k - b.k)
-        if (!l.length) { deadAt = t; note = "довжина " + body.length; if (over_) Sh.tool(["sfx", "dead:toy2"]); return }
+        if (!l.length) { deadAt = t; note = Tr.t("довжина ") + body.length; if (over_) Sh.tool(["sfx", "dead:toy2"]); return }
         dir = l[0].d; const n = [h[0] + D[dir][0], h[1] + D[dir][1]], ate = n[0] === food[0] && n[1] === food[1]; body = [n].concat(ate ? body : body.slice(0, -1)); if (ate) { feed(); if (over_) Sh.tool(["sfx", "eat:tap"]) }
         note = over_ ? String(body.length) : ""
     }
     // кубики; камінь, ножиці, папір
     property var dice: [5, 2]; property int hand: -1; property real roll: 0
-    NumberAnimation { id: rollA; target: m; property: "roll"; from: 1; to: 0; onFinished: { if (m.toy === "dice") { m.dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; m.note = String(m.dice[0] + m.dice[1]) } else { m.hand = Math.floor(Math.random() * 3); m.note = ["камінь", "ножиці", "папір"][m.hand] } Sh.tool(["sfx", m.toy === "dice" ? "dice:toy2" : "hand:toy2"]); m.draw() } }
+    NumberAnimation { id: rollA; target: m; property: "roll"; from: 1; to: 0; onFinished: { if (m.toy === "dice") { m.dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]; m.note = String(m.dice[0] + m.dice[1]) } else { m.hand = Math.floor(Math.random() * 3); m.note = [Tr.t("камінь"), Tr.t("ножиці"), Tr.t("папір")][m.hand] } Sh.tool(["sfx", m.toy === "dice" ? "dice:toy2" : "hand:toy2"]); m.draw() } }
     readonly property var pips: [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
     readonly property var hands: [["...........", ".##.##.##..", "####.##.###", "####.##.###", "####.##.###", "...........", "########.##", "########.##", "#######.###", ".#########.", "..#######.."],
                                   ["##.......##", "###.....###", ".###...###.", "..###.###..", "...#####...", "....###....", "...#####...", ".####.####.", "##..#.#..##", "##..#.#..##", ".###...###."],
@@ -129,9 +129,9 @@ Scope {
     NumberAnimation { id: spinA; target: m; property: "ang"; duration: 3600; easing.type: Easing.OutCubic; onFinished: { m.draw(); Sh.tool(["sfx", "land:toy2"]) } }
     SequentialAnimation { id: ballA; NumberAnimation { target: m; property: "shake"; from: 0; to: 1; duration: 1300 } ScriptAction { script: { m.answer = Math.floor(Math.random() * 5); m.draw(); Sh.tool(["sfx", "answer:toy2"]) } } }
     onSandEndChanged: if (sandEnd > 0) ring.restart(); else ring.stop()
-    Timer { id: ring; interval: Math.max(1, m.sandEnd - Date.now()); onTriggered: { m.sandEnd = 0; m.show("sand"); Sh.tool(["sfx", "done:critical"]); Quickshell.execDetached(["notify-send", "-a", "Таймер", "Час вийшов", m.sandMin + " хв минуло"]) } }
+    Timer { id: ring; interval: Math.max(1, m.sandEnd - Date.now()); onTriggered: { m.sandEnd = 0; m.show("sand"); Sh.tool(["sfx", "done:critical"]); Quickshell.execDetached(["notify-send", "-a", Tr.t("Таймер"), Tr.t("Час вийшов"), m.sandMin + Tr.t(" хв минуло")]) } }
     function act() {
-        if (toy === "watch") { if (w0 > 0) { wSum += Date.now() - w0; w0 = 0 } else if (wSum > 0 && note === "стоп") { wSum = 0; note = "" } else w0 = Date.now(); note = w0 > 0 ? "" : wSum > 0 ? "стоп" : ""; Sh.tool(["sfx", w0 > 0 ? "rec:toy" : "stop:toy2"]) }
+        if (toy === "watch") { if (w0 > 0) { wSum += Date.now() - w0; w0 = 0 } else if (wSum > 0 && note === Tr.t("стоп")) { wSum = 0; note = "" } else w0 = Date.now(); note = w0 > 0 ? "" : wSum > 0 ? Tr.t("стоп") : ""; Sh.tool(["sfx", w0 > 0 ? "rec:toy" : "stop:toy2"]) }
         else if (toy === "sand") { if (sandEnd > 0) { sandEnd = 0; Sh.tool(["sfx", "stop:toy2"]) } else { sandLen = sandMin * 60000; sandEnd = Date.now() + sandLen; Sh.tool(["sfx", "set:toy"]) } }
         else if (toy === "bottle") { if (!spinA.running) { spinA.from = ang % (2 * Math.PI); spinA.to = spinA.from + 2 * Math.PI * (4 + Math.random() * 3); spinA.start(); Sh.tool(["sfx", "spin:toy2"]) } }
         else if (toy === "ball") { if (!ballA.running) { answer = -1; ballA.start(); Sh.tool(["sfx", "shake:toy"]) } }
@@ -202,7 +202,7 @@ Scope {
             else if (answer < 2) { for (let i = 0; i < 4; i++) { px(6 + i, 12 + i, 1); px(6 + i, 13 + i, 0.6) } for (let i = 0; i < 9; i++) { px(10 + i, 15 - i, 1); px(10 + i, 16 - i, 0.6) } }
             else if (answer < 4) { for (let i = -5; i <= 5; i++) { px(12 + i, 12 + i, 1); px(12 + i, 12 - i, 1) } }
             else for (const x of [7, 12, 17]) { px(x, 12, 1); px(x, 11, 0.6); px(x + 1, 12, 0.6); px(x + 1, 11, 0.6) }
-            note = answer < 0 ? (ballA.running ? "…" : "") : ["так", "певно, так", "ні", "навряд чи", "спитай пізніше"][answer]
+            note = answer < 0 ? (ballA.running ? "…" : "") : [Tr.t("так"), Tr.t("певно, так"), Tr.t("ні"), Tr.t("навряд чи"), Tr.t("спитай пізніше")][answer]
         } else if (toy === "snake") {
             crawl(t); rim(1, 0.07, 0); const dead = deadAt > 0, bl = dead ? 0.3 + 0.7 * Math.abs(Math.cos((t - deadAt) / 110)) : 1
             for (let i = body.length - 1; i >= 0; i--) px(body[i][0], body[i][1], bl * (i ? Math.max(0.28, 0.80 - i * 0.045) : 1)); if (!dead) px(food[0], food[1], 0.55 + 0.45 * Math.sin(t / 160))
@@ -273,7 +273,7 @@ Scope {
         Column {
             anchors.horizontalCenter: parent.horizontalCenter; y: 244; spacing: 1
             T { anchors.horizontalCenter: parent.horizontalCenter; text: m.note !== "" ? m.note : m.toys[m.idx].n; font.pixelSize: S.px(13); font.weight: Font.DemiBold; opacity: ma.containsMouse || m.note !== "" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
-            T { anchors.horizontalCenter: parent.horizontalCenter; text: m.toys[m.idx].h || "клік — далі"; color: S.sub; font.pixelSize: S.px(11); opacity: ma.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
+            T { anchors.horizontalCenter: parent.horizontalCenter; text: m.toys[m.idx].h || Tr.t("клік — далі"); color: S.sub; font.pixelSize: S.px(11); opacity: ma.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
         }
     }
 }

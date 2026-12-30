@@ -144,7 +144,7 @@ fetch() {
     step "Завантажую Voltix (~350 МБ)" "Downloading Voltix (~350 MB)"
     has git || retry sudo pacman -S --needed --noconfirm git
     if [ -d "$REPO/.git" ]; then
-        retry git -C "$REPO" fetch -q --depth 1 origin main && git -C "$REPO" reset -q --hard FETCH_HEAD
+        retry git -C "$REPO" fetch -q --depth 1 "$GIT_URL" main && git -C "$REPO" reset -q --hard FETCH_HEAD
     else
         clone() { [ ! -e "$REPO.part" ] || mv "$REPO.part" "$(mktemp -d)/"; git clone -q --depth 1 "$GIT_URL" "$REPO.part" && mv "$REPO.part" "$REPO"; }
         mkdir -p "$(dirname "$REPO")"
@@ -341,7 +341,7 @@ main() {
     info "• поставить конфіги; старі відкладе в ~/.config-backup-<дата>" "• installs the configs; old ones go to ~/.config-backup-<date>"
     [ "$DO_LOGIN" = 0 ] || info "• увімкне екран входу SDDM із темою Voltix" "• turns on the SDDM login screen with the Voltix theme"
     info "• повернути все назад: ця сама команда з ключем --restore" "• undo: the same command with --restore"
-    [ "$UK" = 1 ] || info "" "• note: the interface itself is in Ukrainian"
+    info "• мова — із системи: українська, англійська або російська (міняється в Win+I)" "• the interface follows your system language: English, Ukrainian or Russian (change it in Win+I)"
     ask "Починаємо? [Y/n]" "Continue? [Y/n]" || die "Скасовано. (Без термінала додай --yes.)" "Cancelled. (Without a terminal add --yes.)"
 
     exec > >(tee -a "$LOG") 2>&1

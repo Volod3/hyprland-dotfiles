@@ -111,10 +111,10 @@ Item {
 
 //////// TEXT
     property string fontFamily: opt("text", "fontFamily", "")            // "" = шрифт за замовчуванням
-    property string idleText: opt("text", "idleText", "Нічого не грає")
+    property string idleText: Tr.t(opt("text", "idleText", "Нічого не грає"))
     property string idleIcon: opt("text", "idleIcon", "♪")
     property string coverPlaceholder: opt("text", "coverPlaceholder", "♪")
-    property string unknownTrackText: opt("text", "unknownTrack", "Невідомий трек")
+    property string unknownTrackText: Tr.t(opt("text", "unknownTrack", "Невідомий трек"))
 
 //////// ANIMATION
     property bool animOn: opt("animation", "enabled", true)              // false = усі анімації вимкнено

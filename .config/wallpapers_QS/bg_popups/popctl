@@ -27,6 +27,8 @@ import shutil
 import subprocess
 import sys
 import time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../tools"))
+from tr import t as tx  # noqa: E402
 
 
 def run(cmd, timeout=6, inp=None):
@@ -119,7 +121,7 @@ def wifi_why():
             cur["mods"] = [m.strip() for m in line.split(":", 1)[1].split(",")]
     # USB-адаптери теж бувають, але їх не видно в lspci — тоді просто «не знайдено»
     if not cards:
-        return "Wi-Fi-адаптер не знайдено", False
+        return tx("Wi-Fi-адаптер не знайдено"), False
     card = cards[0]
     short = re.sub(r"\s*\(rev [^)]*\)", "", card["name"])[:60]
     for f in sorted(glob.glob("/etc/modprobe.d/*.conf")):
@@ -129,8 +131,8 @@ def wifi_why():
             continue
         for m in card["mods"]:
             if re.search(r"^\s*(blacklist\s+%s\b|install\s+%s\s+/bin/(false|true))" % (re.escape(m), re.escape(m)), txt, re.M):
-                return f"Wi-Fi-адаптер є ({short}), але його драйвер {m} вимкнено в системі ({f}).", True
-    return f"Wi-Fi-адаптер є ({short}), але драйвер не завантажено.", False
+                return tx("Wi-Fi-адаптер є (%s), але його драйвер %s вимкнено в системі (%s).") % (short, m, f), True
+    return tx("Wi-Fi-адаптер є (%s), але драйвер не завантажено.") % short, False
 
 
 def net_details(dev):
@@ -448,8 +450,8 @@ def sysinfo():
             hh, mm = int(h), int(round((h % 1) * 60))
             if mm == 60:
                 hh, mm = hh + 1, 0
-            t = (f"{hh} год {mm} хв" if hh else f"{mm} хв")
-            eta = t + (f" до {limit}%" if status == "Charging" and limit < 100 else "")
+            t = (tx("%d год %d хв") % (hh, mm) if hh else tx("%d хв") % mm)
+            eta = t + (tx(" до %d%%") % limit if status == "Charging" and limit < 100 else "")
         res["battery"] = {"pct": pct, "status": status, "watts": watts, "health": health, "eta": eta,
                           "limit": int(read(bat + "/charge_control_end_threshold") or 100),
                           "ac": read((mains or "/nonexistent") + "/online", "0") == "1"}
@@ -497,7 +499,7 @@ def sysinfo():
             if act.isdigit():
                 pdev = os.path.basename(os.path.realpath(card + "/device"))
                 util = igpu_util(pdev)
-                gpus.append({"name": "Intel UHD (вбудована)", "util": util, "freq": int(act), "temp": None, "kind": "igpu"})
+                gpus.append({"name": tx("Intel UHD (вбудована)"), "util": util, "freq": int(act), "temp": None, "kind": "igpu"})
         elif drv == "amdgpu":
             u = read(card + "/device/gpu_busy_percent")
             gpus.append({"name": "AMD", "util": int(u) if u.isdigit() else 0, "temp": None, "kind": "igpu"})
@@ -518,7 +520,7 @@ def sysinfo():
     dg = next((g for g in gpus if g["kind"] == "dgpu" and not g.get("sleeping")), None)
     res["gpu"] = dg            # для пета (статус системи)
     up = float(read("/proc/uptime", "0").split()[0])
-    res["uptime"] = f"{int(up // 3600)} год {int(up % 3600 // 60)} хв"
+    res["uptime"] = tx("%d год %d хв") % (up // 3600, up % 3600 // 60)
     # групуємо за програмою (усі процеси Chrome / VS Code / Telegram разом) і сортуємо за «жерінням»:
     # процесор + пам'ять (200 МБ ≈ 1% процесора), щоб і в простої нагорі були справжні пожирачі, а не дріб'язок
     groups = {}
@@ -635,7 +637,7 @@ def main():
     if c == "kill":
         r, o, e = run(["kill", str(int(a[1]))])
         return act(r == 0, e)
-    act(False, "невідома команда " + c)
+    act(False, tx("невідома команда ") + c)
 
 
 if __name__ == "__main__":

@@ -64,7 +64,7 @@ Rectangle {
 
                 Text {
                     anchors.centerIn: parent
-                    text: row.modelData.label || ""
+                    text: Tr.t(row.modelData.label || "")
                     color: menu.colors.text
                     font.family: menu.theme && menu.theme.font ? menu.theme.font : Qt.application.font.family
                     font.pixelSize: 13

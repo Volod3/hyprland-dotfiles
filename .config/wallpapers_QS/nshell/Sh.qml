@@ -67,28 +67,28 @@ Singleton {
     property string profile: ""
     function powerModes(x) {
         const set = id => () => sh.tool(["../bg_popups/popctl", "profile", id])
-        menu("modes", "Режим живлення", [
-            { icon: "󰓅", text: "Продуктивність", on: profile === "performance", act: set("performance") },
-            { icon: "󰾅", text: "Баланс", on: profile === "balanced", act: set("balanced") },
-            { icon: "󰌪", text: "Економія", on: profile === "power-saver", act: set("power-saver") },
+        menu("modes", Tr.t("Режим живлення"), [
+            { icon: "󰓅", text: Tr.t("Продуктивність"), on: profile === "performance", act: set("performance") },
+            { icon: "󰾅", text: Tr.t("Баланс"), on: profile === "balanced", act: set("balanced") },
+            { icon: "󰌪", text: Tr.t("Економія"), on: profile === "power-saver", act: set("power-saver") },
             { sep: true },
-            { icon: "󰂄", text: "Зарядити до 100% один раз", act: () => sh.tool(["powerd", "full-once"]) },
-            { icon: "󰊴", text: "Ігровий режим", act: () => sh.tool(["gamemode", "toggle"]) },
-            { icon: "󰒓", text: "Живлення та сон…", act: () => sh.settings(4, "") }
+            { icon: "󰂄", text: Tr.t("Зарядити до 100% один раз"), act: () => sh.tool(["powerd", "full-once"]) },
+            { icon: "󰊴", text: Tr.t("Ігровий режим"), act: () => sh.tool(["gamemode", "toggle"]) },
+            { icon: "󰒓", text: Tr.t("Живлення та сон…"), act: () => sh.settings(4, "") }
         ], x)
     }
     function archMenu(x) {
         menu("arch", Distro.name, [
-            { icon: "󰀻", text: "Програми", key: "Win+Space", act: () => sh.open("launcher") },
-            { icon: "󰒓", text: "Налаштування", key: "Win+I", act: () => sh.settings(-1, "") },
-            { icon: "󰏘", text: "Теми", key: "Pause", act: () => sh.themes() },
-            { icon: "󰅌", text: "Буфер обміну", key: "Win+V", act: () => sh.clipboard() },
-            { icon: "󰄀", text: "Знімок області", key: "Win+Shift+S", act: () => sh.shot("region") },
-            { icon: "󰄨", text: "Система й процеси", act: () => sh.popup("sys") },
+            { icon: "󰀻", text: Tr.t("Програми"), key: "Win+Space", act: () => sh.open("launcher") },
+            { icon: "󰒓", text: Tr.t("Налаштування"), key: "Win+I", act: () => sh.settings(-1, "") },
+            { icon: "󰏘", text: Tr.t("Теми"), key: "Pause", act: () => sh.themes() },
+            { icon: "󰅌", text: Tr.t("Буфер обміну"), key: "Win+V", act: () => sh.clipboard() },
+            { icon: "󰄀", text: Tr.t("Знімок області"), key: "Win+Shift+S", act: () => sh.shot("region") },
+            { icon: "󰄨", text: Tr.t("Система й процеси"), act: () => sh.popup("sys") },
             { sep: true },
-            { icon: "󰌾", text: "Заблокувати", key: "Win+L", act: () => sh.run("sleep 0.25; \"" + S.tools + "/lock\"") },
-            { icon: "󰤄", text: "Сон", act: () => sh.run("systemctl suspend") },
-            { icon: "󰐥", text: "Вимкнення…", key: "Win+M", act: () => sh.popup("power") }
+            { icon: "󰌾", text: Tr.t("Заблокувати"), key: "Win+L", act: () => sh.run("sleep 0.25; \"" + S.tools + "/lock\"") },
+            { icon: "󰤄", text: Tr.t("Сон"), act: () => sh.run("systemctl suspend") },
+            { icon: "󰐥", text: Tr.t("Вимкнення…"), key: "Win+M", act: () => sh.popup("power") }
         ], x)
     }
 }

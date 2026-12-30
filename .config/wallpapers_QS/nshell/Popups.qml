@@ -43,7 +43,7 @@ Scope {
     readonly property string devCtl: Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/devices"
     function human(n) {
         n = Number(n || 0)
-        const u = ["Б", "КБ", "МБ", "ГБ", "ТБ"]; let i = 0
+        const u = [Tr.t("Б"), Tr.t("КБ"), Tr.t("МБ"), Tr.t("ГБ"), Tr.t("ТБ")]; let i = 0
         while (n >= 1024 && i < u.length - 1) { n /= 1024; i++ }
         return (i < 2 || n >= 100 ? n.toFixed(0) : n.toFixed(1)) + " " + u[i]
     }
@@ -136,9 +136,9 @@ Scope {
         root.net = j
     }
     function fmtRate(b) {
-        if (b > 1048576) return (b / 1048576).toFixed(1) + " МБ/с"
-        if (b > 1024) return (b / 1024).toFixed(0) + " КБ/с"
-        return Math.round(b) + " Б/с"
+        if (b > 1048576) return (b / 1048576).toFixed(1) + Tr.t(" МБ/с")
+        if (b > 1024) return (b / 1024).toFixed(0) + Tr.t(" КБ/с")
+        return Math.round(b) + Tr.t(" Б/с")
     }
 
     // перше відкриття — вже з даними (без «дозавантаження» і стрибків висоти)
@@ -167,7 +167,7 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const j = root.parse(text)
-                if (j && !j.ok) root.status = j.msg || "Не вдалося"
+                if (j && !j.ok) root.status = j.msg || Tr.t("Не вдалося")
                 root.busy = ""
                 root.refresh()
             }
@@ -204,11 +204,11 @@ Scope {
     Timer { id: confirmReset; interval: 3500; onTriggered: root.confirm = "" }
     readonly property string lockCmd: "~/.config/wallpapers_QS/tools/lock"
     readonly property var powerItems: [
-        { id: "lock",     icon: "󰌾", text: "Заблокувати",   key: "L", danger: false, cmd: "sleep 0.3; " + lockCmd },
-        { id: "sleep",    icon: "󰤄", text: "Сон",           key: "S", danger: false, cmd: "systemctl suspend" },
-        { id: "logout",   icon: "󰍃", text: "Вийти",         key: "E", danger: true,  cmd: "hyprctl dispatch 'hl.dsp.exit()'" },
-        { id: "reboot",   icon: "󰜉", text: "Перезапустити", key: "R", danger: true,  cmd: "systemctl reboot" },
-        { id: "poweroff", icon: "󰐥", text: "Вимкнути",      key: "P", danger: true,  cmd: "systemctl poweroff" }
+        { id: "lock",     icon: "󰌾", text: Tr.t("Заблокувати"),   key: "L", danger: false, cmd: "sleep 0.3; " + lockCmd },
+        { id: "sleep",    icon: "󰤄", text: Tr.t("Сон"),           key: "S", danger: false, cmd: "systemctl suspend" },
+        { id: "logout",   icon: "󰍃", text: Tr.t("Вийти"),         key: "E", danger: true,  cmd: "hyprctl dispatch 'hl.dsp.exit()'" },
+        { id: "reboot",   icon: "󰜉", text: Tr.t("Перезапустити"), key: "R", danger: true,  cmd: "systemctl reboot" },
+        { id: "poweroff", icon: "󰐥", text: Tr.t("Вимкнути"),      key: "P", danger: true,  cmd: "systemctl poweroff" }
     ]
     function power(it) {
         if (it.danger && root.confirm !== it.id) { root.confirm = it.id; confirmReset.restart(); return }
@@ -709,7 +709,7 @@ Scope {
                                  : (d.bt || (p && /headphone|headset/.test(p.name)) ? "󰋋" : (p && /speaker/.test(p.name) ? "󰓃" : "󰕾"))
                         const args = [["audio-default", kind, d.name]]
                         if (p) args.push(["audio-port", kind, d.name, p.name])
-                        out.push({ label: name + (p && p.off ? " (не підключено)" : ""), sub: p ? d.desc : "",
+                        out.push({ label: name + (p && p.off ? Tr.t(" (не підключено)") : ""), sub: p ? d.desc : "",
                                    icon: ic, off: p ? p.off : false,
                                    selected: d.default && (!p || d.port === p.name), args: args })
                     }
@@ -719,9 +719,9 @@ Scope {
             readonly property var players: Media.list
 
             Header {
-                icon: "󰕾"; title: "Звук"
-                Btn { icon: "󰒓"; text: "Налаштування"; hint: "Win+I → Звук: пристрої, мікрофон, автоперемикання"; onClicked: { root.mode = ""; Sh.settings(12, "") } }
-                Btn { icon: "󰕾"; text: "Мікшер"; hint: "pavucontrol — звук кожної програми окремо"; onClicked: root.sh("pavucontrol") }
+                icon: "󰕾"; title: Tr.t("Звук")
+                Btn { icon: "󰒓"; text: Tr.t("Налаштування"); hint: Tr.t("Win+I → Звук: пристрої, мікрофон, автоперемикання"); onClicked: { root.mode = ""; Sh.settings(12, "") } }
+                Btn { icon: "󰕾"; text: Tr.t("Мікшер"); hint: Tr.t("pavucontrol — звук кожної програми окремо"); onClicked: root.sh("pavucontrol") }
             }
 
             // хвилька
@@ -751,7 +751,7 @@ Scope {
                 }
             }
 
-            SectionTitle { text: "ВИХІД" }
+            SectionTitle { text: Tr.t("ВИХІД") }
             VolSlider {
                 visible: sink !== null
                 value: Math.round(Stat.vol * 100)
@@ -764,7 +764,7 @@ Scope {
             }
             DevPicker { options: opts(sinks, "sink") }
 
-            SectionTitle { text: "МІКРОФОН" }
+            SectionTitle { text: Tr.t("МІКРОФОН") }
             VolSlider {
                 visible: src !== null
                 value: Math.round(Stat.micVol * 100)
@@ -777,7 +777,7 @@ Scope {
             }
             DevPicker { options: opts(sources, "source") }
 
-            SectionTitle { text: "ПРОГРАМИ"; visible: apps.length > 0 }
+            SectionTitle { text: Tr.t("ПРОГРАМИ"); visible: apps.length > 0 }
             Repeater {
                 model: apps.length
                 VolSlider {
@@ -793,7 +793,7 @@ Scope {
                 }
             }
 
-            SectionTitle { text: "ПЛЕЄРИ"; visible: players.length > 0 }
+            SectionTitle { text: Tr.t("ПЛЕЄРИ"); visible: players.length > 0 }
             Repeater {
                 model: players.length
                 Rectangle {
@@ -814,14 +814,14 @@ Scope {
                         width: parent.width - 74 - 120
                         spacing: 2
                         Label { width: parent.width; text: Media.titleOf(p) || p.identity || ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (Media.isPlasma(p) ? "Браузер" : (p.identity || "")); font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight }
+                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (Media.isPlasma(p) ? Tr.t("Браузер") : (p.identity || "")); font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight }
                     }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
-                        Btn { width: 32; icon: "󰒮"; hint: "Попередній трек"; onClicked: p.previous() }
+                        Btn { width: 32; icon: "󰒮"; hint: Tr.t("Попередній трек"); onClicked: p.previous() }
                         Btn { width: 38; primary: true; icon: p.isPlaying ? "󰏤" : "󰐊"; onClicked: p.togglePlaying() }
-                        Btn { width: 32; icon: "󰒭"; hint: "Наступний трек"; onClicked: p.next() }
+                        Btn { width: 32; icon: "󰒭"; hint: Tr.t("Наступний трек"); onClicked: p.next() }
                     }
                 }
             }
@@ -839,9 +839,9 @@ Scope {
             readonly property var profiles: root.net.profiles || []
 
             Header {
-                icon: "󰛳"; title: "Мережа"
+                icon: "󰛳"; title: Tr.t("Мережа")
                 Label {
-                    text: root.net.ethernet === undefined ? "" : root.net.active ? "● Підключено" : "● Немає з'єднання"
+                    text: root.net.ethernet === undefined ? "" : root.net.active ? Tr.t("● Підключено") : Tr.t("● Немає з'єднання")
                     color: root.net.active ? root.cGood : root.cWarn
                     font.pixelSize: S.px(12)
                 }
@@ -862,7 +862,7 @@ Scope {
                         Icon { text: "󰈀"; font.pixelSize: 22; color: root.cAccent }
                         Column {
                             Label { text: act ? act.name : ""; font.weight: Font.DemiBold }
-                            Label { text: act ? ("Дротове · " + (act.speed > 0 ? act.speed + " Мбіт/с · " : "") + act.dev) : ""; font.pixelSize: S.px(11); color: root.cSub }
+                            Label { text: act ? (Tr.t("Дротове · ") + (act.speed > 0 ? act.speed + Tr.t(" Мбіт/с · ") : "") + act.dev) : ""; font.pixelSize: S.px(11); color: root.cSub }
                         }
                     }
                     Row {
@@ -874,7 +874,7 @@ Scope {
                         columns: 2; columnSpacing: 16; rowSpacing: 3
                         Label { text: "IP"; color: root.cSub; font.pixelSize: S.px(12) }
                         Label { text: act ? act.ip : ""; font.pixelSize: S.px(12) }
-                        Label { text: "Шлюз"; color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { text: Tr.t("Шлюз"); color: root.cSub; font.pixelSize: S.px(12) }
                         Label { text: act ? act.gateway : ""; font.pixelSize: S.px(12) }
                         Label { text: "DNS"; color: root.cSub; font.pixelSize: S.px(12) }
                         Label { text: act ? (act.dns || []).join(", ") : ""; font.pixelSize: S.px(12) }
@@ -883,8 +883,8 @@ Scope {
                     }
                     Row {
                         spacing: 8
-                        Btn { text: root.busy === "eth" ? "…" : "Відключити"; danger: true; icon: "󰅖"; onClicked: root.act("eth", ["net-down", act.name]) }
-                        Btn { text: "Скопіювати IP"; icon: "󰆏"; onClicked: Quickshell.execDetached(["sh", "-c", "printf %s '" + act.ip + "' | wl-copy"]) }
+                        Btn { text: root.busy === "eth" ? "…" : Tr.t("Відключити"); danger: true; icon: "󰅖"; onClicked: root.act("eth", ["net-down", act.name]) }
+                        Btn { text: Tr.t("Скопіювати IP"); icon: "󰆏"; onClicked: Quickshell.execDetached(["sh", "-c", "printf %s '" + act.ip + "' | wl-copy"]) }
                     }
                 }
             }
@@ -893,14 +893,14 @@ Scope {
                 width: parent.width
                 icon: "󰈂"
                 title: eth.length ? (eth[0].name || eth[0].dev) : ""
-                sub: "Кабель не підключено або з'єднання вимкнено"
-                trailing: Btn { text: "Підключити"; primary: true; visible: eth.length > 0 && eth[0].name; onClicked: root.act("eth", ["net-up", eth[0].name]) }
+                sub: Tr.t("Кабель не підключено або з'єднання вимкнено")
+                trailing: Btn { text: Tr.t("Підключити"); primary: true; visible: eth.length > 0 && eth[0].name; onClicked: root.act("eth", ["net-up", eth[0].name]) }
             }
 
             // ── Wi-Fi ── (адаптера нема зовсім — розділу теж; є, але не працює — пояснюємо чому)
             Item {
                 id: wfHead
-                readonly property bool none: root.net.wifiHw !== true && !Hw.wifi && /не знайдено/.test(root.net.wifiNote || "не знайдено")
+                readonly property bool none: root.net.wifiHw !== true && !Hw.wifi && (!root.net.wifiNote || root.net.wifiNote === Tr.t("Wi-Fi-адаптер не знайдено"))
                 visible: !none
                 width: parent.width; height: 26
                 SectionTitle { text: "WI-FI"; anchors.verticalCenter: parent.verticalCenter }
@@ -922,7 +922,7 @@ Scope {
                     x: 12; y: 10; width: parent.width - 24
                     wrapMode: Text.Wrap; elide: Text.ElideNone
                     color: root.cSub; font.pixelSize: S.px(12)
-                    text: root.net.wifiNote || "Wi-Fi-адаптер не знайдено"
+                    text: root.net.wifiNote || Tr.t("Wi-Fi-адаптер не знайдено")
                 }
             }
             Item {        // список + смуга прокрутки разом (у Column прив'язки anchors не працюють)
@@ -952,13 +952,13 @@ Scope {
                                     icon: modelData.signal > 75 ? "󰤨" : modelData.signal > 50 ? "󰤥" : modelData.signal > 25 ? "󰤢" : "󰤟"
                                     highlight: modelData.active
                                     title: modelData.ssid
-                                    sub: (modelData.active ? "Підключено · " : (modelData.known ? "Збережена · " : "")) + "сигнал " + modelData.signal + "%" + (modelData.secure ? " · 󰌾" : " · відкрита")
+                                    sub: (modelData.active ? Tr.t("Підключено · ") : (modelData.known ? Tr.t("Збережена · ") : "")) + Tr.t("сигнал ") + modelData.signal + "%" + (modelData.secure ? " · 󰌾" : Tr.t(" · відкрита"))
                                     onClicked: {
                                         if (modelData.active) root.act("w:" + modelData.ssid, ["net-down", modelData.ssid])
                                         else if (modelData.secure && !modelData.known) root.pwFor = modelData.ssid
                                         else root.act("w:" + modelData.ssid, ["wifi-connect", modelData.ssid])
                                     }
-                                    trailing: Btn { text: root.busy === "w:" + modelData.ssid ? "…" : (modelData.active ? "Відключити" : "Підключити"); primary: !modelData.active }
+                                    trailing: Btn { text: root.busy === "w:" + modelData.ssid ? "…" : (modelData.active ? Tr.t("Відключити") : Tr.t("Підключити")); primary: !modelData.active }
                                 }
                                 Row {
                                     visible: root.pwFor === modelData.ssid
@@ -975,7 +975,7 @@ Scope {
                                             echoMode: TextInput.Password
                                             focus: root.pwFor === modelData.ssid
                                             onAccepted: okBtn.clicked()
-                                            Text { font.family: S.sans; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: "Пароль"; color: root.cSub; font.pixelSize: S.px(13) }
+                                            Text { font.family: S.sans; anchors.verticalCenter: parent.verticalCenter; visible: !pw.text.length; text: Tr.t("Пароль"); color: root.cSub; font.pixelSize: S.px(13) }
                                         }
                                     }
                                     Btn {
@@ -992,7 +992,7 @@ Scope {
             }
 
             // ── збережені з'єднання ──
-            SectionTitle { text: "ЗБЕРЕЖЕНІ З'ЄДНАННЯ"; visible: profiles.length > 0 }
+            SectionTitle { text: Tr.t("ЗБЕРЕЖЕНІ З'ЄДНАННЯ"); visible: profiles.length > 0 }
             Repeater {
                 model: profiles.length
                 ItemRow {
@@ -1000,9 +1000,9 @@ Scope {
                     width: parent.width; height: 44
                     icon: modelData.type === "wifi" ? "󰖩" : modelData.type === "vpn" ? "󰖂" : "󰈀"
                     title: modelData.name
-                    sub: modelData.active ? "Активне · " + modelData.dev : "Не активне"
+                    sub: modelData.active ? Tr.t("Активне · ") + modelData.dev : Tr.t("Не активне")
                     trailing: Btn {
-                        text: root.busy === "p:" + modelData.name ? "…" : (modelData.active ? "Вимкнути" : "Увімкнути")
+                        text: root.busy === "p:" + modelData.name ? "…" : (modelData.active ? Tr.t("Вимкнути") : Tr.t("Увімкнути"))
                         onClicked: root.act("p:" + modelData.name, ["net-profile", modelData.active ? "down" : "up", modelData.name])
                     }
                 }
@@ -1010,8 +1010,8 @@ Scope {
 
             Row {
                 spacing: 8
-                Btn { icon: "󰐕"; text: "Додати з'єднання"; onClicked: root.sh("nm-connection-editor --create") }
-                Btn { icon: "󰒓"; text: "Налаштування"; hint: "Win+I → Мережа"; onClicked: { root.mode = ""; Sh.settings(13, "") } }
+                Btn { icon: "󰐕"; text: Tr.t("Додати з'єднання"); onClicked: root.sh("nm-connection-editor --create") }
+                Btn { icon: "󰒓"; text: Tr.t("Налаштування"); hint: Tr.t("Win+I → Мережа"); onClicked: { root.mode = ""; Sh.settings(13, "") } }
             }
         }
     }
@@ -1036,16 +1036,16 @@ Scope {
                 return "󰂯"
             }
             function devType(i) {
-                if (/headset|headphone/.test(i)) return "Навушники"
-                if (/audio/.test(i)) return "Аудіо"
-                if (/mouse/.test(i)) return "Миша"
-                if (/keyboard/.test(i)) return "Клавіатура"
-                if (/phone/.test(i)) return "Телефон"
-                if (/computer/.test(i)) return "Комп'ютер"
-                if (/gaming|joystick/.test(i)) return "Геймпад"
-                return "Пристрій"
+                if (/headset|headphone/.test(i)) return Tr.t("Навушники")
+                if (/audio/.test(i)) return Tr.t("Аудіо")
+                if (/mouse/.test(i)) return Tr.t("Миша")
+                if (/keyboard/.test(i)) return Tr.t("Клавіатура")
+                if (/phone/.test(i)) return Tr.t("Телефон")
+                if (/computer/.test(i)) return Tr.t("Комп'ютер")
+                if (/gaming|joystick/.test(i)) return Tr.t("Геймпад")
+                return Tr.t("Пристрій")
             }
-            function sig(r) { return r === undefined ? "" : (r > -60 ? " · сигнал сильний" : r > -75 ? " · сигнал середній" : " · сигнал слабкий") }
+            function sig(r) { return r === undefined ? "" : (r > -60 ? Tr.t(" · сигнал сильний") : r > -75 ? Tr.t(" · сигнал середній") : Tr.t(" · сигнал слабкий")) }
 
             Header {
                 icon: root.bt.powered ? "󰂯" : "󰂲"; title: "Bluetooth"
@@ -1056,8 +1056,8 @@ Scope {
                 }
             }
 
-            Label { visible: root.bt.available === false; text: "Bluetooth-адаптер не знайдено"; color: root.cSub }
-            Label { visible: root.bt.available === true && !root.bt.powered; text: "Bluetooth вимкнено — увімкни перемикачем угорі"; color: root.cSub }
+            Label { visible: root.bt.available === false; text: Tr.t("Bluetooth-адаптер не знайдено"); color: root.cSub }
+            Label { visible: root.bt.available === true && !root.bt.powered; text: Tr.t("Bluetooth вимкнено — увімкни перемикачем угорі"); color: root.cSub }
 
             Rectangle {
                 visible: root.bt.powered === true
@@ -1066,8 +1066,8 @@ Scope {
                 Glass { rim: 0.36; lens: 6 }
                 Column {
                     x: 14; anchors.verticalCenter: parent.verticalCenter
-                    Label { text: "Видимий для інших"; font.weight: Font.DemiBold }
-                    Label { text: "ім'я: " + (root.bt.alias || ""); font.pixelSize: S.px(11); color: root.cSub }
+                    Label { text: Tr.t("Видимий для інших"); font.weight: Font.DemiBold }
+                    Label { text: Tr.t("ім'я: ") + (root.bt.alias || ""); font.pixelSize: S.px(11); color: root.cSub }
                 }
                 Switch {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
@@ -1076,7 +1076,7 @@ Scope {
                 }
             }
 
-            SectionTitle { text: "МОЇ ПРИСТРОЇ"; visible: paired.length > 0 }
+            SectionTitle { text: Tr.t("МОЇ ПРИСТРОЇ"); visible: paired.length > 0 }
             Repeater {
                 model: paired.length
                 ItemRow {
@@ -1085,23 +1085,23 @@ Scope {
                     icon: devIcon(modelData.icon)
                     highlight: modelData.connected
                     title: modelData.name
-                    sub: devType(modelData.icon) + " · " + (modelData.connected ? "підключено" : "не підключено")
+                    sub: devType(modelData.icon) + " · " + (modelData.connected ? Tr.t("підключено") : Tr.t("не підключено"))
                     battery: modelData.battery >= 0 ? modelData.battery : -1
                     sub2: [sig(modelData.rssi).replace(/^ · /, ""),
-                           modelData.auto ? "󰑓 підключається сам" : ""].filter(x => x.length).join("  ·  ")
+                           modelData.auto ? Tr.t("󰑓 підключається сам") : ""].filter(x => x.length).join("  ·  ")
                     buttonsBelow: true
                     trailing: [
                         Btn {
-                            text: root.busy === modelData.mac ? "…" : (modelData.connected ? "Відключити" : "Підключити")
+                            text: root.busy === modelData.mac ? "…" : (modelData.connected ? Tr.t("Відключити") : Tr.t("Підключити"))
                             primary: !modelData.connected
-                            hint: modelData.connected ? "Відключити зараз (пристрій лишається у списку)" : "Підключити зараз"
+                            hint: modelData.connected ? Tr.t("Відключити зараз (пристрій лишається у списку)") : Tr.t("Підключити зараз")
                             onClicked: root.act(modelData.mac, [modelData.connected ? "bt-disconnect" : "bt-connect", modelData.mac])
                         },
-                        Btn { icon: "󰑓"; text: "Авто"; active: modelData.auto === true
-                              hint: modelData.auto ? "Автопідключення увімкнено: пристрій підключається сам, щойно його ввімкнеш. Клік — вимкнути"
-                                                   : "Автопідключення: підключатися самим, щойно пристрій увімкнено й поруч"
+                        Btn { icon: "󰑓"; text: Tr.t("Авто"); active: modelData.auto === true
+                              hint: modelData.auto ? Tr.t("Автопідключення увімкнено: пристрій підключається сам, щойно його ввімкнеш. Клік — вимкнути")
+                                                   : Tr.t("Автопідключення: підключатися самим, щойно пристрій увімкнено й поруч")
                               onClicked: root.act(modelData.mac, ["bt-auto", modelData.mac, modelData.auto ? "off" : "on"]) },
-                        Btn { icon: "󰆴"; danger: true; width: 30; hint: "Забути пристрій (щоб знову підключити — спарити заново)"
+                        Btn { icon: "󰆴"; danger: true; width: 30; hint: Tr.t("Забути пристрій (щоб знову підключити — спарити заново)")
                               onClicked: root.act(modelData.mac, ["bt-remove", modelData.mac]) }
                     ]
                 }
@@ -1115,17 +1115,17 @@ Scope {
                 active: scanning
                 spin: scanning
                 icon: scanning ? "󰑐" : "󰐕"
-                text: scanning ? "Шукаю пристрої поруч…" : "Додати пристрій"
+                text: scanning ? Tr.t("Шукаю пристрої поруч…") : Tr.t("Додати пристрій")
                 onClicked: if (!scanning) root.act("scan", ["bt-scan"])
             }
             Label {
                 visible: scanning && found.length === 0
                 width: parent.width; wrapMode: Text.Wrap; elide: Text.ElideNone
-                text: "Переведи пристрій у режим створення пари (зазвичай — затиснути кнопку живлення / Bluetooth)."
+                text: Tr.t("Переведи пристрій у режим створення пари (зазвичай — затиснути кнопку живлення / Bluetooth).")
                 color: root.cSub; font.pixelSize: S.px(11)
             }
 
-            SectionTitle { text: "ЗНАЙДЕНІ ПОРУЧ"; visible: found.length > 0 }
+            SectionTitle { text: Tr.t("ЗНАЙДЕНІ ПОРУЧ"); visible: found.length > 0 }
             Item {        // список + смуга прокрутки разом (у Column прив'язки anchors не працюють)
                 width: parent.width
                 height: Math.min(found.length * 54, 54 * 4)
@@ -1149,9 +1149,9 @@ Scope {
                                 width: foundCol.width
                                 icon: devIcon(modelData.icon)
                                 title: modelData.name
-                                sub: devType(modelData.icon) + " · новий" + sig(modelData.rssi)
+                                sub: devType(modelData.icon) + Tr.t(" · новий") + sig(modelData.rssi)
                                 onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac])
-                                trailing: Btn { text: root.busy === modelData.mac ? "Пару створюю…" : "З'єднати"; primary: true; onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac]) }
+                                trailing: Btn { text: root.busy === modelData.mac ? Tr.t("Пару створюю…") : Tr.t("З'єднати"); primary: true; onClicked: root.act(modelData.mac, ["bt-connect", modelData.mac]) }
                             }
                         }
                     }
@@ -1162,8 +1162,8 @@ Scope {
             Row {
                 spacing: 8
                 visible: root.bt.available === true
-                Btn { icon: "󰒓"; text: "Налаштування Bluetooth"; hint: "Win+I → Bluetooth"; onClicked: { root.mode = ""; Sh.settings(14, "") } }
-                Btn { icon: "󰂳"; text: "Файл на пристрій"; onClicked: root.sh("blueman-sendto") }
+                Btn { icon: "󰒓"; text: Tr.t("Налаштування Bluetooth"); hint: "Win+I → Bluetooth"; onClicked: { root.mode = ""; Sh.settings(14, "") } }
+                Btn { icon: "󰂳"; text: Tr.t("Файл на пристрій"); onClicked: root.sh("blueman-sendto") }
             }
         }
     }
@@ -1176,10 +1176,10 @@ Scope {
             readonly property var drives: (root.dev.drives || [])
 
             Header {
-                icon: "󱊞"; title: "Диски й пристрої"
+                icon: "󱊞"; title: Tr.t("Диски й пристрої")
                 Row {
                     spacing: 6
-                    Btn { icon: "󰉋"; text: "Файли"; onClicked: root.sh("dolphin") }
+                    Btn { icon: "󰉋"; text: Tr.t("Файли"); onClicked: root.sh("dolphin") }
                 }
             }
 
@@ -1187,7 +1187,7 @@ Scope {
                 visible: drives.length === 0
                 width: parent.width; horizontalAlignment: Text.AlignHCenter
                 topPadding: 14; bottomPadding: 14
-                text: "Знімних дисків немає\nпідключи флешку — вона змонтується сама"
+                text: Tr.t("Знімних дисків немає\nпідключи флешку — вона змонтується сама")
                 color: root.cSub; font.pixelSize: S.px(13)
             }
 
@@ -1236,7 +1236,7 @@ Scope {
                                 id: ejectBtn
                                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                 icon: "󰕓"
-                                text: dcard.ej.stage === "format" ? "Форматую…" : dcard.ejecting ? "Від'єдную…" : (dcard.ej.stage === "done" ? "Можна витягати" : "Від'єднати")
+                                text: dcard.ej.stage === "format" ? Tr.t("Форматую…") : dcard.ejecting ? Tr.t("Від'єдную…") : (dcard.ej.stage === "done" ? Tr.t("Можна витягати") : Tr.t("Від'єднати"))
                                 primary: dcard.ej.stage !== "done"
                                 onClicked: if (!dcard.ejecting) root.devRun(["eject", d.path], false)
                             }
@@ -1244,13 +1244,13 @@ Scope {
 
                         Row {
                             spacing: 6
-                            Btn { icon: "󰋊"; text: "Форматувати"; active: dcard.fmtOpen; onClicked: { dcard.fmtOpen = !dcard.fmtOpen; dcard.fmtConfirm = false } }
-                            Btn { icon: "󰉋"; text: "Відкрити"; visible: d.parts.length > 0; onClicked: root.devRun(["open", d.parts[0].path], true) }
+                            Btn { icon: "󰋊"; text: Tr.t("Форматувати"); active: dcard.fmtOpen; onClicked: { dcard.fmtOpen = !dcard.fmtOpen; dcard.fmtConfirm = false } }
+                            Btn { icon: "󰉋"; text: Tr.t("Відкрити"); visible: d.parts.length > 0; onClicked: root.devRun(["open", d.parts[0].path], true) }
                         }
                         Label {
                             visible: d.parts.length === 0 && !dcard.fmtOpen && !dcard.ejecting
                             width: parent.width; wrapMode: Text.Wrap; font.pixelSize: S.px(12); color: root.cWarn
-                            text: "На диску немає розділу з файлами — натисни «Форматувати», щоб ним користуватися"
+                            text: Tr.t("На диску немає розділу з файлами — натисни «Форматувати», щоб ним користуватися")
                         }
 
                         // ── форматування ──
@@ -1261,10 +1261,10 @@ Scope {
                             Flow {
                                 width: parent.width; spacing: 6
                                 Repeater {
-                                    model: [ { v: "exfat", t: "exFAT", h: "рекомендовано: великі файли, Windows, Mac, ТВ, телефони" },
-                                             { v: "vfat",  t: "FAT32", h: "старі пристрої, магнітоли; файли до 4 ГБ" },
-                                             { v: "ntfs",  t: "NTFS",  h: "для Windows" },
-                                             { v: "ext4",  t: "ext4",  h: "лише для Linux" } ]
+                                    model: [ { v: "exfat", t: "exFAT", h: Tr.t("рекомендовано: великі файли, Windows, Mac, ТВ, телефони") },
+                                             { v: "vfat",  t: "FAT32", h: Tr.t("старі пристрої, магнітоли; файли до 4 ГБ") },
+                                             { v: "ntfs",  t: "NTFS",  h: Tr.t("для Windows") },
+                                             { v: "ext4",  t: "ext4",  h: Tr.t("лише для Linux") } ]
                                     Rectangle {
                                         required property var modelData
                                         readonly property bool on: dcard.fmtFs === modelData.v
@@ -1280,8 +1280,8 @@ Scope {
                             }
                             Label {
                                 width: parent.width; wrapMode: Text.Wrap; font.pixelSize: S.px(11); color: root.cSub
-                                text: ({ exfat: "рекомендовано: великі файли, Windows, Mac, ТВ, телефони", vfat: "старі пристрої, магнітоли; файли до 4 ГБ",
-                                         ntfs: "для Windows", ext4: "лише для Linux" })[dcard.fmtFs]
+                                text: ({ exfat: Tr.t("рекомендовано: великі файли, Windows, Mac, ТВ, телефони"), vfat: Tr.t("старі пристрої, магнітоли; файли до 4 ГБ"),
+                                         ntfs: Tr.t("для Windows"), ext4: Tr.t("лише для Linux") })[dcard.fmtFs]
                             }
                             Rectangle {
                                 width: parent.width; height: 36; radius: 18
@@ -1294,7 +1294,7 @@ Scope {
                                     color: root.cText; font.pixelSize: S.px(13)
                                     maximumLength: dcard.fmtFs === "vfat" ? 11 : 32
                                     clip: true
-                                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !lbl.text.length; text: "Назва флешки (необов'язково)"; color: root.cSub; font.pixelSize: S.px(12) }
+                                    Label { anchors.verticalCenter: parent.verticalCenter; visible: !lbl.text.length; text: Tr.t("Назва флешки (необов'язково)"); color: root.cSub; font.pixelSize: S.px(12) }
                                 }
                             }
                             Item {
@@ -1302,14 +1302,14 @@ Scope {
                                 Label {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - fbtn.width - 10; wrapMode: Text.Wrap
-                                    text: "Усі файли на «" + d.label + "» буде знищено"
+                                    text: Tr.t("Усі файли на «") + d.label + Tr.t("» буде знищено")
                                     color: root.cWarn; font.pixelSize: S.px(11)
                                 }
                                 Btn {
                                     id: fbtn
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     icon: "󰋊"
-                                    text: dcard.fmtConfirm ? "Точно? Ще раз" : "Форматувати"
+                                    text: dcard.fmtConfirm ? Tr.t("Точно? Ще раз") : Tr.t("Форматувати")
                                     danger: true
                                     primary: dcard.fmtConfirm
                                     onClicked: {
@@ -1329,11 +1329,11 @@ Scope {
                             Label {
                                 width: parent.width; font.pixelSize: S.px(12)
                                 color: dcard.ej.stage === "error" ? root.cWarn : root.cText
-                                text: dcard.ej.stage === "error" ? (dcard.ej.msg || "Не вдалося від'єднати")
-                                    : dcard.ej.stage === "sync" ? "Дописую дані перед від'єднанням… " + (dcard.ej.pct || 0) + "%  (ще " + root.human(dcard.ej.left) + ")"
-                                    : dcard.ej.stage === "unmount" ? "Відмонтовую…"
-                                    : dcard.ej.stage === "format" ? "Форматую… " + (dcard.ej.msg || "")
-                                    : "Йде запис… незаписаних даних: " + root.human(d.pending)
+                                text: dcard.ej.stage === "error" ? (dcard.ej.msg || Tr.t("Не вдалося від'єднати"))
+                                    : dcard.ej.stage === "sync" ? Tr.t("Дописую дані перед від'єднанням… ") + (dcard.ej.pct || 0) + Tr.t("%  (ще ") + root.human(dcard.ej.left) + ")"
+                                    : dcard.ej.stage === "unmount" ? Tr.t("Відмонтовую…")
+                                    : dcard.ej.stage === "format" ? Tr.t("Форматую… ") + (dcard.ej.msg || "")
+                                    : Tr.t("Йде запис… незаписаних даних: ") + root.human(d.pending)
                                 wrapMode: Text.Wrap
                             }
                             Rectangle {
@@ -1369,7 +1369,7 @@ Scope {
                                     spacing: 4
                                     Label {
                                         width: parent.width; elide: Text.ElideRight; font.pixelSize: S.px(12)
-                                        text: p.label + "  ·  " + (p.fs || "") + (p.mount ? "" : "  ·  не змонтовано")
+                                        text: p.label + "  ·  " + (p.fs || "") + (p.mount ? "" : Tr.t("  ·  не змонтовано"))
                                     }
                                     Rectangle {
                                         width: parent.width; height: 5; radius: 2.5
@@ -1383,15 +1383,15 @@ Scope {
                                     }
                                     Label {
                                         font.pixelSize: S.px(10); color: root.cSub
-                                        text: p.mount ? "зайнято " + root.human(p.used) + " з " + root.human(p.size) + " · вільно " + root.human(p.size - p.used) : root.human(p.size)
+                                        text: p.mount ? Tr.t("зайнято ") + root.human(p.used) + Tr.t(" з ") + root.human(p.size) + Tr.t(" · вільно ") + root.human(p.size - p.used) : root.human(p.size)
                                     }
                                 }
                                 Row {
                                     id: pbtns
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     spacing: 6
-                                    Btn { icon: "󰉋"; hint: "Відкрити у файлах"; onClicked: root.devRun(["open", p.path], true) }
-                                    Btn { icon: "󰋊"; hint: "Що займає місце"; visible: p.mount.length > 0; onClicked: root.sh("filelight '" + p.mount + "'") }
+                                    Btn { icon: "󰉋"; hint: Tr.t("Відкрити у файлах"); onClicked: root.devRun(["open", p.path], true) }
+                                    Btn { icon: "󰋊"; hint: Tr.t("Що займає місце"); visible: p.mount.length > 0; onClicked: root.sh("filelight '" + p.mount + "'") }
                                 }
                             }
                         }
@@ -1410,8 +1410,8 @@ Scope {
             readonly property var gpu: root.sys.gpu || null
 
             function statusUk(s) {
-                return ({ Charging: "Заряджається", Discharging: "Від батареї", Full: "Заряджено",
-                          "Not charging": "Не заряджається" })[s] || s || ""
+                return ({ Charging: Tr.t("Заряджається"), Discharging: Tr.t("Від батареї"), Full: Tr.t("Заряджено"),
+                          "Not charging": Tr.t("Не заряджається") })[s] || s || ""
             }
             function batIcon(p, s) {
                 if (s === "Charging") return "󰂄"
@@ -1420,8 +1420,8 @@ Scope {
             }
 
             Header {
-                icon: "󰍛"; title: "Система"
-                Label { text: root.sys.uptime ? "працює " + root.sys.uptime : ""; color: root.cSub; font.pixelSize: S.px(11) }
+                icon: "󰍛"; title: Tr.t("Система")
+                Label { text: root.sys.uptime ? Tr.t("працює ") + root.sys.uptime : ""; color: root.cSub; font.pixelSize: S.px(11) }
             }
 
             Rectangle {
@@ -1437,26 +1437,26 @@ Scope {
                     Row {
                         spacing: 8
                         Label { text: bat ? bat.pct + "%" : ""; font.pixelSize: S.px(21); font.weight: Font.DemiBold }
-                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: !bat ? "" : bat.status === "Not charging" && bat.limit < 100 && bat.pct >= bat.limit - 6 ? "Заряджено · ліміт " + bat.limit + "%" : statusUk(bat.status); color: root.cSub; font.pixelSize: S.px(12) }
+                        Label { anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: !bat ? "" : bat.status === "Not charging" && bat.limit < 100 && bat.pct >= bat.limit - 6 ? Tr.t("Заряджено · ліміт ") + bat.limit + "%" : statusUk(bat.status); color: root.cSub; font.pixelSize: S.px(12) }
                     }
                     Label {
                         width: parent.width
                         color: root.cSub; font.pixelSize: S.px(11)
-                        text: bat ? [bat.eta ? "залишилось " + bat.eta : "", bat.watts > 0 ? bat.watts + " Вт" : "",
-                                     bat.health > 0 ? "стан батареї " + bat.health + "%" : "", bat.ac ? "від мережі 󰚥" : ""].filter(x => x).join(" · ") : ""
+                        text: bat ? [bat.eta ? Tr.t("залишилось ") + bat.eta : "", bat.watts > 0 ? bat.watts + Tr.t(" Вт") : "",
+                                     bat.health > 0 ? Tr.t("стан батареї ") + bat.health + "%" : "", bat.ac ? Tr.t("від мережі 󰚥") : ""].filter(x => x).join(" · ") : ""
                     }
                 }
             }
 
-            SectionTitle { text: "РЕЖИМ ЖИВЛЕННЯ" }
+            SectionTitle { text: Tr.t("РЕЖИМ ЖИВЛЕННЯ") }
             Row {
                 width: parent.width
                 spacing: 6
                 Repeater {
                     model: [
-                        { id: "power-saver", name: "Економія", icon: "󰌪" },
-                        { id: "balanced", name: "Баланс", icon: "󰾅" },
-                        { id: "performance", name: "Потужність", icon: "󰓅" }
+                        { id: "power-saver", name: Tr.t("Економія"), icon: "󰌪" },
+                        { id: "balanced", name: Tr.t("Баланс"), icon: "󰾅" },
+                        { id: "performance", name: Tr.t("Потужність"), icon: "󰓅" }
                     ]
                     Btn {
                         required property var modelData
@@ -1469,27 +1469,27 @@ Scope {
                 }
             }
 
-            SectionTitle { text: "НАВАНТАЖЕННЯ" }
+            SectionTitle { text: Tr.t("НАВАНТАЖЕННЯ") }
             Grid {
                 width: parent.width
                 columns: 2
                 columnSpacing: 16
                 rowSpacing: 6
-                Bar { width: (parent.width - 16) / 2; icon: "󰻠"; label: "Процесор"; value: (root.sys.cpu || 0) / 100; rtext: (root.sys.cpu || 0) + "%" }
-                Bar { width: (parent.width - 16) / 2; icon: "󰔏"; label: "Температура"; value: (root.sys.temp || 0) / 100; rtext: (root.sys.temp || 0) + "°C" }
+                Bar { width: (parent.width - 16) / 2; icon: "󰻠"; label: Tr.t("Процесор"); value: (root.sys.cpu || 0) / 100; rtext: (root.sys.cpu || 0) + "%" }
+                Bar { width: (parent.width - 16) / 2; icon: "󰔏"; label: Tr.t("Температура"); value: (root.sys.temp || 0) / 100; rtext: (root.sys.temp || 0) + "°C" }
                 Bar {
-                    width: (parent.width - 16) / 2; icon: "󰍛"; label: "Пам'ять"
+                    width: (parent.width - 16) / 2; icon: "󰍛"; label: Tr.t("Пам'ять")
                     value: root.sys.ram ? root.sys.ram.used / root.sys.ram.total : 0
-                    rtext: root.sys.ram ? root.sys.ram.used + " / " + root.sys.ram.total + " ГБ" : ""
+                    rtext: root.sys.ram ? root.sys.ram.used + " / " + root.sys.ram.total + Tr.t(" ГБ") : ""
                 }
                 Bar {   // навантаження диска (місце на диску — у розділі «Диски» нижче)
-                    width: (parent.width - 16) / 2; icon: "󰋊"; label: "Диск"
+                    width: (parent.width - 16) / 2; icon: "󰋊"; label: Tr.t("Диск")
                     value: root.sys.io ? root.sys.io.busy / 100 : 0
                     rtext: root.sys.io ? root.sys.io.busy + "%" : ""      // завантаженість; швидкість не пишемо — рядок то довшав, то коротшав
                 }
             }
 
-            SectionTitle { text: "ДИСКИ" }
+            SectionTitle { text: Tr.t("ДИСКИ") }
             Column {
                 width: parent.width
                 spacing: 4
@@ -1509,7 +1509,7 @@ Scope {
                             spacing: 4
                             Item {
                                 width: parent.width; height: 16
-                                Label { text: m.mount === "/" ? "Система (/)" : m.mount; font.pixelSize: S.px(12); width: parent.width - 150; elide: Text.ElideMiddle }
+                                Label { text: m.mount === "/" ? Tr.t("Система (/)") : m.mount; font.pixelSize: S.px(12); width: parent.width - 150; elide: Text.ElideMiddle }
                                 Label { anchors.right: parent.right; text: root.human(m.used) + " / " + root.human(m.size); font.pixelSize: S.px(12); font.weight: Font.DemiBold }
                             }
                             Rectangle {
@@ -1529,10 +1529,10 @@ Scope {
                         }
                     }
                 }
-                Label { text: "клік по диску — що займає місце (Filelight)"; font.pixelSize: S.px(10); color: root.cSub; leftPadding: 8 }
+                Label { text: Tr.t("клік по диску — що займає місце (Filelight)"); font.pixelSize: S.px(10); color: root.cSub; leftPadding: 8 }
             }
 
-            SectionTitle { text: "ВІДЕОКАРТИ" }
+            SectionTitle { text: Tr.t("ВІДЕОКАРТИ") }
             Column {
                 width: parent.width
                 spacing: 6
@@ -1544,19 +1544,19 @@ Scope {
                         icon: modelData.kind === "igpu" ? "󰍹" : "󰢮"
                         label: modelData.name
                         value: modelData.util / 100
-                        rtext: modelData.sleeping ? "вимкнена — ввімкнеться для гри" : [modelData.util + "%", modelData.temp ? modelData.temp + "°C" : "",
-                               modelData.watts ? modelData.watts + " Вт" : "", modelData.freq ? modelData.freq + " МГц" : ""].filter(x => x).join(" · ")
+                        rtext: modelData.sleeping ? Tr.t("вимкнена — ввімкнеться для гри") : [modelData.util + "%", modelData.temp ? modelData.temp + "°C" : "",
+                               modelData.watts ? modelData.watts + Tr.t(" Вт") : "", modelData.freq ? modelData.freq + Tr.t(" МГц") : ""].filter(x => x).join(" · ")
                     }
                 }
                 Bar {
                     visible: (root.sys.gpus || []).some(g => g.kind === "dgpu")      // рядок є завжди, навіть коли карта спить, — вікно не міняє висоту
-                    width: parent.width; icon: "󰘚"; label: "Відеопам'ять NVIDIA"
+                    width: parent.width; icon: "󰘚"; label: Tr.t("Відеопам'ять NVIDIA")
                     value: gpu && gpu.memTotal ? gpu.memUsed / gpu.memTotal : 0
-                    rtext: gpu && gpu.memTotal ? (gpu.memUsed / 1024).toFixed(1) + " / " + (gpu.memTotal / 1024).toFixed(0) + " ГБ" : "—"
+                    rtext: gpu && gpu.memTotal ? (gpu.memUsed / 1024).toFixed(1) + " / " + (gpu.memTotal / 1024).toFixed(0) + Tr.t(" ГБ") : "—"
                 }
             }
 
-            SectionTitle { text: "ПРОЦЕСИ" }
+            SectionTitle { text: Tr.t("ПРОЦЕСИ") }
             Item {        // список + смуга прокрутки разом: видно 8 рядків, решта гортається
                 readonly property int rows: (root.sys.procs || []).length
                 width: parent.width
@@ -1584,7 +1584,7 @@ Scope {
                         Behavior on gap { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
                         Label { x: 8; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; font.pixelSize: S.px(12) }
                         Label { x: parent.width - 144 - parent.gap; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + "%"; font.pixelSize: S.px(12); color: modelData.cpu > 50 ? root.cWarn : root.cText }
-                        Label { x: parent.width - 78 - parent.gap; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + " МБ"; font.pixelSize: S.px(12); color: root.cSub }
+                        Label { x: parent.width - 78 - parent.gap; width: 70; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.mem + Tr.t(" МБ"); font.pixelSize: S.px(12); color: root.cSub }
                         Icon {
                             anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                             opacity: parent.gap / 30; visible: opacity > 0.05; scale: 0.6 + 0.4 * opacity
@@ -1600,8 +1600,8 @@ Scope {
 
             Row {
                 spacing: 8
-                Btn { icon: "󰄨"; text: "Диспетчер завдань"; primary: true; onClicked: root.sh("setsid -f missioncenter") }
-                Btn { icon: "󰒓"; text: "Живлення й сон"; onClicked: { root.mode = ""; Sh.settings(4, "") } }
+                Btn { icon: "󰄨"; text: Tr.t("Диспетчер завдань"); primary: true; onClicked: root.sh("setsid -f missioncenter") }
+                Btn { icon: "󰒓"; text: Tr.t("Живлення й сон"); onClicked: { root.mode = ""; Sh.settings(4, "") } }
             }
         }
     }
@@ -1655,7 +1655,7 @@ Scope {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 18
-                    text: root.confirm.length ? "Натисни ще раз, щоб підтвердити" : "Живлення"
+                    text: root.confirm.length ? Tr.t("Натисни ще раз, щоб підтвердити") : Tr.t("Живлення")
                     font.pixelSize: S.px(13)
                     font.letterSpacing: 0.5
                     color: root.confirm.length ? S.warn : root.cSub
@@ -1744,11 +1744,11 @@ Scope {
             property int year: Number(today.split("-")[0])
             property int month: Number(today.split("-")[1]) - 1          // 0..11
             property int dir: 0                              // напрям гортання для анімації
-            readonly property var monthsUk: ["Січень", "Лютий", "Березень", "Квітень", "Травень", "Червень",
-                                             "Липень", "Серпень", "Вересень", "Жовтень", "Листопад", "Грудень"]
-            readonly property var monthsGen: ["січня", "лютого", "березня", "квітня", "травня", "червня",
-                                              "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
-            readonly property var daysUk: ["неділя", "понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота"]
+            readonly property var monthsUk: [Tr.t("Січень"), Tr.t("Лютий"), Tr.t("Березень"), Tr.t("Квітень"), Tr.t("Травень"), Tr.t("Червень"),
+                                             Tr.t("Липень"), Tr.t("Серпень"), Tr.t("Вересень"), Tr.t("Жовтень"), Tr.t("Листопад"), Tr.t("Грудень")]
+            readonly property var monthsGen: [Tr.t("січня"), Tr.t("лютого"), Tr.t("березня"), Tr.t("квітня"), Tr.t("травня"), Tr.t("червня"),
+                                              Tr.t("липня"), Tr.t("серпня"), Tr.t("вересня"), Tr.t("жовтня"), Tr.t("листопада"), Tr.t("грудня")]
+            readonly property var daysUk: [Tr.t("неділя"), Tr.t("понеділок"), Tr.t("вівторок"), Tr.t("середа"), Tr.t("четвер"), Tr.t("пʼятниця"), Tr.t("субота")]
             function shift(d) {
                 dir = d
                 let m = month + d, y = year
@@ -1790,15 +1790,15 @@ Scope {
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
-                    Btn { width: 32; icon: "󰅁"; hint: "Попередній місяць"; onClicked: cal.shift(-1) }
-                    Btn { text: "Сьогодні"; onClicked: cal.goToday() }
-                    Btn { width: 32; icon: "󰅂"; hint: "Наступний місяць"; onClicked: cal.shift(1) }
+                    Btn { width: 32; icon: "󰅁"; hint: Tr.t("Попередній місяць"); onClicked: cal.shift(-1) }
+                    Btn { text: Tr.t("Сьогодні"); onClicked: cal.goToday() }
+                    Btn { width: 32; icon: "󰅂"; hint: Tr.t("Наступний місяць"); onClicked: cal.shift(1) }
                 }
             }
 
             Row {
                 Repeater {
-                    model: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
+                    model: [Tr.t("Пн"), Tr.t("Вт"), Tr.t("Ср"), Tr.t("Чт"), Tr.t("Пт"), Tr.t("Сб"), Tr.t("Нд")]
                     Label {
                         required property string modelData
                         required property int index

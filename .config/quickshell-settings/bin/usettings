@@ -16,6 +16,8 @@ import os
 import re
 import subprocess
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../wallpapers_QS/tools"))
+from tr import lang, t as tx  # noqa: E402
 
 HOME = os.path.expanduser("~")
 HYPR = os.path.join(HOME, ".config/hypr")
@@ -68,7 +70,7 @@ DEFAULTS = {
     # навушники / колонки / USB-звук: при підключенні звук (і мікрофон) одразу перемикається на них — tools/audiod
     "audio.autoswitch_out": True, "audio.autoswitch_in": False,
     "mouse.binds": "[]",
-    "ui.font": "theme", "ui.font_head": "theme", "ui.font_digits": "theme", "ui.font_bar": "", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,
+    "ui.lang": "auto", "ui.font": "theme", "ui.font_head": "theme", "ui.font_digits": "theme", "ui.font_bar": "", "ui.text": 100, "ui.bar": 42, "ui.glass": True, "ui.wave": True,
     "snow.panels": True, "snow.max": 20, "snow.floor_max": 56, "snow.minutes": "6", "snow.scoop": True,      # вигляд nshell (читає сам)
     # динамічна підсвітка (tools/ambilight → Hyperion)
     "led.on": True, "led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
@@ -290,11 +292,11 @@ def time_vals(vals, d):
     vals["time.clock"] = d.get("time.clock", "hm")
     st = _t.strftime("%H:%M · %d.%m.%Y") + " · %s (UTC%s:%s)" % (zone, off[:3], off[3:])
     if not ntp:
-        st += " · автоматичне оновлення вимкнено"
+        st += tx(" · автоматичне оновлення вимкнено")
     elif synced:
-        st += " · синхронізовано" + (" з " + srv if srv else "")
+        st += tx(" · синхронізовано з ") + srv if srv else tx(" · синхронізовано")
     else:
-        st += " · ще не синхронізовано (нема інтернету?)"
+        st += tx(" · ще не синхронізовано (нема інтернету?)")
     vals["time.status"] = st
 
 
@@ -323,39 +325,39 @@ def time_set(d, key, raw):
     on = str(raw).lower() in ("1", "true", "on")
     if key == "time.ntp":
         c, _ = run(["timedatectl", "set-ntp", "true" if on else "false"], timeout=30)
-        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+        return (c == 0, "" if c == 0 else tx("не вдалося (немає дозволу?)"))
     if key == "time.zone":
         z = str(raw).strip()
         if not re.match(r"^[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+)*$", z) or not os.path.isfile("/usr/share/zoneinfo/" + z):
-            return False, "невідомий пояс: " + z + " (приклад: Europe/Kyiv)"
+            return False, tx("невідомий пояс: ") + z + tx(" (приклад: Europe/Kyiv)")
         c, _ = run(["timedatectl", "set-timezone", z], timeout=30)
         if c == 0:
             run(["pkill", "-SIGUSR2", "-x", "waybar"])     # годинник на панелі — одразу в новому поясі
-        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+        return (c == 0, "" if c == 0 else tx("не вдалося (немає дозволу?)"))
     if key == "time.manual":
         v = hhmm(raw, "")
         if not v:
-            return False, "час у форматі ГГ:ХХ"
+            return False, tx("час у форматі ГГ:ХХ")
         t, _ = timedate()
         if t.get("NTP") == "yes":
-            return False, "спершу вимкни «Автоматично з інтернету»"
+            return False, tx("спершу вимкни «Автоматично з інтернету»")
         import time as _t
         c, _ = run(["timedatectl", "set-time", _t.strftime("%Y-%m-%d ") + v + ":00"], timeout=30)
-        return (c == 0, "" if c == 0 else "не вдалося (немає дозволу?)")
+        return (c == 0, "" if c == 0 else tx("не вдалося (немає дозволу?)"))
     if key == "time.clock":
         if raw not in CLOCK_FORMATS:
-            return False, "невідомий формат"
+            return False, tx("невідомий формат")
         d[key] = raw
         save(d)
         return (clock_apply(raw), "")
-    return False, "невідомий ключ " + key
+    return False, tx("невідомий ключ ") + key
 
 
 def time_sync():
     """Синхронізувати зараз: перезапуск NTP-клієнта (set-ntp off → on)."""
     t, _ = timedate()
     if t.get("NTP") != "yes":
-        print(json.dumps({"ok": False, "error": "автоматичне оновлення вимкнено"}, ensure_ascii=False)); return
+        print(json.dumps({"ok": False, "error": tx("автоматичне оновлення вимкнено")}, ensure_ascii=False)); return
     run(["timedatectl", "set-ntp", "false"], timeout=30)
     c, _ = run(["timedatectl", "set-ntp", "true"], timeout=30)
     print(json.dumps({"ok": c == 0}, ensure_ascii=False))
@@ -424,10 +426,10 @@ def dgpu_name():
     for line in out.splitlines():
         if ("VGA" in line or "3D controller" in line) and ("NVIDIA" in line or "AMD" in line or "ATI" in line):
             parts = [x.strip('"') for x in re.findall(r'"[^"]*"', line)]
-            name = parts[2] if len(parts) > 2 else "дискретна"
+            name = parts[2] if len(parts) > 2 else tx("дискретна")
             m = re.search(r"\[([^\]]+)\]", name)
             return (("NVIDIA " if "NVIDIA" in line else "AMD ") + (m.group(1) if m else name)).strip()
-    return "дискретна"
+    return tx("дискретна")
 
 
 def hw_info():
@@ -468,7 +470,7 @@ def hw_info():
     hw["maxhz"] = maxhz
     hw["highhz"] = maxhz > 75
     low = pci.lower()
-    hw["igpu"] = "Intel" if "intel" in low and ("vga" in low or "display" in low) else ("AMD" if "amd" in low or "ati " in low else "вбудована")
+    hw["igpu"] = "Intel" if "intel" in low and ("vga" in low or "display" in low) else ("AMD" if "amd" in low or "ati " in low else tx("вбудована"))
     dg = [l for l in gpus if "NVIDIA" in l] or [l for l in gpus if ("AMD" in l or "ATI" in l)]
     hw["dgpu_vendor"] = ("NVIDIA" if dg and "NVIDIA" in dg[0] else "AMD") if hw["dgpu"] else ""
     # NVIDIA відключена від шини в «Економії» (dgpu-power) — її не видно в lspci, але вона є
@@ -514,7 +516,7 @@ def audio_vals(vals):
             port = next((p["desc"] for p in d.get("ports", []) if p["name"] == d.get("port")), "")
             lst.append({"v": d["name"], "t": d.get("desc") or d["name"], "icon": icon(d, out), "on": bool(d.get("default")),
                         "sub": " · ".join(x for x in ((("Bluetooth" if d.get("bt") or "bluez" in d["name"] else "")), port,
-                                                     f"гучність {d.get('vol', 0)}%" + (" (вимкнено)" if d.get("muted") else "")) if x)})
+                                                     tx("гучність %s%%") % d.get("vol", 0) + (tx(" (вимкнено)") if d.get("muted") else "")) if x)})
             if d.get("default"):
                 vals["audio." + key] = d["name"]
                 vals["audio.vol_" + key] = d.get("vol", 0)
@@ -529,18 +531,18 @@ def net_vals(vals):
             continue
         sp = e.get("speed", "-1")
         lst.append({"v": e.get("name", ""), "t": e.get("name") or e.get("dev"), "icon": "󰈀", "on": bool(e.get("connected")),
-                    "sub": " · ".join(x for x in ("Ethernet " + e.get("dev", ""), (sp + " Мбіт/с") if sp not in ("-1", "", None) else "",
-                                                   "IP " + e["ip"] if e.get("ip") else "не підключено") if x),
-                    "buttons": [{"t": "Відключити" if e.get("connected") else "Підключити",
+                    "sub": " · ".join(x for x in ("Ethernet " + e.get("dev", ""), (sp + tx(" Мбіт/с")) if sp not in ("-1", "", None) else "",
+                                                   "IP " + e["ip"] if e.get("ip") else tx("не підключено")) if x),
+                    "buttons": [{"t": tx("Відключити") if e.get("connected") else tx("Підключити"),
                                  "act": ("down:" if e.get("connected") else "up:") + (e.get("name") or "")}] if e.get("name") else []})
     for w in n.get("wifi", []):
         lst.append({"v": w.get("ssid", ""), "t": w.get("ssid", ""), "icon": "\uf1eb", "on": bool(w.get("active")),
-                    "sub": f"Wi-Fi · сигнал {w.get('signal', 0)}%" + (" · захищена" if w.get("secure") else "")})
+                    "sub": tx("Wi-Fi · сигнал %s%%") % w.get("signal", 0) + (tx(" · захищена") if w.get("secure") else "")})
     vals["net.list"] = lst
     vals["net.wifi"] = bool(n.get("wifiOn"))
     vals["hw.wifi"] = bool(n.get("wifiHw"))
     act = n.get("active") or {}
-    vals["net.status"] = ("Підключено: " + act.get("name", "") + (" · IP " + act["ip"] if act.get("ip") else "")) if act.get("name") else "Немає підключення"
+    vals["net.status"] = (tx("Підключено: ") + act.get("name", "") + (" · IP " + act["ip"] if act.get("ip") else "")) if act.get("name") else tx("Немає підключення")
     vals["net.wifi_note"] = n.get("wifiNote", "")
 
 
@@ -549,25 +551,25 @@ def bt_vals(vals):
     vals["hw.bluetooth"] = bool(b.get("available"))
     vals["bt.power"] = bool(b.get("powered"))
     vals["bt.discoverable"] = bool(b.get("discoverable"))
-    vals["bt.status"] = ("ім'я цього ПК для інших: " + b.get("alias", "")) if b.get("alias") else ""
-    kinds = {"audio-headset": "Навушники", "audio-headphones": "Навушники", "audio-card": "Колонка", "input-mouse": "Миша",
-             "input-keyboard": "Клавіатура", "input-gaming": "Геймпад", "phone": "Телефон", "computer": "Комп'ютер"}
+    vals["bt.status"] = (tx("ім'я цього ПК для інших: ") + b.get("alias", "")) if b.get("alias") else ""
+    kinds = {"audio-headset": tx("Навушники"), "audio-headphones": tx("Навушники"), "audio-card": tx("Колонка"), "input-mouse": tx("Миша"),
+             "input-keyboard": tx("Клавіатура"), "input-gaming": tx("Геймпад"), "phone": tx("Телефон"), "computer": tx("Комп'ютер")}
     lst = []
     for d in b.get("devices", []):
         if not d.get("paired"):
             continue
         ic = {"audio-headset": "\uf025", "audio-headphones": "\uf025", "audio-card": "\uf028", "input-mouse": "\uf245",
               "input-keyboard": "\uf11c", "input-gaming": "\uf11b", "phone": "\uf10b"}.get(d.get("icon", ""), "\uf293")
-        sub = [kinds.get(d.get("icon", ""), "Пристрій"), "підключено" if d.get("connected") else "не підключено"]
+        sub = [kinds.get(d.get("icon", ""), tx("Пристрій")), tx("підключено") if d.get("connected") else tx("не підключено")]
         if d.get("battery", -1) >= 0:
-            sub.append(f"заряд {d['battery']}%")
+            sub.append(tx("заряд %s%%") % d["battery"])
         if d.get("auto"):
-            sub.append("підключається сам")
+            sub.append(tx("підключається сам"))
         lst.append({"v": d["mac"], "t": d.get("name", d["mac"]), "icon": ic, "on": bool(d.get("connected")), "sub": " · ".join(sub),
-                    "buttons": [{"t": "Відключити" if d.get("connected") else "Підключити",
+                    "buttons": [{"t": tx("Відключити") if d.get("connected") else tx("Підключити"),
                                  "act": ("disconnect:" if d.get("connected") else "connect:") + d["mac"]},
-                                {"t": "Авто", "on": bool(d.get("auto")), "act": ("auto-off:" if d.get("auto") else "auto-on:") + d["mac"]},
-                                {"t": "Забути", "danger": True, "act": "remove:" + d["mac"]}]})
+                                {"t": tx("Авто"), "on": bool(d.get("auto")), "act": ("auto-off:" if d.get("auto") else "auto-on:") + d["mac"]},
+                                {"t": tx("Забути"), "danger": True, "act": "remove:" + d["mac"]}]})
     vals["bt.devices"] = lst
 
 
@@ -593,13 +595,13 @@ def cmd_get():
     try:
         st = json.loads(ps)
         lim = st.get("limit") or "?"
-        why = " (вручну до 100% один раз)" if st.get("full_once") else ""
+        why = tx(" (вручну до 100% один раз)") if st.get("full_once") else ""
         vals["battery.info"] = (st["error"] if st.get("error") else
-                                f"заряджається до {lim}%{why} · стан батареї {st.get('health')}% · циклів {st.get('cycles')}"
-                                + (f" · на зарядці {st['ac_share']}% часу" if st.get("ac_share") is not None else ""))
+                                tx("заряджається до %s%%%s · стан батареї %s%% · циклів %s") % (lim, why, st.get("health"), st.get("cycles"))
+                                + (tx(" · на зарядці %s%% часу") % st["ac_share"] if st.get("ac_share") is not None else ""))
         vals["battery.full_once"] = st.get("full_once", False)
-        g = {"igpu": "вбудована", "dgpu": dgpu_name(), "auto": "автоматично"}[st.get("gpu", "auto")]
-        vals["gpu.info"] = ("зараз економія → " if st.get("eco") else "зараз: ") + g
+        g = {"igpu": tx("вбудована"), "dgpu": dgpu_name(), "auto": tx("автоматично")}[st.get("gpu", "auto")]
+        vals["gpu.info"] = (tx("зараз економія → ") if st.get("eco") else tx("зараз: ")) + g
     except (ValueError, KeyError):
         pass
     _, b = run(["brightnessctl", "-m"])
@@ -611,16 +613,16 @@ def cmd_get():
     for k, v in hw.items():
         vals["hw." + k] = v
     # написи під конкретне залізо
-    vals["label.eco_hz60"] = "Екран 60 Гц замість %d" % hw["maxhz"]
-    vals["hint.eco_hz60"] = "найбільша економія — у %s раза менше кадрів" % (("%.1f" % (hw["maxhz"] / 60)).rstrip("0").rstrip(".").replace(".", ","))
-    vals["hint.gpu_desktop"] = "на вбудованій відеокарті (%s): найменше енергії й затримок" % hw["igpu"]
-    vals["label.gpu_dgpu"] = hw.get("dgpu_vendor") or "Дискретна"
+    vals["label.eco_hz60"] = tx("Екран 60 Гц замість %d") % hw["maxhz"]
+    vals["hint.eco_hz60"] = tx("найбільша економія — у %s раза менше кадрів") % (("%.1f" % (hw["maxhz"] / 60)).rstrip("0").rstrip(".").replace(".", "." if lang() == "en" else ","))
+    vals["hint.gpu_desktop"] = tx("на вбудованій відеокарті (%s): найменше енергії й затримок") % hw["igpu"]
+    vals["label.gpu_dgpu"] = hw.get("dgpu_vendor") or tx("Дискретна")
     vals["mouse.binds"] = mouse_binds(load())
     _, gm = run([os.path.join(HOME, ".config/wallpapers_QS/tools/gamemode"), "status"])
     vals["game.on"] = gm.strip() == "on"
-    vals["game.status"] = ("увімкнено: ефекти вимкнено, пам'ять звільнено, профіль «Потужність»" if vals["game.on"]
-                           else "вимкнено — увімкнеться сам, щойно запустиш гру" if load().get("game.auto", True) is not False
-                           else "вимкнено")
+    vals["game.status"] = (tx("увімкнено: ефекти вимкнено, пам'ять звільнено, профіль «Потужність»") if vals["game.on"]
+                           else tx("вимкнено — увімкнеться сам, щойно запустиш гру") if load().get("game.auto", True) is not False
+                           else tx("вимкнено"))
     for fn in (audio_vals, net_vals, bt_vals):
         try:
             fn(vals)
@@ -649,11 +651,11 @@ def cmd_get():
         up = tj.get("BackendState") == "Running"
         ip = (tj.get("Self") or {}).get("TailscaleIPs") or [""]
         vals["remote.ts_now"] = up
-        vals["remote.ts_status"] = ("Підключено · %s · %s" % ((tj.get("Self") or {}).get("HostName", ""), ip[0])) if up \
-            else "Відключено — ПК зараз не видно з телефона"
+        vals["remote.ts_status"] = (tx("Підключено · %s · %s") % ((tj.get("Self") or {}).get("HostName", ""), ip[0])) if up \
+            else tx("Відключено — ПК зараз не видно з телефона")
     except ValueError:
         vals["remote.ts_now"] = False
-        vals["remote.ts_status"] = "Tailscale не запущено (вимкнено «Запускати разом із системою»?)"
+        vals["remote.ts_status"] = tx("Tailscale не запущено (вимкнено «Запускати разом із системою»?)")
     _, ra = run([REMOTE, "status"])
     try:      # автовхід / Tailscale / SSH / Claude — справжній стан системи, а не лише записане в налаштуваннях
         vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
@@ -743,7 +745,7 @@ def cmd_set(key, raw):
         on = str(raw).lower() in ("1", "true", "on")
         c, _ = run(["tailscale", "up" if on else "down"], timeout=30)
         if c:
-            print(json.dumps({"ok": False, "error": "не вдалося — tailscaled не запущено?"}, ensure_ascii=False))
+            print(json.dumps({"ok": False, "error": tx("не вдалося — tailscaled не запущено?")}, ensure_ascii=False))
             return
     elif key.startswith("remote."):
         d[key] = coerce(key, raw)
@@ -756,6 +758,8 @@ def cmd_set(key, raw):
     elif key.startswith(("ui.", "snow.")):
         d[key] = coerce(key, raw)
         save(d)
+        if key == "ui.lang":             # екран входу — тією ж мовою
+            run([os.path.join(HOME, ".config/wallpapers_QS/tools/theme"), "sddm"])
     elif key == "led.on":
         if os.path.exists(os.path.join(HOME, ".config/systemd/user/ambilight.service")):
             run(["systemctl", "--user", "enable" if coerce(key, raw) else "disable", "--now", "ambilight.service"], timeout=20)
@@ -791,7 +795,7 @@ def cmd_set(key, raw):
             lst = json.loads(raw)
             assert isinstance(lst, list)
         except (ValueError, AssertionError):
-            print(json.dumps({"ok": False, "error": "некоректний список"}, ensure_ascii=False)); return
+            print(json.dumps({"ok": False, "error": tx("некоректний список")}, ensure_ascii=False)); return
         d[key] = json.dumps(lst, ensure_ascii=False)
         save(d)
         write_lua(d)
@@ -837,7 +841,7 @@ def cmd_set(key, raw):
     elif key == "notify.dnd":
         run([os.path.join(HOME, ".config/wallpapers_QS/tools/notifyctl"), "-dn" if str(raw).lower() in ("1", "true", "on") else "-df"])
     else:
-        print(json.dumps({"ok": False, "error": "невідомий ключ " + key}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "error": tx("невідомий ключ ") + key}, ensure_ascii=False))
         return
     print(json.dumps({"ok": True, "key": key, "value": raw, "msg": msg}, ensure_ascii=False))
 
@@ -853,9 +857,9 @@ def on_ac():
     return True
 
 
-CURSOR_THEMES = {"Minimal": "Minimal", "Glass": "Glass (наш)", "breeze_cursors": "Breeze", "Breeze_Light": "Breeze світлий",
-                 "Adwaita": "Adwaita", "capitaine-cursors": "Capitaine", "capitaine-cursors-light": "Capitaine світлий",
-                 "Vimix-cursors": "Vimix", "Vimix-white-cursors": "Vimix білий"}
+CURSOR_THEMES = {"Minimal": "Minimal", "Glass": tx("Glass (наш)"), "breeze_cursors": "Breeze", "Breeze_Light": tx("Breeze світлий"),
+                 "Adwaita": "Adwaita", "capitaine-cursors": "Capitaine", "capitaine-cursors-light": tx("Capitaine світлий"),
+                 "Vimix-cursors": "Vimix", "Vimix-white-cursors": tx("Vimix білий")}
 
 
 def apply_cursor(d):
@@ -1003,7 +1007,7 @@ def cmd_display(name, raw):
     try:
         cur.update(json.loads(raw))
     except ValueError:
-        print(json.dumps({"ok": False, "error": "поганий JSON"}))
+        print(json.dumps({"ok": False, "error": tx("поганий JSON")}))
         return
     if cur.get("position") == "mirror":
         _, out = run(["hyprctl", "monitors", "-j"])
@@ -1016,7 +1020,7 @@ def cmd_display(name, raw):
         _, out = run(["hyprctl", "monitors", "-j"])
         try:
             if len([m for m in json.loads(out) if m["name"] != name]) == 0:
-                print(json.dumps({"ok": False, "error": "це єдиний увімкнений екран"}, ensure_ascii=False))
+                print(json.dumps({"ok": False, "error": tx("це єдиний увімкнений екран")}, ensure_ascii=False))
                 return
         except ValueError:
             pass
@@ -1067,9 +1071,9 @@ def cmd_layouts():
         sec = txt.split("! layout", 1)[1].split("!", 1)[0]
         for line in sec.strip().splitlines():
             code, _, desc = line.strip().partition(" ")
-            out.append({"code": code, "name": UK_NAMES.get(code, desc.strip())})
+            out.append({"code": code, "name": (tx(UK_NAMES[code]) if code in UK_NAMES else desc.strip())})
     except (OSError, IndexError):
-        out = [{"code": k, "name": v} for k, v in UK_NAMES.items()]
+        out = [{"code": k, "name": tx(v)} for k, v in UK_NAMES.items()]
     pop = [c for c in UK_NAMES]
     out.sort(key=lambda x: (pop.index(x["code"]) if x["code"] in pop else 999, x["name"].lower()))
     print(json.dumps(out, ensure_ascii=False))

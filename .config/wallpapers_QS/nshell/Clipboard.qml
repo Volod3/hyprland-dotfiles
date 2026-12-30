@@ -74,13 +74,13 @@ Scope {
     }
     function ago(t) {
         const s = Math.max(0, Math.floor(Date.now() / 1000 - t))
-        if (s < 60) return "щойно"
-        if (s < 3600) return Math.floor(s / 60) + " хв тому"
-        if (s < 86400) return Math.floor(s / 3600) + " год тому"
+        if (s < 60) return Tr.t("щойно")
+        if (s < 3600) return Math.floor(s / 60) + Tr.t(" хв тому")
+        if (s < 86400) return Math.floor(s / 3600) + Tr.t(" год тому")
         const d = Math.floor(s / 86400)
-        return d === 1 ? "вчора" : d + " дн тому"
+        return d === 1 ? Tr.t("вчора") : d + Tr.t(" дн тому")
     }
-    function sizeText(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ" }
+    function sizeText(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + Tr.t(" МБ") : Math.max(1, Math.round(n / 1024)) + Tr.t(" КБ") }
 
     Timer { id: clearReset; interval: 3000; onTriggered: root.confirmClear = false }
 
@@ -194,21 +194,21 @@ Scope {
                             color: S.card
                             Icon { anchors.centerIn: parent; text: "󰅌"; font.pixelSize: 16 }
                         }
-                        Dot { anchors.verticalCenter: parent.verticalCenter; text: "Буфер обміну"; font.pixelSize: S.hpx(26) }
+                        Dot { anchors.verticalCenter: parent.verticalCenter; text: Tr.t("Буфер обміну"); font.pixelSize: S.hpx(26) }
                         Label { anchors.verticalCenter: parent.verticalCenter; text: root.items.length ? root.items.length + "" : ""; color: root.cSub; font.pixelSize: S.px(12) }
                     }
                     Rectangle {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         height: 32; radius: 16
                         width: clrW.advanceWidth + 26 + Math.round(clr.font.pixelSize * 1.62)
-                        TextMetrics { id: clrW; font: clr.font; text: "Точно очистити?" }
+                        TextMetrics { id: clrW; font: clr.font; text: Tr.t("Точно очистити?") }
                         visible: root.items.length > 0
                         color: cma.containsMouse || root.confirmClear ? S.a(S.warn, 0.18) : root.cCard
                         Behavior on color { ColorAnimation { duration: 160 } }
                         Glass { rim: 0.4; lens: 5 }
                         IconText {
                             id: clr; anchors.centerIn: parent
-                            icon: "󰆴"; text: root.confirmClear ? "Точно очистити?" : "Очистити"
+                            icon: "󰆴"; text: root.confirmClear ? Tr.t("Точно очистити?") : Tr.t("Очистити")
                             font.family: S.sans; font.pixelSize: S.px(12)
                             color: root.confirmClear || cma.containsMouse ? root.cWarn : root.cSub
                         }
@@ -253,7 +253,7 @@ Scope {
                         Text { font.family: S.sans;
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !search.text.length
-                            text: "Шукати в історії…"
+                            text: Tr.t("Шукати в історії…")
                             color: S.a(S.sub, 0.75); font.pixelSize: S.px(14)
                         }
                     }
@@ -264,10 +264,10 @@ Scope {
                     spacing: 6
                     Repeater {
                         model: [
-                            { name: "Усе", icon: "󰒺" },
-                            { name: "Текст", icon: "󰦨" },
-                            { name: "Зображення", icon: "󰋩" },
-                            { name: "Закріплені", icon: "󰐃" }
+                            { name: Tr.t("Усе"), icon: "󰒺" },
+                            { name: Tr.t("Текст"), icon: "󰦨" },
+                            { name: Tr.t("Зображення"), icon: "󰋩" },
+                            { name: Tr.t("Закріплені"), icon: "󰐃" }
                         ]
                         Rectangle {
                             required property var modelData
@@ -366,9 +366,9 @@ Scope {
                                 font.pixelSize: S.px(11); color: root.cSub
                                 font.family: S.sans
                                 text: root.ago(row.modelData.time) + " · " +
-                                      (row.modelData.thumb ? "файл · " + row.modelData.thumb.split("/").pop()
-                                       : row.isImg ? "зображення · " + root.sizeText(row.modelData.size)
-                                                 : row.modelData.chars + " симв." + (row.modelData.lines > 1 ? " · " + row.modelData.lines + " рядк." : ""))
+                                      (row.modelData.thumb ? Tr.t("файл · ") + row.modelData.thumb.split("/").pop()
+                                       : row.isImg ? Tr.t("зображення · ") + root.sizeText(row.modelData.size)
+                                                 : row.modelData.chars + Tr.t(" симв.") + (row.modelData.lines > 1 ? " · " + row.modelData.lines + Tr.t(" рядк.") : ""))
                             }
                             // кнопки (видно при наведенні / виборі)
                             Row {
@@ -390,7 +390,7 @@ Scope {
                             Icon { anchors.horizontalCenter: parent.horizontalCenter; text: root.query.length ? "󰍉" : "󰅌"; font.pixelSize: 42; color: Qt.rgba(0.6, 0.64, 0.71, 0.5) }
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: root.query.length ? "Нічого не знайдено" : (root.filter === 3 ? "Немає закріплених записів" : "Історія порожня — скопіюй щось")
+                                text: root.query.length ? Tr.t("Нічого не знайдено") : (root.filter === 3 ? Tr.t("Немає закріплених записів") : Tr.t("Історія порожня — скопіюй щось"))
                                 color: root.cSub
                             }
                         }
@@ -403,7 +403,7 @@ Scope {
             Label {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Enter — вставити в буфер · Del — видалити · Ctrl+P — закріпити · Tab — фільтр"
+                text: Tr.t("Enter — вставити в буфер · Del — видалити · Ctrl+P — закріпити · Tab — фільтр")
                 color: S.a(S.sub, 0.75); font.pixelSize: S.px(11)
             }
         }

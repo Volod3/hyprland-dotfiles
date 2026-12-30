@@ -4,6 +4,8 @@ import fcntl
 import subprocess
 import sys
 import time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../wallpapers_QS/tools"))
+from tr import t as tx  # noqa: E402
 
 # одне меню за раз. Раніше другий запуск тихо виходив — і якщо перше меню зависло (Xwayland-меню
 # Hyprland не закриває кліком повз нього), нове вже ніяк не відкривалось. Тепер старе закривається.
@@ -64,12 +66,12 @@ def add(text, icon, shortcut, fn):
     menu.addAction(a)
 
 
-add("Копіювати", "edit-copy", "Ctrl+C", lambda: act("copy_to_clipboard"))
-add("Вставити", "edit-paste", "Ctrl+V", lambda: act("kitten", "smartpaste.py"))
+add(tx("Копіювати"), "edit-copy", "Ctrl+C", lambda: act("copy_to_clipboard"))
+add(tx("Вставити"), "edit-paste", "Ctrl+V", lambda: act("kitten", "smartpaste.py"))
 menu.addSeparator()
-add("Очистити термінал", "edit-clear-all", None, clear_all)
-add("Скинути розмір шрифту", "zoom-original", "Ctrl+Shift+Backspace", lambda: act("change_font_size", "current", "0"))
-add("Перечитати конфіг", "view-refresh", "Ctrl+Shift+F5", lambda: act("load_config_file"))
+add(tx("Очистити термінал"), "edit-clear-all", None, clear_all)
+add(tx("Скинути розмір шрифту"), "zoom-original", "Ctrl+Shift+Backspace", lambda: act("change_font_size", "current", "0"))
+add(tx("Перечитати конфіг"), "view-refresh", "Ctrl+Shift+F5", lambda: act("load_config_file"))
 
 # ── щоб меню ніколи не «висіло» ──
 #  • мишу прибрали з меню на ~1.5 с — закрити

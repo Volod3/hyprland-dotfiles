@@ -38,8 +38,8 @@ Scope {
                 Rectangle { width: 24; height: 24; x: 8; y: 7; radius: 3; color: "#2a1838"; Text { anchors.centerIn: parent; text: cs.flip ? "B" : "A"; color: "#fff1dc"; font.family: S.sans; font.weight: Font.Black; font.pixelSize: 16
                             transform: Scale { origin.x: 6; xScale: body.back ? -1 : 1 } } }
                 Item { x: 40; y: 5; width: 212; height: 30; transform: Scale { origin.x: 106; xScale: body.back ? -1 : 1 }
-                    T { width: 212; y: 0; text: cs.pl && cs.pl.trackTitle ? cs.pl.trackTitle : cs.play ? "Ефір" : "Мікстейп ’84"; color: "#2a1838"; font.pixelSize: 14; font.weight: Font.Bold }
-                    T { width: 212; y: 17; text: cs.pl && cs.pl.trackArtist ? cs.pl.trackArtist : cs.play ? "грає звук" : "увімкни музику"; color: "#8a5a78"; font.pixelSize: 11 } }
+                    T { width: 212; y: 0; text: cs.pl && cs.pl.trackTitle ? cs.pl.trackTitle : cs.play ? Tr.t("Ефір") : Tr.t("Мікстейп ’84"); color: "#2a1838"; font.pixelSize: 14; font.weight: Font.Bold }
+                    T { width: 212; y: 17; text: cs.pl && cs.pl.trackArtist ? cs.pl.trackArtist : cs.play ? Tr.t("грає звук") : Tr.t("увімкни музику"); color: "#8a5a78"; font.pixelSize: 11 } }
                 Rectangle { x: 8; y: 36; width: 244; height: 1; color: "#40a34bd6" }
             }
             // віконце з котушками
@@ -69,6 +69,6 @@ Scope {
                 onWheel: w => Stat.setVol(Stat.vol + (w.angleDelta.y > 0 ? 0.05 : -0.05)) }
         }
         T { anchors.horizontalCenter: parent.horizontalCenter; y: 203; opacity: ma.containsMouse ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 220 } } style: Text.Outline; styleColor: "#90000000"; font.pixelSize: 11
-            text: ma.mouseX < 44 ? "󰒮  попередня" : ma.mouseX > 256 ? "наступна  󰒭" : cs.play ? "клік — пауза, утримай — перевернути" : "клік — грати, утримай — перевернути" }
+            text: ma.mouseX < 44 ? Tr.t("󰒮  попередня") : ma.mouseX > 256 ? Tr.t("наступна  󰒭") : cs.play ? Tr.t("клік — пауза, утримай — перевернути") : Tr.t("клік — грати, утримай — перевернути") }
     }
 }

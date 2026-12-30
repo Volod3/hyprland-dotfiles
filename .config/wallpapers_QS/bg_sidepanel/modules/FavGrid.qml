@@ -23,7 +23,7 @@ Rectangle {
         width: parent.width - 32
         height: 20
         Text {
-            text: "Обране"
+            text: Tr.t("Обране")
             font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(14); font.weight: Skin.headW
             color: fav.theme.text
             anchors.verticalCenter: parent.verticalCenter
@@ -31,7 +31,7 @@ Rectangle {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: fav.apps.length ? "ПКМ — прибрати" : ""
+            text: fav.apps.length ? Tr.t("ПКМ — прибрати") : ""
             font.family: fav.theme.textFont
             font.pixelSize: Skin.px(11)
             color: fav.theme.subtext
@@ -43,7 +43,7 @@ Rectangle {
         x: 16; y: head.y + head.height + 10
         width: parent.width - 32
         wrapMode: Text.Wrap
-        text: "Тут поки порожньо. Натисни ☆ біля програми в пошуку праворуч — і вона з'явиться тут."
+        text: Tr.t("Тут поки порожньо. Натисни ☆ біля програми в пошуку праворуч — і вона з'явиться тут.")
         font.family: fav.theme.textFont
         font.pixelSize: Skin.px(12)
         color: fav.theme.subtext

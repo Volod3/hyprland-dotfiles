@@ -25,6 +25,7 @@ import subprocess
 import sys
 import threading
 import time
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 QS = os.path.join(HOME, ".config/wallpapers_QS")
@@ -355,7 +356,7 @@ def chrome_apply():
         write(CHROME_FLAGS, txt)
         log("chrome-flags.conf оновлено")
         if sh(["pgrep", "-x", "chrome"]).strip():
-            notify("normal", "google-chrome", "Chrome: нові налаштування", "діють після перезапуску Chrome")
+            notify("normal", "google-chrome", tx("Chrome: нові налаштування"), tx("діють після перезапуску Chrome"))
 
 
 # ── NVIDIA повністю вимкнена в «Економії» (/usr/local/bin/dgpu-power через sudo без пароля) ──
@@ -377,15 +378,15 @@ def dgpu_broken():
 def dgpu_check_after_on(bs=None):
     if dgpu_broken():
         log("NVIDIA на шині, але без DRM — потрібне перезавантаження")
-        notify("critical", "video-display", "NVIDIA недоступна до перезавантаження",
-               "минуле вимкнення не вдалося (карту тримала програма). Перезавантаж ноутбук — перелогіну замало")
+        notify("critical", "video-display", tx("NVIDIA недоступна до перезавантаження"),
+               tx("минуле вимкнення не вдалося (карту тримала програма). Перезавантаж ноутбук — перелогіну замало"))
 
 
 def dgpu(action):
     if not os.path.exists(DGPU):
         return "missing"
     if action == "off" and uptime_s() < 120:
-        return "busy: щойно завантажилась система (Ollama, Xwayland ще відкривають відеокарту)"
+        return tx("busy: щойно завантажилась система (Ollama, Xwayland ще відкривають відеокарту)")
     out = sh(["sudo", "-n", DGPU] + action.split(), timeout=15).strip()
     return out or "error"
 
@@ -393,15 +394,15 @@ def dgpu(action):
 def dgpu_busy_notify(r):
     """NVIDIA не вимкнулась — сказати, хто тримає і що робити (раз на той самий список)."""
     who = r[5:].strip()
-    if not who or who.startswith("щойно"):
+    if not who or r == tx("busy: щойно завантажилась система (Ollama, Xwayland ще відкривають відеокарту)"):
         return
     names = set(who.split())
     session = names & {"Hyprland", "Xwayland", "hyprpaper", "hyprpolkitagent", "systemd", "systemd-logind"}
     if session:
-        body = "її тримає сам сеанс (%s). Вийди із сеансу й зайди знову — після цього вимикатиметься" % ", ".join(sorted(session))
+        body = tx("її тримає сам сеанс (%s). Вийди із сеансу й зайди знову — після цього вимикатиметься") % ", ".join(sorted(session))
     else:
-        body = "її тримає: %s. Закрий цю програму — вимкнеться сама" % who
-    notify("normal", "video-display", "NVIDIA не вимкнулась", body)
+        body = tx("її тримає: %s. Закрий цю програму — вимкнеться сама") % who
+    notify("normal", "video-display", tx("NVIDIA не вимкнулась"), body)
 
 
 def dgpu_eco_apply(st):
@@ -516,7 +517,7 @@ def eco_on():
     perf_apply()
     ambilight_apply()
     if not BOOTING:                     # при старті служби (вхід у сеанс, перезапуск) — без спливаючого повідомлення
-        osd_event("eco", "Економія", "60 Гц · без ефектів · без турбобусту")
+        osd_event("eco", tx("Економія"), tx("60 Гц · без ефектів · без турбобусту"))
     log("ECO ON")
 
 
@@ -569,8 +570,8 @@ def eco_off():
         r = dgpu("on")
         log("NVIDIA увімкнено" if r == "on" else "NVIDIA: не вдалося ввімкнути (%s)" % r)
         if r != "on":
-            notify("normal", "video-display", "NVIDIA не ввімкнулась",
-                   "перезавантаж ноутбук" if "Xorg" not in r else "екран входу (Xorg) заважає — перезавантаж ноутбук")
+            notify("normal", "video-display", tx("NVIDIA не ввімкнулась"),
+                   tx("перезавантаж ноутбук") if "Xorg" not in r else tx("екран входу (Xorg) заважає — перезавантаж ноутбук"))
     if not dgpu_want_off():
         dgpu_check_after_on()             # вийшли з «Економії», а карта зламана — сказати, що треба перезавантаження
     if st.get("blur") is not None:
@@ -654,7 +655,7 @@ def batt_apply(bs, force=False):
         if write(p, want):
             log("ліміт заряду → %d%%" % want)
         else:
-            bs["error"] = "немає прав на запис " + p
+            bs["error"] = tx("немає прав на запис ") + p
             return
     bs.pop("error", None)
 
@@ -701,14 +702,14 @@ def tick(bs, dt, resumed=False):
     if not ac and capacity() <= 1 and cfg("power.critical_action") != "none" and not game_active():
         if time.time() - bs.get("zero_try", 0) > 120:
             bs["zero_try"] = time.time()
-            poweroff_soon("заряд на нулі")
+            poweroff_soon(tx("заряд на нулі"))
     low = int(cfg("power.low_battery") or 0)
     if not ac and low > 0 and capacity() <= low and not bs.get("low_done") and not game_active():
         bs["low_done"] = True
         if profile() != "power-saver":
             set_profile("power-saver")
-            sh(["notify-send", "-u", "normal", "-a", "Живлення", "-i", "battery-caution", "Батарея %d%%" % capacity(),
-                "Увімкнено економію. Повернути: клік по батареї → «Баланс»"])
+            sh(["notify-send", "-u", "normal", "-a", tx("Живлення"), "-i", "battery-caution", tx("Батарея %d%%") % capacity(),
+                tx("Увімкнено економію. Повернути: клік по батареї → «Баланс»")])
     dgpu_policy_apply(bs, force=(was is not None and was != ac))
     # після сну і при підключенні / відключенні зарядки прошивка скидає ліміт — записуємо заново
     batt_apply(bs, force=resumed or (was is not None and was != ac))
@@ -717,7 +718,7 @@ def tick(bs, dt, resumed=False):
 
 
 def notify(urgency, icon, title, body):
-    sh(["notify-send", "-u", urgency, "-a", "Батарея", "-i", icon, title, body])
+    sh(["notify-send", "-u", urgency, "-a", tx("Батарея"), "-i", icon, title, body])
 
 
 def full_level(bs):
@@ -737,18 +738,18 @@ def battery_alerts(bs, ac):
         # а «Not charging» одразу після підключення давало «Заряджено до 55%».
         if (cap >= lim or (status == "Full" and cap >= lim - 2)) and full_level(bs) < lim:
             bs["full_notified"] = lim
-            notify("low", "battery-full-charged", "Заряджено до %d%%" % min(cap, lim), "Можна від'єднати зарядку")
+            notify("low", "battery-full-charged", tx("Заряджено до %d%%") % min(cap, lim), tx("Можна від'єднати зарядку"))
         return
     if full_level(bs) and cap <= full_level(bs) - 10:      # справді розрядився — наступна зарядка знову повідомить
         bs["full_notified"] = 0
     last = bs.get("alert", 100)                 # найнижчий рівень, про який уже повідомили
     for lvl, urg, icon, title, body in (
-            (3, "critical", "battery-empty", "Заряд %d%% — переводжу в сон", "щоб не втратити роботу. Підключи зарядку")
+            (3, "critical", "battery-empty", tx("Заряд %d%% — переводжу в сон"), tx("щоб не втратити роботу. Підключи зарядку"))
              if cfg("power.critical_action") != "poweroff" else
-            (3, "critical", "battery-empty", "Заряд %d%% — вимикаю ноутбук", "через 30 с. Підключи зарядку, щоб скасувати"),
-            (5, "critical", "battery-caution", "Заряд %d%% — ноутбук скоро вимкнеться", "підключи зарядку зараз"),
-            (10, "critical", "battery-caution", "Критично низький заряд: %d%%", "підключи зарядку"),
-            (20, "normal", "battery-low", "Низький заряд: %d%%", "варто підключити зарядку")):
+            (3, "critical", "battery-empty", tx("Заряд %d%% — вимикаю ноутбук"), tx("через 30 с. Підключи зарядку, щоб скасувати")),
+            (5, "critical", "battery-caution", tx("Заряд %d%% — ноутбук скоро вимкнеться"), tx("підключи зарядку зараз")),
+            (10, "critical", "battery-caution", tx("Критично низький заряд: %d%%"), tx("підключи зарядку")),
+            (20, "normal", "battery-low", tx("Низький заряд: %d%%"), tx("варто підключити зарядку"))):
         if cap <= lvl and last > lvl:
             bs["alert"] = lvl
             notify(urg, icon, title % cap, body)
@@ -762,13 +763,13 @@ def battery_alerts(bs, ac):
 def poweroff_soon(why):
     """Штатне вимкнення через 30 с (підключили зарядку — скасовано). Краще, ніж батарея вимкне все сама."""
     log("критичний заряд %d%% — %s, вимикаю через 30 с" % (capacity(), why))
-    notify("critical", "battery-empty", "Вимикаю ноутбук через 30 с", "батарея на нулі. Підключи зарядку, щоб скасувати")
-    osd_event("error", "Вимкнення через 30 с", "підключи зарядку, щоб скасувати")
+    notify("critical", "battery-empty", tx("Вимикаю ноутбук через 30 с"), tx("батарея на нулі. Підключи зарядку, щоб скасувати"))
+    osd_event("error", tx("Вимкнення через 30 с"), tx("підключи зарядку, щоб скасувати"))
     for _ in range(30):
         time.sleep(1)
         if on_ac():
             log("зарядку підключено — вимкнення скасовано")
-            notify("normal", "battery-caution", "Вимкнення скасовано", "зарядка підключена")
+            notify("normal", "battery-caution", tx("Вимкнення скасовано"), tx("зарядка підключена"))
             return
     sh(["systemctl", "poweroff"])
 
@@ -779,7 +780,7 @@ def critical_action(cap):
     Тож якщо сон не втримався — штатно вимикаємо, поки батарея не вимкнула все сама."""
 
     if cfg("power.critical_action") == "poweroff":
-        poweroff_soon("так у налаштуваннях")
+        poweroff_soon(tx("так у налаштуваннях"))
         return
     log("критичний заряд %d%% — сон" % cap)
     time.sleep(8)                     # дати побачити повідомлення
@@ -790,7 +791,7 @@ def critical_action(cap):
     time.sleep(5)
     slept = (time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()) - slept0
     if not on_ac() and slept < 60:
-        poweroff_soon("сон не тримається (прокинувся за %d с)" % slept)
+        poweroff_soon(tx("сон не тримається (прокинувся за %d с)") % slept)
 
 
 def apply_all():
@@ -832,7 +833,7 @@ def profile_monitor():
                     time.sleep(0.3)
                     p = m.group(1) if m else profile()
                     if p and p != "power-saver" and not game_active():
-                        osd_event("info", "Режим живлення: " + {"balanced": "Баланс", "performance": "Потужність"}.get(p, p), "")
+                        osd_event("info", tx("Режим живлення: ") + {"balanced": tx("Баланс"), "performance": tx("Потужність")}.get(p, p), "")
                     sync_profile(p)
         except Exception as e:  # noqa: BLE001
             log(f"profile_monitor: {e}")

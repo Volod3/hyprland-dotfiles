@@ -13,6 +13,7 @@
 Меню з анімаціями — Pause/Break (bg_themes), а також Win+I → «Теми».
 """
 import json, os, re, subprocess, sys
+from tr import lang, t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 QS = os.path.join(HOME, ".config/wallpapers_QS")
@@ -80,7 +81,7 @@ def ensure_art(t):
             return subprocess.run(cmd, capture_output=True, timeout=timeout).returncode == 0
         except (OSError, subprocess.TimeoutExpired):
             return False
-    run(["notify-send", "-a", "Теми", t["name"], "Завантажую шпалери зі Steam — це лише раз"])
+    run(["notify-send", "-a", tx("Теми"), tx(t["name"]), tx("Завантажую шпалери зі Steam — це лише раз")])
     if not any(quiet([py, "-c", "import cv2"], 30) for py in (vpy, "python3")):
         if os.path.exists(vpy) or quiet(["python3", "-m", "venv", "--system-site-packages", venv], 120):
             quiet([vpy, "-m", "pip", "install", "-q", "--retries", "5", "opencv-python-headless"], 600)
@@ -90,7 +91,7 @@ def ensure_art(t):
                 return True
         except (OSError, subprocess.TimeoutExpired):
             pass
-    run(["notify-send", "-a", "Теми", t["name"], "Не вдалося завантажити шпалери зі Steam — перевір інтернет і вибери тему ще раз"])
+    run(["notify-send", "-a", tx("Теми"), tx(t["name"]), tx("Не вдалося завантажити шпалери зі Steam — перевір інтернет і вибери тему ще раз")])
     return False
 
 
@@ -160,7 +161,7 @@ def apply_sddm(t):
         os.replace(bg + ".tmp", bg)
         conf = os.path.join(SDDM, "sddm.conf")
         write(conf, "[General]\nbackground=%s\n" % bg + "".join("%s=%s\n" % (k, p[k]) for k in ("bg", "accent", "text", "sub", "warn", "onAccent"))
-              + "signal=%s\ndim=%s\n" % (p.get("signal", "#d71921"), "0" if t["id"] == "nothing" else "0.45"))
+              + "signal=%s\ndim=%s\nlang=%s\n" % (p.get("signal", "#d71921"), "0" if t["id"] == "nothing" else "0.45", lang()))
         os.chmod(conf, 0o644)
     except OSError as e:
         print("SDDM:", e, file=sys.stderr)

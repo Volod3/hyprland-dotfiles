@@ -1672,7 +1672,7 @@ PanelWindow {
             win.sfx("onAnswer")
         }
         function onFailed(reason) { win.say("Error: " + reason, 9000) }
-        function onSearching(q) { win.say(q.length ? "🔎 шукаю: " + q + "…" : "🔎 читаю сторінку…", 120000) }
+        function onSearching(q) { win.say(q.length ? Tr.t("🔎 шукаю: ") + q + "…" : Tr.t("🔎 читаю сторінку…"), 120000) }
     }
 
     // іноді щось каже сама (brain.chatter.enabled)

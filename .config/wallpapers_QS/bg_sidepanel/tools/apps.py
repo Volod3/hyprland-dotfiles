@@ -23,6 +23,14 @@ import re
 import sys
 
 HOME = os.path.expanduser("~")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../tools"))
+try:
+    from tr import lang
+    LANG = lang()
+except Exception:
+    LANG = "uk"
+# мова інтерфейсу → англійська → без позначки
+LOCS = {"uk": ("uk", "uk_UA"), "ru": ("ru", "ru_RU")}.get(LANG, ()) + ("en", "en_US")
 
 APP_DIRS = [
     os.path.join(HOME, ".local/share/applications"),
@@ -221,8 +229,8 @@ def resolve_icon(icon, icon_id=""):
 
 
 def localized(data, key):
-    """Name[uk] → Name[en] → Name."""
-    for loc in ("uk", "uk_UA", "en", "en_US"):
+    """Name[мова інтерфейсу] → Name[en] → Name."""
+    for loc in LOCS:
         v = data.get("%s[%s]" % (key, loc))
         if v:
             return _unescape(v), loc
@@ -275,7 +283,7 @@ def collect():
             comment, _ = localized(data, "Comment")
 
             kw = []
-            for suffix in ("uk", "uk_UA", "en", "en_US", ""):
+            for suffix in LOCS + ("",):
                 k = "Keywords[%s]" % suffix if suffix else "Keywords"
                 if data.get(k):
                     kw = _split_list(data[k])

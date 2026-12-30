@@ -17,6 +17,15 @@ Rectangle {
     readonly property color cRed: config.signal || "#d71921"
     readonly property color cLine: Qt.tint(cBg, Qt.rgba(1, 1, 1, 0.16))
     readonly property string icon: "JetBrainsMono Nerd Font"
+    // мова — з налаштувань користувача (tools/theme пише lang у sddm.conf); інакше — системна
+    readonly property string lang: ["uk", "en", "ru"].includes(String(config.lang)) ? config.lang : ["uk", "ru"].includes(Qt.locale().name.slice(0, 2)) ? Qt.locale().name.slice(0, 2) : "en"
+    readonly property int li: ["uk", "en", "ru"].indexOf(lang)
+    readonly property var days: [["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ["воскресенье", "понедельник", "вторник", "среда", "четверг", "пятница", "суббота"]][li]
+    readonly property var months: [["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]][li]
+    readonly property string sPass: ["Пароль", "Password", "Пароль"][li]
+    readonly property string sWrong: ["Неправильний пароль", "Wrong password", "Неверный пароль"][li]
+    readonly property string sCaps: ["Увімкнено Caps Lock", "Caps Lock is on", "Включён Caps Lock"][li]
+    readonly property string sSure: ["Точно?", "Sure?", "Точно?"][li]
     color: cBg
     FontLoader { id: fSans; source: "assets/Onest.ttf" }
     FontLoader { id: fDoto; source: "assets/Doto.ttf" }
@@ -87,7 +96,7 @@ Rectangle {
     function login() { if (busy) return; busy = true; msg = ""; sddm.login(userName, field.text, sessionIndex) }
     Connections {
         target: sddm
-        function onLoginFailed() { root.busy = false; root.msg = "Неправильний пароль"; field.text = ""; shake.restart(); field.forceActiveFocus() }
+        function onLoginFailed() { root.busy = false; root.msg = root.sWrong; field.text = ""; shake.restart(); field.forceActiveFocus() }
         function onLoginSucceeded() { leave.start() }
     }
     Timer { interval: 150; repeat: true; running: true; property int n: 0; onTriggered: { field.forceActiveFocus(); if (++n >= 10) stop() } }
@@ -112,8 +121,7 @@ Rectangle {
         }
         Text {
             x: 8 - 30 * (1 - root.st(0.24, 0.9)); opacity: root.st(0.24, 0.85); color: root.cText; font.family: fHead.name; font.variableAxes: ({ "ELSH": 2, "ELGR": 1 }); font.pixelSize: 38; font.weight: Font.Medium
-            text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
-                    const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+            text: { const d = root.days, m = root.months
                     return d[clk.now.getDay()] + ", " + clk.now.getDate() + " " + m[clk.now.getMonth()] }
         }
     }
@@ -174,7 +182,7 @@ Rectangle {
                                  [Qt.Key_Right]: "6", [Qt.Key_Home]: "7", [Qt.Key_Up]: "8", [Qt.Key_PageUp]: "9", [Qt.Key_Delete]: "." })[e.key]
                     if (m !== undefined) { field.insert(field.cursorPosition, m); e.accepted = true }
                 }
-                Text { visible: !field.text; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "Пароль"; color: root.cSub; font: field.font }
+                Text { visible: !field.text; height: parent.height; verticalAlignment: Text.AlignVCenter; text: root.sPass; color: root.cSub; font: field.font }
             }
             Rectangle {
                 anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
@@ -188,7 +196,7 @@ Rectangle {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; height: 18
-            text: root.msg || (keyboard.capsLock ? "Увімкнено Caps Lock" : "")
+            text: root.msg || (keyboard.capsLock ? root.sCaps : "")
             color: root.cWarn; font.family: fSans.name; font.pixelSize: 13
         }
     }
@@ -220,8 +228,8 @@ Rectangle {
     Row {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 32; anchors.bottomMargin: 32 - 60 * (1 - root.st(0.45, 1)); opacity: root.st(0.45, 0.9); spacing: 10
         Pill { visible: sddm.canSuspend; ic: "󰤄"; onClicked: sddm.suspend() }
-        Pill { visible: sddm.canReboot; ic: "󰜉"; hot: root.confirm === "r"; label: hot ? "Точно?" : ""; onClicked: { if (hot) sddm.reboot(); else { root.confirm = "r"; confirmReset.restart() } } }
-        Pill { visible: sddm.canPowerOff; ic: "󰐥"; hot: root.confirm === "p"; label: hot ? "Точно?" : ""; onClicked: { if (hot) sddm.powerOff(); else { root.confirm = "p"; confirmReset.restart() } } }
+        Pill { visible: sddm.canReboot; ic: "󰜉"; hot: root.confirm === "r"; label: hot ? root.sSure : ""; onClicked: { if (hot) sddm.reboot(); else { root.confirm = "r"; confirmReset.restart() } } }
+        Pill { visible: sddm.canPowerOff; ic: "󰐥"; hot: root.confirm === "p"; label: hot ? root.sSure : ""; onClicked: { if (hot) sddm.powerOff(); else { root.confirm = "p"; confirmReset.restart() } } }
     }
     Rectangle { id: fade; anchors.fill: parent; color: "#000000"; opacity: 0; z: 10 }
     ParallelAnimation { id: leave

@@ -14,3 +14,4 @@ Cascade 1.0 Cascade.qml
 singleton Skin 1.0 Skin.qml
 singleton Distro 1.0 Distro.qml
 VoltixLogo 1.0 VoltixLogo.qml
+singleton Tr 1.0 Tr.qml

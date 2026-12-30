@@ -12,6 +12,7 @@
 Згорнуті вікна живуть у спецстолі special:minimized; список — ~/.cache/minimized.json.
 """
 import json, os, re, subprocess, sys
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 STATE = os.path.expanduser("~/.cache/minimized.json")
 SPECIAL = "special:minimized"
@@ -137,7 +138,7 @@ def waybar():
     if not lst:
         print(json.dumps({"text": "", "class": "empty", "tooltip": ""}))
         return 0
-    tip = "Згорнуті вікна (клік — повернути останнє, ПКМ — список):\n" + "\n".join("• " + (e.get("title") or e.get("class"))[:60] for e in reversed(lst))
+    tip = tx("Згорнуті вікна (клік — повернути останнє, ПКМ — список):\n") + "\n".join("• " + (e.get("title") or e.get("class"))[:60] for e in reversed(lst))
     print(json.dumps({"text": "󰖰 %d" % len(lst), "class": "has", "tooltip": tip}, ensure_ascii=False))
     return 0
 
@@ -147,7 +148,7 @@ def menu():
     if not lst:
         return 1
     rows = ["%d. %s — %s" % (i + 1, (e.get("title") or "")[:70], e.get("class", "")) for i, e in enumerate(lst)]
-    r = subprocess.run(["wofi", "--dmenu", "--prompt", "Повернути вікно", "-i"], input="\n".join(rows),
+    r = subprocess.run(["wofi", "--dmenu", "--prompt", tx("Повернути вікно"), "-i"], input="\n".join(rows),
                        capture_output=True, text=True)
     sel = r.stdout.strip()
     if not sel:

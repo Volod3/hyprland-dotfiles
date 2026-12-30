@@ -94,12 +94,12 @@ ShellRoot {
             if (result === PamResult.Success) { Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "unlock"]); root.unlockNow(); return }
             Quickshell.execDetached([Quickshell.env("HOME") + "/.config/wallpapers_QS/tools/sfx", "error"])
             root.fails++
-            root.msg = result === PamResult.MaxTries ? "Забагато спроб — зачекай трохи" : "Неправильний пароль"
+            root.msg = result === PamResult.MaxTries ? Tr.t("Забагато спроб — зачекай трохи") : Tr.t("Неправильний пароль")
             root.shake()
         }
-        onError: (e) => { root.busy = false; root.pw = ""; root.msg = "Помилка перевірки пароля"; root.shake() }
+        onError: (e) => { root.busy = false; root.pw = ""; root.msg = Tr.t("Помилка перевірки пароля"); root.shake() }
     }
-    Timer { id: previewCheck; interval: 600; onTriggered: { root.busy = false; root.msg = "Перегляд: пароль не перевіряється"; root.shake() } }
+    Timer { id: previewCheck; interval: 600; onTriggered: { root.busy = false; root.msg = Tr.t("Перегляд: пароль не перевіряється"); root.shake() } }
 
     // заряд батареї для рядка внизу
     property string battery: ""
@@ -194,8 +194,8 @@ ShellRoot {
                 }
                 Text {
                     x: 8 - 30 * (1 - v.st(0.24, 0.9)); opacity: v.st(0.24, 0.85); color: tc.text; font.family: root.fHead; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(28); font.weight: Skin.headW
-                    text: { const d = ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"]
-                            const m = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+                    text: { const d = [Tr.t("неділя"), Tr.t("понеділок"), Tr.t("вівторок"), Tr.t("середа"), Tr.t("четвер"), Tr.t("п’ятниця"), Tr.t("субота")]
+                            const m = [Tr.t("січня"), Tr.t("лютого"), Tr.t("березня"), Tr.t("квітня"), Tr.t("травня"), Tr.t("червня"), Tr.t("липня"), Tr.t("серпня"), Tr.t("вересня"), Tr.t("жовтня"), Tr.t("листопада"), Tr.t("грудня")]
                             return d[clk.date.getDay()] + ", " + clk.date.getDate() + " " + m[clk.date.getMonth()] }
                 }
             }
@@ -245,7 +245,7 @@ ShellRoot {
                         onAccepted: root.submit(text)
                         Keys.onEscapePressed: { if (!root.filmOver) root.skipFilm(); else if (root.preview) Qt.quit(); else text = "" }
                         Keys.onPressed: e => { root.skipFilm(); const k = v.kp(e); if (k !== undefined) { field.insert(field.cursorPosition, k); e.accepted = true } }
-                        Text { visible: !field.text.length; height: parent.height; verticalAlignment: Text.AlignVCenter; text: "Пароль"; color: tc.sub; font: field.font }
+                        Text { visible: !field.text.length; height: parent.height; verticalAlignment: Text.AlignVCenter; text: Tr.t("Пароль"); color: tc.sub; font: field.font }
                     }
                     Rectangle {
                         anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter
@@ -260,7 +260,7 @@ ShellRoot {
                 Text { anchors.horizontalCenter: parent.horizontalCenter; height: 18; text: root.msg; color: tc.warn; font.family: root.fSans; font.pixelSize: 13; opacity: root.msg.length ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 240 } } }
             }
             Text { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 36; opacity: v.st(0.5, 1)
-                   text: (root.preview ? "Esc — закрити    " : "") + (root.battery.length ? "󰁹  " + root.battery + "%" : ""); color: tc.text; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                   text: (root.preview ? Tr.t("Esc — закрити    ") : "") + (root.battery.length ? "󰁹  " + root.battery + "%" : ""); color: tc.text; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
         }
         Loader {                                                        // фільм лежить зверху й розчиняється; звук дограє сам
             id: filmL

@@ -140,7 +140,7 @@ Variants {
             }
         }
         component BarText: Text {
-            readonly property bool led: S.nothing && !S.user["ui.font_bar"] && !/[а-яіїєґ]/i.test(text)      // Nothing: цифри з крапок
+            readonly property bool led: S.nothing && !S.user["ui.font_bar"] && !/[а-яёіїєґ]/i.test(text)      // Nothing: цифри з крапок
             color: S.text; font.family: led ? "Doto" : S.barFont; font.pixelSize: bar.u(led ? 18 : 15 * (S.user["ui.font_bar"] ? 1 : Skin.sansK)); font.weight: led ? Font.Black : S.barFont.startsWith("JetBrains") ? Font.ExtraBold : S.barFont === "Fira Sans Condensed" || S.barFont === "Play" ? Font.Bold : 640; font.features: ({ "tnum": 1 })
             textFormat: Text.PlainText; verticalAlignment: Text.AlignVCenter
         }
@@ -199,7 +199,7 @@ Variants {
                     icon: "󰖰"; text: String(wins.length); tint: S.accent
                     onClicked: m => {
                         if (m.button === Qt.LeftButton && wins.length === 1) { Sh.tool(["minimize", "restore"]); return }
-                        Sh.menu("min", "Згорнуті вікна", wins.map(w => ({ icon: "󰖯", text: w.title, act: () => Sh.tool(["minimize", "restore", w.address]) })), mapToItem(null, 0, 0).x)
+                        Sh.menu("min", Tr.t("Згорнуті вікна"), wins.map(w => ({ icon: "󰖯", text: w.title, act: () => Sh.tool(["minimize", "restore", w.address]) })), mapToItem(null, 0, 0).x)
                     }
                 }
             }
@@ -355,7 +355,7 @@ Variants {
                 Cell {
                     SystemClock { id: clk; precision: S.user["time.clock"] === "hms" ? SystemClock.Seconds : SystemClock.Minutes }
                     icon: "󰥔"
-                    text: (S.user["time.clock"] === "date" ? ["нд", "пн", "вт", "ср", "чт", "пт", "сб"][clk.date.getDay()] + " " + Qt.formatDateTime(clk.date, "dd.MM") : "")
+                    text: (S.user["time.clock"] === "date" ? [Tr.t("нд"), Tr.t("пн"), Tr.t("вт"), Tr.t("ср"), Tr.t("чт"), Tr.t("пт"), Tr.t("сб")][clk.date.getDay()] + " " + Qt.formatDateTime(clk.date, "dd.MM") : "")
                     time: Qt.formatDateTime(clk.date, S.user["time.clock"] === "hms" ? "HH:mm:ss" : "HH:mm")
                     onClicked: Sh.popup("cal")
                 }

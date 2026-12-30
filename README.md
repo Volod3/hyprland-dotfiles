@@ -42,9 +42,11 @@ curl -fsSL https://raw.githubusercontent.com/Volod3/hyprland-dotfiles/main/insta
 | Без екрана входу й служб | `… \| bash -s -- --no-login` |
 | Спершу прочитати | `git clone --depth 1 https://github.com/Volod3/hyprland-dotfiles && less hyprland-dotfiles/install.sh` |
 
+**Мови:** українська, англійська й російська. Оболонка бере мову системи (якщо вона інша — англійську); перемкнути можна будь-коли в `Win+I` → «Мова, дата й час», без перезапуску. Переклади лежать у `.config/wallpapers_QS/i18n/`, перевірка нових текстів — `tools/tr.py check`.
+
 Свої зміни до Hyprland пиши в `~/.config/hypr/custom.lua`: оновлення цей файл не чіпає. Журнал встановлення — `~/.local/state/voltix/install.log`.
 
-**English.** On Arch Linux (or a derivative) run the command above as a normal user, reboot and log in: you land in Voltix. It uses only official packages, backs up your old configs to `~/.config-backup-<date>`, and `~/.local/share/voltix/install.sh --restore` undoes it. Run the same command again to update. The interface itself is in Ukrainian.
+**English.** On Arch Linux (or a derivative) run the command above as a normal user, reboot and log in: you land in Voltix. It uses only official packages, backs up your old configs to `~/.config-backup-<date>`, and `~/.local/share/voltix/install.sh --restore` undoes it. Run the same command again to update. The interface speaks English, Ukrainian and Russian: it follows your system language, and you can switch it any time in `Win+I` → “Language and time”.
 
 ## Інтерфейс
 

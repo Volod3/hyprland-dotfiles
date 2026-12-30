@@ -8,6 +8,7 @@
   shot save ФАЙЛ X Y W H вирізати із замороженого (пікселі)
 """
 import json, os, subprocess, sys, time
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 QS = os.path.join(HOME, ".config/wallpapers_QS")
@@ -24,13 +25,15 @@ def folder():
         base = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=2).stdout.strip()
     except OSError:
         base = ""
-    d = os.path.join(base or os.path.join(HOME, "Картинки"), "Знімки вікон")
+    d = os.path.join(base or os.path.join(HOME, "Картинки"), "Знімки вікон")      # уже є така тека — лишаємось у ній за будь-якої мови
+    if not os.path.isdir(d):
+        d = os.path.join(os.path.dirname(d), tx("Знімки вікон"))
     os.makedirs(d, exist_ok=True)
     return d
 
 
 def out_path():
-    p = os.path.join(folder(), time.strftime("Знімок_%Y-%m-%d_%H-%M-%S"))
+    p = os.path.join(folder(), time.strftime(tx("Знімок") + "_%Y-%m-%d_%H-%M-%S"))
     n, q = 1, p + ".png"
     while os.path.exists(q):
         n += 1; q = "%s_%d.png" % (p, n)
@@ -59,8 +62,8 @@ def done(path):
     os.setsid()
     from PIL import Image
     w, h = Image.open(path).size
-    r = subprocess.run(["notify-send", "-a", "Знімок екрана", "-i", path, "-t", "6000", "-A", "default=Відкрити", "-A", "dir=У теці", "-A", "del=Видалити",
-                        "Знімок скопійовано" if copied else "Знімок збережено, але не скопійовано", "%d × %d · вставити — Ctrl+V, історія — Win+V" % (w, h)], capture_output=True, text=True, timeout=600).stdout.strip()
+    r = subprocess.run(["notify-send", "-a", tx("Знімок екрана"), "-i", path, "-t", "6000", "-A", tx("default=Відкрити"), "-A", tx("dir=У теці"), "-A", tx("del=Видалити"),
+                        tx("Знімок скопійовано") if copied else tx("Знімок збережено, але не скопійовано"), tx("%d × %d · вставити — Ctrl+V, історія — Win+V") % (w, h)], capture_output=True, text=True, timeout=600).stdout.strip()
     if r == "default":
         subprocess.Popen(["xdg-open", path], start_new_session=True)
     elif r == "dir":

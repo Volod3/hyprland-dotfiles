@@ -30,6 +30,7 @@ import socket
 import subprocess
 import sys
 import time
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 QS = os.path.join(HOME, ".config/wallpapers_QS")
@@ -354,12 +355,12 @@ def on(manual=False, pids=None):
     freed = freed_mb(before, set(sh(["pgrep", "-x", "hyprpaper"]).split()) - paper)
     log("звільнено %d МБ" % freed)
     sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
-        "Ігровий режим", ("звільнено %d МБ · " % freed if freed else "") + "ефекти вимкнено · «Потужність»"])
+        tx("Ігровий режим"), (tx("звільнено %d МБ · ") % freed if freed else "") + tx("ефекти вимкнено · «Потужність»")])
     log("ON" + (" (вручну)" if manual else "") + " · притишено програм: %d" % len(st.get("quiet") or {}))
     if on_nvidia(pids) is False and cfg("gpu.games", True):
         log("гра працює на вбудованій відеокарті")
-        sh(["notify-send", "-a", "Ігровий режим", "-i", "input-gaming", "Гра працює на слабшій, вбудованій відеокарті",
-            "Закрий Steam і відкрий його з меню програм — тоді ігри підуть на NVIDIA."])
+        sh(["notify-send", "-a", tx("Ігровий режим"), "-i", "input-gaming", tx("Гра працює на слабшій, вбудованій відеокарті"),
+            tx("Закрий Steam і відкрий його з меню програм — тоді ігри підуть на NVIDIA.")])
 
 
 def off():
@@ -394,7 +395,7 @@ def off():
     # 60 Гц від батареї та Ambilight від батареї
     spawn([os.path.join(QS, "tools/powerd"), "apply"])
     sh(["qs", "-p", os.path.join(HOME, ".config/wallpapers_QS/nshell/shell.qml"), "ipc", "call", "osd", "event", "game",
-        "Ігровий режим вимкнено", "пет, шпалери й ефекти повернулись"])
+        tx("Ігровий режим вимкнено"), tx("пет, шпалери й ефекти повернулись")])
     log("OFF")
 
 

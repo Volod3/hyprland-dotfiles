@@ -90,7 +90,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !search.text.length
-                text: "Пошук програм…"
+                text: Tr.t("Пошук програм…")
                 font: search.font
                 color: box.theme.subtext
             }
@@ -100,7 +100,7 @@ Rectangle {
     Text {
         id: countLabel
         x: 22; y: field.y + field.height + 10
-        text: search.text.length ? ("Знайдено: " + box.filtered.length) : ("Усі програми · " + box.apps.length)
+        text: search.text.length ? (Tr.t("Знайдено: ") + box.filtered.length) : (Tr.t("Усі програми · ") + box.apps.length)
         font.family: box.theme.textFont
         font.pixelSize: Skin.px(11)
         color: box.theme.subtext
@@ -108,7 +108,7 @@ Rectangle {
     Text {
         anchors.right: parent.right; anchors.rightMargin: 22
         y: countLabel.y
-        text: "☆ — в обране панелі"
+        text: Tr.t("☆ — в обране панелі")
         font.family: box.theme.textFont
         font.pixelSize: Skin.px(11)
         color: box.theme.subtext
@@ -121,7 +121,7 @@ Rectangle {
         const seen = ({})
         for (let i = 0; i < filtered.length; i++) {
             let c = (filtered[i].name || "?").charAt(0).toUpperCase()
-            if (!/[A-ZА-ЯІЇЄҐ]/.test(c)) c = "#"
+            if (!/[A-ZА-ЯЁІЇЄҐ]/.test(c)) c = "#"
             if (!seen[c]) { seen[c] = true; out.push({ l: c, i: i }) }
         }
         return out

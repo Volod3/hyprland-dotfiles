@@ -10,7 +10,7 @@ Item {
     id: fi
     property string qsDir: ""
     property string theme: "sky"
-    property string name: "друже"
+    property string name: Tr.t("друже")
     property string font: "Geologica"
     property string font2: "Geologica"
     property color accent: "#ffd9ec"
@@ -62,7 +62,7 @@ Item {
     }
     Text {                                   // підказка — лише на початку й тихо
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 30
-        text: "будь-яка клавіша — пропустити"; color: "#ffffff"; font.family: fi.font2; font.pixelSize: 13
+        text: Tr.t("будь-яка клавіша — пропустити"); color: "#ffffff"; font.family: fi.font2; font.pixelSize: 13
         opacity: 0
         SequentialAnimation on opacity {
             PauseAnimation { duration: 700 } NumberAnimation { to: 0.45; duration: 600 } PauseAnimation { duration: 2000 } NumberAnimation { to: 0; duration: 500 }

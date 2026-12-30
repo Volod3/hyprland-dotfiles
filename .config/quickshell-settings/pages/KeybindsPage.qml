@@ -13,10 +13,11 @@ Item {
     signal goBack()
 
     function plural(n) {
+        if (Tr.lang === "en") return n === 1 ? "shortcut" : "shortcuts";
         var m10 = n % 10, m100 = n % 100;
-        if (m10 === 1 && m100 !== 11) return "комбінація";
-        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "комбінації";
-        return "комбінацій";
+        if (m10 === 1 && m100 !== 11) return Tr.t("комбінація");
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return Tr.t("комбінації");
+        return Tr.t("комбінацій");
     }
 
     function rebuild() {
@@ -115,7 +116,7 @@ Item {
             Text {
                 visible: search.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Пошук: дія, клавіша, розділ…"
+                text: Tr.t("Пошук: дія, клавіша, розділ…")
                 color: Theme.textMute
                 font: search.font
             }
@@ -161,7 +162,7 @@ Item {
         anchors.left: parent.left
         anchors.top: searchBox.bottom
         anchors.topMargin: 8
-        text: "Джерело: ~/.config/hypr/hyprland.lua · лише перегляд"
+        text: Tr.t("Джерело: ~/.config/hypr/hyprland.lua · лише перегляд")
         color: Theme.textMute
         font.family: Theme.mono
         font.pixelSize: Theme.px(10)
@@ -178,7 +179,7 @@ Item {
 
         Text {
             anchors.left: parent.left
-            text: "КОМБІНАЦІЯ"
+            text: Tr.t("КОМБІНАЦІЯ")
             color: Theme.textMute
             font.family: Theme.mono
             font.pixelSize: Theme.px(9)
@@ -187,7 +188,7 @@ Item {
         Text {
             anchors.left: parent.left
             anchors.leftMargin: 250
-            text: "ДІЯ"
+            text: Tr.t("ДІЯ")
             color: Theme.textMute
             font.family: Theme.mono
             font.pixelSize: Theme.px(9)
@@ -351,7 +352,7 @@ Item {
     Text {
         visible: page.rows.length === 0 && (bridge ? bridge.binds.count > 0 : false)
         anchors.centerIn: list
-        text: "Нічого не знайдено за запитом «" + page.query + "»"
+        text: Tr.t("Нічого не знайдено за запитом «") + page.query + Tr.t("»")
         color: Theme.textMute
         font.family: Theme.mono
         font.pixelSize: Theme.px(12)

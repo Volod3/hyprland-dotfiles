@@ -11,6 +11,18 @@ Singleton {
     FileView { id: useF; path: S.home + "/.cache/nshell-usage.json"; blockLoading: true; printErrors: false }
     readonly property var favIds: { try { return JSON.parse(favF.text()).apps || [] } catch (e) { return [] } }
     property var usage: { try { return JSON.parse(useF.text()) } catch (e) { return ({}) } }
+    // Quickshell дає назви мовою системи; якщо інтерфейс іншою — беремо її з тих самих .desktop через apps.py
+    property var loc: ({})
+    Connections { target: Tr; function onLangChanged() { ap.names() } }
+    Component.onCompleted: names()
+    function names() { np.running = false; if (Tr.lang !== Tr.system) np.running = true; else loc = ({}) }
+    Process {
+        id: np
+        command: ["python3", S.qs + "/bg_sidepanel/tools/apps.py"]
+        stdout: StdioCollector { onStreamFinished: { try { const o = {}; for (const a of JSON.parse(text)) o[a.id.replace(/\.desktop$/, "")] = a; ap.loc = o } catch (e) {} } }
+    }
+    function name(e) { const a = loc[key(e)]; return a ? a.name : e.name }
+    function about(e) { const a = loc[key(e)]; return a ? a.comment : e.comment || e.genericName }
     function key(e) { return String(e.id).replace(/\.desktop$/, "") }
     readonly property var favs: favIds.map(i => list.find(e => key(e) === String(i).replace(/\.desktop$/, ""))).filter(x => x)
     function isFav(e) { return favIds.some(i => String(i).replace(/\.desktop$/, "") === key(e)) }

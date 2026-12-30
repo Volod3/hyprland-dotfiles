@@ -6,13 +6,13 @@ import QtQuick.Effects
 Item {
     id: g
     property bool shown: false
-    property string name: "друже"
+    property string name: Tr.t("друже")
     property string font: "Geologica"
     property string font2: "Geologica"
     property color accent: "#ffd9ec"
     property real size: 66
     readonly property int hour: new Date().getHours()
-    readonly property string hello: (hour < 5 ? "Доброї ночі" : hour < 12 ? "Доброго ранку" : hour < 18 ? "Добрий день" : "Добрий вечір") + ", " + name
+    readonly property string hello: (hour < 5 ? Tr.t("Доброї ночі") : hour < 12 ? Tr.t("Доброго ранку") : hour < 18 ? Tr.t("Добрий день") : Tr.t("Добрий вечір")) + ", " + name
     implicitWidth: row.width; implicitHeight: col.height
     Column {
         id: col
@@ -63,8 +63,8 @@ Item {
             Behavior on opacity { SequentialAnimation { PauseAnimation { duration: g.shown ? 800 : 0 } NumberAnimation { duration: g.shown ? 800 : 300 } } }
             color: "#ffffff"; font.family: g.font2; font.pixelSize: g.size * 0.30; font.letterSpacing: 0.6
             text: { const d = new Date()
-                    return ["неділя", "понеділок", "вівторок", "середа", "четвер", "п’ятниця", "субота"][d.getDay()] + ", " + d.getDate() + " "
-                         + ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"][d.getMonth()] + "  ·  " + Qt.formatTime(d, "HH:mm") }
+                    return [Tr.t("неділя"), Tr.t("понеділок"), Tr.t("вівторок"), Tr.t("середа"), Tr.t("четвер"), Tr.t("п’ятниця"), Tr.t("субота")][d.getDay()] + ", " + d.getDate() + " "
+                         + [Tr.t("січня"), Tr.t("лютого"), Tr.t("березня"), Tr.t("квітня"), Tr.t("травня"), Tr.t("червня"), Tr.t("липня"), Tr.t("серпня"), Tr.t("вересня"), Tr.t("жовтня"), Tr.t("листопада"), Tr.t("грудня")][d.getMonth()] + "  ·  " + Qt.formatTime(d, "HH:mm") }
         }
     }
 }

@@ -27,11 +27,11 @@ Item {
         const alt = Math.cos((h - noon) / 12 * Math.PI) * Math.cos(dec) * 0.643 + Math.sin(dec) * 0.766, up = h > noon - half && h < noon + half
         const f = v => { v = (v + 24) % 24; return Math.floor(v) + ":" + String(Math.floor(v % 1 * 60)).padStart(2, "0") }
         const night = 24 - 2 * half, az = up ? (h - noon + half) / (2 * half) : ((h - noon - half + 24) % 24) / night
-        return { alt: alt, az: az, up: up, note: up ? "захід о " + f(noon + half) : "схід о " + f(noon - half) }
+        return { alt: alt, az: az, up: up, note: up ? Tr.t("захід о ") + f(noon + half) : Tr.t("схід о ") + f(noon - half) }
     }
     readonly property real phase: ((clk.date.getTime() / 864e5 - 10962.76) / 29.530588) % 1
-    readonly property string moonName: { const p = phase; return p < 0.03 || p > 0.97 ? "новий місяць" : p < 0.22 ? "молодий місяць" : p < 0.28 ? "перша чверть" : p < 0.47 ? "місяць росте" : p < 0.53 ? "повний місяць" : p < 0.72 ? "місяць спадає" : p < 0.78 ? "остання чверть" : "старий місяць" }
-    readonly property string caption: st === 0 ? s.sun.note : st === 3 ? moonName + " · " + Math.round((1 - Math.cos(2 * Math.PI * phase)) * 50) + " %" : st === 4 ? Math.round(88 * gas) + " миль/год" : ""
+    readonly property string moonName: { const p = phase; return p < 0.03 || p > 0.97 ? Tr.t("новий місяць") : p < 0.22 ? Tr.t("молодий місяць") : p < 0.28 ? Tr.t("перша чверть") : p < 0.47 ? Tr.t("місяць росте") : p < 0.53 ? Tr.t("повний місяць") : p < 0.72 ? Tr.t("місяць спадає") : p < 0.78 ? Tr.t("остання чверть") : Tr.t("старий місяць") }
+    readonly property string caption: st === 0 ? s.sun.note : st === 3 ? moonName + " · " + Math.round((1 - Math.cos(2 * Math.PI * phase)) * 50) + " %" : st === 4 ? Math.round(88 * gas) + Tr.t(" миль/год") : ""
 
     property real t: 0
     property real gas: 0.45                  // швидкість траси / вітру
@@ -54,7 +54,7 @@ Item {
     Rectangle {
         visible: s.led; anchors.fill: parent; radius: 22; color: "#000000"; border.width: 1; border.color: "#242424"
         Leds { id: leds; x: 14; y: Math.round((parent.height - height) / 2); width: parent.width - (s.quiet ? 72 : 28); live: s.live && s.led; hot: ma.containsMouse; at: Qt.point(ma.mouseX - x, ma.mouseY - y); pct: s.pct
-               line: s.greet + " · ЗАРЯД " + s.pct + "% · NOTHING (OS) "; onScore: s.sfx("toy2") }
+               line: s.greet + Tr.t(" · ЗАРЯД ") + s.pct + "% · NOTHING (OS) "; onScore: s.sfx("toy2") }
     }
     // ── решта тем ──
     ShaderEffect {
@@ -102,13 +102,13 @@ Item {
                     transform: Scale { origin.x: 29; origin.y: 29; yScale: Math.max(0.06, Math.abs(Math.cos(coin.a))) } }
         }
         NumberAnimation { id: flip; property real k: 1; target: flip; property: "k"; from: 0; to: 1; duration: 950; easing.type: Easing.OutQuad
-                          onFinished: { say.text = coin.heads ? "Так, darling." : "Ні. Ще чарку?"; sayA.restart(); nodA.restart() } }
+                          onFinished: { say.text = coin.heads ? Tr.t("Так, darling.") : Tr.t("Ні. Ще чарку?"); sayA.restart(); nodA.restart() } }
         Binding { target: coin; property: "a"; value: flip.k * Math.PI * 7 }
         Text {
             id: say
             property real k: 1
             anchors.left: coin.right; anchors.leftMargin: 14; anchors.right: fem.left; anchors.rightMargin: 10; y: (bar.height - height) / 2 + 6 * (1 - k); opacity: k
-            text: "Спитай — і підкинь монету"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+            text: Tr.t("Спитай — і підкинь монету"); wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
             color: "#fff4f8"; font.family: Skin.head; font.pixelSize: Skin.hx(18); font.weight: Skin.headW; style: Text.Raised; styleColor: "#a0100612"
             NumberAnimation { id: sayA; target: say; property: "k"; from: 0; to: 1; duration: 420; easing.type: Easing.OutCubic }
         }

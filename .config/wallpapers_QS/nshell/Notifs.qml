@@ -40,10 +40,10 @@ Scope {
             const t = root.times; t[n.id] = Date.now(); root.times = t
             n.closed.connect(() => root.hide(n))
             const crit = n.urgency === NotificationUrgency.Critical
-            if (crit && !/^(Батарея|Живлення)$/.test(n.appName)) Sh.tool(["sfx", "error"])
+            if (crit && n.appName !== Tr.t("Батарея") && n.appName !== Tr.t("Живлення")) Sh.tool(["sfx", "error"])
             if (n.lastGeneration) return
             if (Sh.active !== "notifs") Sh.unread++
-            if (!Sh.dnd && !crit && n.appName !== "Знімок екрана" && n.appName !== "Таймер") {      // Nothing: сповіщення засвічує Glyph; звук — за бажанням
+            if (!Sh.dnd && !crit && n.appName !== Tr.t("Знімок екрана") && n.appName !== Tr.t("Таймер")) {      // Nothing: сповіщення засвічує Glyph; звук — за бажанням
                 if (S.user["sound.notify"] === true) Sh.tool(["sfx", "notify"]); else { Sh.glyph("notify"); Sh.fx("notify") }
             }
             if (!Sh.dnd || crit) root.toasts = [n].concat(root.toasts.filter(x => x.id !== n.id)).slice(0, 4)
@@ -56,7 +56,7 @@ Scope {
         property bool toast: false
         signal gone()
         readonly property bool crit: n && n.urgency === NotificationUrgency.Critical
-        readonly property bool shot: !!n && n.appName === "Знімок екрана"
+        readonly property bool shot: !!n && n.appName === Tr.t("Знімок екрана")
         // справжній файл беремо напряму: провайдер значків віддавав знімок розміром у кілька пікселів
         readonly property string pic: {
             if (!n) return ""
@@ -66,7 +66,7 @@ Scope {
             return n.image && !k ? n.image : k || n.appIcon ? Quickshell.iconPath(k ? decodeURIComponent(k[1]) : n.appIcon, true) : ""
         }
         // батарея й живлення — значок самої оболонки в кольорі теми; так само програми, що прислали неіснуючий значок
-        readonly property bool power: !!n && /^(Батарея|Живлення)$/.test(n.appName)
+        readonly property bool power: !!n && (n.appName === Tr.t("Батарея") || n.appName === Tr.t("Живлення"))
         readonly property string glyph: {
             if (!n || (!power && (pic !== "" || !(n.image || n.appIcon)))) return ""
             const i = n.image + " " + n.appIcon
@@ -114,7 +114,7 @@ Scope {
                         T {
                             anchors.right: parent.right; height: parent.height; color: S.sub; font.pixelSize: S.px(11)
                             text: { const s = Math.floor((mins.date.getTime() - (c.n ? root.times[c.n.id] || Date.now() : 0)) / 60000)
-                                    return s < 1 ? "щойно" : s < 60 ? s + " хв" : s < 1440 ? Math.floor(s / 60) + " год" : Math.floor(s / 1440) + " дн" }
+                                    return s < 1 ? Tr.t("щойно") : s < 60 ? s + Tr.t(" хв") : s < 1440 ? Math.floor(s / 60) + Tr.t(" год") : Math.floor(s / 1440) + Tr.t(" дн") }
                         }
                     }
                     T { width: parent.width; text: c.n ? c.n.summary : ""; font.weight: Font.DemiBold; font.pixelSize: S.px(14); wrapMode: Text.Wrap; maximumLineCount: 2 }
@@ -188,7 +188,7 @@ Scope {
                 Component.onCompleted: forceActiveFocus()
                 Item {
                     width: parent.width; height: 40
-                    Dot { height: parent.height; text: "Сповіщення"; font.pixelSize: S.hpx(27) }
+                    Dot { height: parent.height; text: Tr.t("Сповіщення"); font.pixelSize: S.hpx(27) }
                     Row {
                         anchors.right: parent.right; spacing: 8
                         Round { icon: Sh.dnd ? "󰂛" : "󰂚"; on: Sh.dnd; onClicked: Sh.dnd = !Sh.dnd }
@@ -198,7 +198,7 @@ Scope {
                 Item {
                     visible: root.all.length === 0
                     width: parent.width; height: 170
-                    Dot { anchors.centerIn: parent; text: "Тут порожньо"; color: S.sub; font.pixelSize: S.hpx(21) }
+                    Dot { anchors.centerIn: parent; text: Tr.t("Тут порожньо"); color: S.sub; font.pixelSize: S.hpx(21) }
                 }
                 ListView {
                     visible: root.all.length > 0

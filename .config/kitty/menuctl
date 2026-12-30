@@ -9,6 +9,8 @@ import os
 import subprocess
 import sys
 import tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../wallpapers_QS/tools"))
+from tr import t as tx  # noqa: E402
 
 act, sock, wid = (sys.argv[1:] + ["", "", ""])[:3]
 M = ["--match", "id:" + wid]
@@ -54,7 +56,7 @@ elif act == "paste":
     except subprocess.TimeoutExpired:
         sys.exit(1)
     if r.returncode or not r.stdout:
-        subprocess.run(["notify-send", "-a", "kitty", "Нема чого вставляти", "У буфері обміну немає тексту"])
+        subprocess.run(["notify-send", "-a", "kitty", tx("Нема чого вставляти"), tx("У буфері обміну немає тексту")])
         sys.exit(1)
     fd, p = tempfile.mkstemp(prefix="kitty-paste-", dir=os.environ.get("XDG_RUNTIME_DIR", "/tmp"))    # права 0600
     with os.fdopen(fd, "wb") as f:

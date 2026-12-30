@@ -29,7 +29,7 @@ Column {
         Row {
             x: 3; width: parent.width - 6; height: parent.height
             Repeater {
-                model: [ { m: 0, i: "󰝤", t: "Статично" }, { m: 1, i: "󰞍", t: "Дихання" }, { m: 2, i: "󰏘", t: "Веселка" }, { m: 3, i: "󱐋", t: "Пульс" } ]
+                model: [ { m: 0, i: "󰝤", t: Tr.t("Статично") }, { m: 1, i: "󰞍", t: Tr.t("Дихання") }, { m: 2, i: "󰏘", t: Tr.t("Веселка") }, { m: 3, i: "󱐋", t: Tr.t("Пульс") } ]
                 Item {
                     id: ef
                     required property var modelData
@@ -66,9 +66,9 @@ Column {
         opacity: need ? 1 : 0
         Behavior on height { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } }
         Behavior on opacity { NumberAnimation { duration: 220 } }
-        Text { x: 4; height: 26; verticalAlignment: Text.AlignVCenter; text: "Колір"; color: fx.cText; font.pixelSize: fx.px(12); font.family: fx.font }
+        Text { x: 4; height: 26; verticalAlignment: Text.AlignVCenter; text: Tr.t("Колір"); color: fx.cText; font.pixelSize: fx.px(12); font.family: fx.font }
         Text { anchors.right: parent.right; anchors.rightMargin: 26; height: 26; verticalAlignment: Text.AlignVCenter
-               text: cl.at === 0 ? "як у теми" : cl.cur ? cl.cur.t : "свій"; color: fx.cSub; font.pixelSize: fx.px(11); font.family: fx.font }
+               text: cl.at === 0 ? Tr.t("як у теми") : cl.cur ? cl.cur.t : Tr.t("свій"); color: fx.cSub; font.pixelSize: fx.px(11); font.family: fx.font }
         Glyph { alive: false; anchors.right: parent.right; anchors.rightMargin: 4; y: (26 - height) / 2; text: "󰅀"; font.family: fx.iconFont; font.pixelSize: 14; color: hm.containsMouse ? fx.cText : fx.cSub
                 rotation: fx.open ? 180 : 0; Behavior on rotation { NumberAnimation { duration: 340; easing.type: Easing.OutQuint } } }
         MouseArea { id: hm; width: parent.width; height: 26; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fx.open = !fx.open }

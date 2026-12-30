@@ -35,7 +35,7 @@ Item {
                 SectionTitle {
                     id: themeTitle
                     width: parent.width
-                    title: "Тема оформлення"
+                    title: Tr.t("Тема оформлення")
                     icon: "\uf1fc"
                     note: "theme-switch"
                 }
@@ -74,7 +74,7 @@ Item {
                         }
                         Text {
                             text: "id: " + page.themeId()
-                                  + " · шпалери: " + (bridge && bridge.state.wallpaper ? bridge.state.wallpaper : "—")
+                                  + Tr.t(" · шпалери: ") + (bridge && bridge.state.wallpaper ? bridge.state.wallpaper : "—")
                             color: Theme.textMute
                             font.family: Theme.mono
                             font.pixelSize: Theme.px(9)
@@ -93,7 +93,7 @@ Item {
                     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
                     Text {
                         anchors.centerIn: parent
-                        text: "ПОТОЧНА"
+                        text: Tr.t("ПОТОЧНА")
                         color: Theme.accent
                         font.family: Theme.mono
                         font.pixelSize: Theme.px(8)
@@ -173,7 +173,7 @@ Item {
 
                     Btn {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Перемкнути"
+                        text: Tr.t("Перемкнути")
                         icon: "\uf021"
                         minW: 130
                         onClicked: page.bridge.toggleTheme()
@@ -227,7 +227,7 @@ Item {
                             }
                         }
                         Text {
-                            text: page.gameOn() ? "Ігровий режим УВІМКНЕНО" : "Ігровий режим вимкнено"
+                            text: page.gameOn() ? Tr.t("Ігровий режим УВІМКНЕНО") : Tr.t("Ігровий режим вимкнено")
                             color: page.gameOn() ? Theme.ok : Theme.text
                             font.family: Theme.mono
                             font.pixelSize: Theme.px(12)
@@ -236,8 +236,8 @@ Item {
                     }
                     Text {
                         text: page.gameOn()
-                            ? "блюр/тіні/анімації вимкнено, gaps 0, tearing on"
-                            : "профіль швидкодії для fullscreen-ігор · game-mode"
+                            ? Tr.t("блюр/тіні/анімації вимкнено, gaps 0, tearing on")
+                            : Tr.t("профіль швидкодії для fullscreen-ігор · game-mode")
                         color: Theme.textMute
                         font.family: Theme.mono
                         font.pixelSize: Theme.px(9)
@@ -247,7 +247,7 @@ Item {
                 Btn {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: page.gameOn() ? "Вимкнути" : "Увімкнути"
+                    text: page.gameOn() ? Tr.t("Вимкнути") : Tr.t("Увімкнути")
                     icon: "\uf0e7"
                     danger: page.gameOn()
                     minW: 118
@@ -272,7 +272,7 @@ Item {
                 SectionTitle {
                     id: actionsTitle
                     width: parent.width
-                    title: "Шпалери та знімки"
+                    title: Tr.t("Шпалери та знімки")
                     icon: "\uf03e"
                 }
 
@@ -282,12 +282,12 @@ Item {
                     spacing: 8
 
                     Btn {
-                        text: "Оновити шпалери"
+                        text: Tr.t("Оновити шпалери")
                         icon: "\uf021"
                         onClicked: page.bridge.refreshWallpaper()
                     }
                     Btn {
-                        text: "Скріншот"
+                        text: Tr.t("Скріншот")
                         icon: "\uf030"
                         onClicked: page.bridge.screenshot()
                     }
@@ -298,7 +298,7 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     text: bridge && bridge.lastShot !== ""
-                        ? "Останній знімок: " + bridge.lastShot
+                        ? Tr.t("Останній знімок: ") + bridge.lastShot
                         : "spectacle -f -b -n -o /tmp/hypr-settings-*.png"
                     color: Theme.textMute
                     font.family: Theme.mono

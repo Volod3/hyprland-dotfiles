@@ -65,14 +65,14 @@ Scope {
     readonly property real tim: end > 0 ? 1 - left / len : -1
     readonly property string leftText: { const s = Math.ceil((end > 0 ? left : mins * 60000) / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
     onEndChanged: { left = Math.max(0, end - Date.now()); if (end > 0) ring.restart(); else ring.stop() }
-    Timer { id: ring; interval: Math.max(1, g.end - Date.now()); onTriggered: { g.end = 0; g.show("timer"); g.flash(); Sh.tool(["sfx", "critical"]); Quickshell.execDetached(["notify-send", "-a", "Таймер", "Час вийшов", g.mins + " хв минуло"]) } }
+    Timer { id: ring; interval: Math.max(1, g.end - Date.now()); onTriggered: { g.end = 0; g.show("timer"); g.flash(); Sh.tool(["sfx", "critical"]); Quickshell.execDetached(["notify-send", "-a", Tr.t("Таймер"), Tr.t("Час вийшов"), g.mins + Tr.t(" хв минуло")]) } }
 
     // ── справжнє небо: фаза місяця, сонце (50° пн. ш., 30.5° сх. д. — для України вистачає) ──
     SystemClock { id: clk; precision: g.toy === "clock" && g.live ? SystemClock.Seconds : SystemClock.Minutes }
     readonly property date now: clk.date
     property real dayShift: 0                   // «Місяць»: прокрутити на стільки днів
     readonly property real phase: (((now.getTime() / 864e5 + dayShift - 10962.76) / 29.530588) % 1 + 1) % 1
-    readonly property string moonName: { const p = phase; return p < 0.03 || p > 0.97 ? "новий" : p < 0.22 ? "молодий" : p < 0.28 ? "перша чверть" : p < 0.47 ? "росте" : p < 0.53 ? "повний" : p < 0.72 ? "спадає" : p < 0.78 ? "остання чверть" : "старий" }
+    readonly property string moonName: { const p = phase; return p < 0.03 || p > 0.97 ? Tr.t("новий") : p < 0.22 ? Tr.t("молодий") : p < 0.28 ? Tr.t("перша чверть") : p < 0.47 ? Tr.t("росте") : p < 0.53 ? Tr.t("повний") : p < 0.72 ? Tr.t("спадає") : p < 0.78 ? Tr.t("остання чверть") : Tr.t("старий") }
     readonly property int moonPct: Math.round((1 - Math.cos(2 * Math.PI * phase)) * 50)
     readonly property var sun: {
         const d = now, n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), dec = -0.4093 * Math.cos(2 * Math.PI / 365 * (n + 10)), B = 2 * Math.PI * (n - 81) / 364
@@ -80,7 +80,7 @@ Scope {
         const half = Math.acos(Math.max(-1, Math.min(1, -Math.tan(0.8727) * Math.tan(dec)))) * 12 / Math.PI, h = d.getHours() + d.getMinutes() / 60
         const alt = Math.cos((h - noon) / 12 * Math.PI) * Math.cos(dec) * 0.643 + Math.sin(dec) * 0.766, up = h > noon - half && h < noon + half
         const f = v => { v = (v + 24) % 24; return Math.floor(v) + ":" + String(Math.floor(v % 1 * 60)).padStart(2, "0") }
-        return { alt: alt, az: up ? (h - noon + half) / (2 * half) : ((h - noon - half + 24) % 24) / (24 - 2 * half), up: up, note: up ? "захід о " + f(noon + half) : "схід о " + f(noon - half) }
+        return { alt: alt, az: up ? (h - noon + half) / (2 * half) : ((h - noon - half + 24) % 24) / (24 - 2 * half), up: up, note: up ? Tr.t("захід о ") + f(noon + half) : Tr.t("схід о ") + f(noon - half) }
     }
 
     // ── фізика: нахил на пружині, сніг, який збурили, розкручування ──
@@ -187,7 +187,7 @@ Scope {
             anchors.horizontalCenter: parent.horizontalCenter; y: g.h + 2; spacing: 2
             component Cap: T { anchors.horizontalCenter: parent.horizontalCenter; style: Text.Outline; styleColor: "#80000008"; Behavior on opacity { NumberAnimation { duration: 240 } } }
             Cap { text: g.note !== "" ? g.note : g.toys.length ? g.toys[g.idx].n : ""; font.pixelSize: S.px(13); font.weight: Font.DemiBold; opacity: ma.containsMouse || g.note !== "" ? 1 : 0 }
-            Cap { text: (g.toys.length ? g.toys[g.idx].h : "") || "клік — далі"; color: S.sub; font.pixelSize: S.px(11); opacity: ma.containsMouse ? 1 : 0 }
+            Cap { text: (g.toys.length ? g.toys[g.idx].h : "") || Tr.t("клік — далі"); color: S.sub; font.pixelSize: S.px(11); opacity: ma.containsMouse ? 1 : 0 }
         }
     }
     property var wheel: []                      // іграшки, у яких коліщатко має свою дію

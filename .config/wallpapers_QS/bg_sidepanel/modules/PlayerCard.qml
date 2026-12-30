@@ -66,7 +66,7 @@ Rectangle {
         }
         Text {
             width: parent.width
-            text: card.title || "Невідомий трек"
+            text: card.title || Tr.t("Невідомий трек")
             elide: Text.ElideRight
             font.family: Skin.head; font.variableAxes: Skin.headAxes; font.pixelSize: Skin.hx(20); font.weight: Skin.headW
             color: theme.text

@@ -164,8 +164,8 @@ Scope {
                         x: 16; y: 16; spacing: 10
                         Repeater {
                             id: reps
-                            model: [ { id: "area", t: "Область", k: "тягни мишкою" }, { id: "win", t: "Вікно", k: "клік по вікну" },
-                                     { id: "full", t: "Увесь екран", k: "Enter" }, { id: "esc", t: "Скасувати", k: "Esc" } ]
+                            model: [ { id: "area", t: Tr.t("Область"), k: Tr.t("тягни мишкою") }, { id: "win", t: Tr.t("Вікно"), k: Tr.t("клік по вікну") },
+                                     { id: "full", t: Tr.t("Увесь екран"), k: "Enter" }, { id: "esc", t: Tr.t("Скасувати"), k: "Esc" } ]
                             Item {
                                 id: card
                                 required property var modelData
@@ -219,7 +219,7 @@ Scope {
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 15; spacing: 9
                         Text { text: "󰅌"; font.family: S.icon; font.pixelSize: 16; color: S.accent; anchors.verticalCenter: parent.verticalCenter }
-                        T { text: "Знімок одразу в буфері: вставити — Ctrl+V, історія — Win+V"; font.pixelSize: S.px(14); color: S.a(S.text, 0.85); anchors.verticalCenter: parent.verticalCenter }
+                        T { text: Tr.t("Знімок одразу в буфері: вставити — Ctrl+V, історія — Win+V"); font.pixelSize: S.px(14); color: S.a(S.text, 0.85); anchors.verticalCenter: parent.verticalCenter }
                     }
                 }
             }

@@ -17,7 +17,7 @@ ShellRoot {
     readonly property string home: Quickshell.env("HOME")
     readonly property string qsDir: Quickshell.shellDir + "/.."      // Qt.resolvedUrl("..") у Quickshell веде в нікуди
     readonly property bool film: Quickshell.env("NSHELL_FILM") === "1"
-    readonly property string userName: { const u = Quickshell.env("USER") || "друже"; return u.charAt(0).toUpperCase() + u.slice(1) }
+    readonly property string userName: { const u = Quickshell.env("USER") || Tr.t("друже"); return u.charAt(0).toUpperCase() + u.slice(1) }
     FileView { id: uf; path: root.home + "/.config/hypr/user-settings.json"; blockLoading: true; printErrors: false }
     FileView { id: sf; path: root.home + "/.config/wallpapers_QS/sounds/config.json"; blockLoading: true; printErrors: false }
     readonly property var ui: { try { return JSON.parse(uf.text()) } catch (e) { return ({}) } }

@@ -218,7 +218,7 @@ Item {
                      + "facts you are not sure about, or asks you to search/google something, call web_search first (write the query in the best language for it). "
                      + "If the snippets do not contain the exact answer (a number, a date, a name), you MUST call read_web_page with the most useful link before answering. "
                      + "NEVER invent numbers or facts: use only what is written in the tool results; if it is not there, say you could not find it. "
-                     + "Then answer briefly in Ukrainian and mention the site. Do not search for simple chat or things you already know well."
+                     + "Then answer briefly in " + Tr.english + " and mention the site. Do not search for simple chat or things you already know well."
             if (commandNames.length)
                 p += " When the user asks you to open a program or to do something on the computer (sound louder/quieter, pause music, next song, screenshot, brightness, game mode...), call the open_program tool with the matching name. Do it right away, don't ask again."
             if (toolActions.length)

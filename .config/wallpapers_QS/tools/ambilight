@@ -9,6 +9,7 @@
   ambilight test            по черзі червоний, зелений, синій, білий — перевірити стрічку
 """
 import glob, json, os, re, shutil, socket, sqlite3, subprocess, sys, time
+from tr import t as tx  # noqa: E402  мова інтерфейсу
 
 HOME = os.path.expanduser("~")
 STORE = os.path.join(HOME, ".config/hypr/user-settings.json")
@@ -18,11 +19,11 @@ PORT = 19444
 FIXED = 40               # пріоритет кольору / ефекту: вищий за екран (50)
 DEFAULTS = {"led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
             "led.saturation": 100, "led.temperature": 6600, "led.smooth": 150, "led.fps": 30, "led.border": False}
-NAMES = {"Warm mood blobs": "Теплі плями", "Cold mood blobs": "Холодні плями", "Blue mood blobs": "Сині плями",
-         "Full color mood blobs": "Різнобарвні плями", "Rainbow mood": "Веселка (вся стрічка)", "Rainbow swirl": "Веселка по колу",
-         "Rainbow swirl fast": "Швидка веселка", "Breath": "Дихання", "Candle": "Свічка", "Fire": "Вогонь", "Sea waves": "Морські хвилі",
-         "Plasma": "Плазма", "Atomic swirl": "Атомний вихор", "Double swirl": "Подвійний вихор", "Knight rider": "Рухомий вогник",
-         "Sparks": "Іскри", "X-Mas": "Різдво", "Matrix": "Матриця"}
+NAMES = {"Warm mood blobs": tx("Теплі плями"), "Cold mood blobs": tx("Холодні плями"), "Blue mood blobs": tx("Сині плями"),
+         "Full color mood blobs": tx("Різнобарвні плями"), "Rainbow mood": tx("Веселка (вся стрічка)"), "Rainbow swirl": tx("Веселка по колу"),
+         "Rainbow swirl fast": tx("Швидка веселка"), "Breath": tx("Дихання"), "Candle": tx("Свічка"), "Fire": tx("Вогонь"), "Sea waves": tx("Морські хвилі"),
+         "Plasma": tx("Плазма"), "Atomic swirl": tx("Атомний вихор"), "Double swirl": tx("Подвійний вихор"), "Knight rider": tx("Рухомий вогник"),
+         "Sparks": tx("Іскри"), "X-Mas": tx("Різдво"), "Matrix": tx("Матриця")}
 
 
 def cfg(k):
@@ -194,16 +195,16 @@ def status():
         v["led.effects"] = [{"v": n, "t": t} for n, t in NAMES.items() if not have or n in have]
         port = serial_port()
         if not v["led.on"]:
-            t = "вимкнено"
+            t = tx("вимкнено")
         elif not run:
-            t = "на паузі — її зупинила економія енергії"
+            t = tx("на паузі — її зупинила економія енергії")
         elif not i:
-            t = "запускається…"
+            t = tx("запускається…")
         elif not port:
-            t = "Hyperion працює, але плату стрічки не видно — перевір USB"
+            t = tx("Hyperion працює, але плату стрічки не видно — перевір USB")
         else:
-            src = {"screen": "повторює екран", "color": "один колір", "effect": "ефект"}.get(cfg("led.mode"), "")
-            t = "працює · %s · %d LED · %s" % (src, len(i.get("leds", [])), port)
+            src = {"screen": tx("повторює екран"), "color": tx("один колір"), "effect": tx("ефект")}.get(cfg("led.mode"), "")
+            t = tx("працює · %s · %d LED · %s") % (src, len(i.get("leds", [])), port)
         v["led.status"] = t
     print(json.dumps(v, ensure_ascii=False))
 

@@ -15,21 +15,21 @@ Sheet {
             spacing: 10
             property int sel: 0
             FileView { id: idx; path: S.home + "/.config/quickshell-settings/index.json"; blockLoading: true; printErrors: false }
-            readonly property var settings: { try { return JSON.parse(idx.text()) } catch (e) { return [] } }
+            readonly property var settings: { try { return JSON.parse(idx.text()).map(x => ({ n: x.n, id: x.t, t: Tr.t(x.t), p: x.p.map(s => Tr.t(s)).join(" · "), h: x.h.map(s => Tr.t(s)).join(" ") })) } catch (e) { return [] } }      // покажчик українською — перекладаємо тут
             readonly property var actions: [
-                { t: "Заблокувати екран", i: "󰌾", k: "lock блокування", f: () => Sh.run("sleep 0.2; \"" + S.tools + "/lock\"") },
-                { t: "Сон", i: "󰤄", k: "sleep suspend", f: () => Sh.run("systemctl suspend") },
-                { t: "Меню вимкнення", i: "󰐥", k: "вимкнути перезапустити вийти poweroff reboot shutdown logout", f: () => Sh.popup("power") },
-                { t: "Теми", i: "󰏘", k: "themes шпалери", f: () => Sh.themes() },
-                { t: "Буфер обміну", i: "󰅌", k: "clipboard", f: () => Sh.clipboard() },
-                { t: "Режим живлення", i: "󰓅", k: "економія баланс продуктивність power", f: () => Sh.powerModes(10) },
-                { t: "Не турбувати", i: "󰂛", k: "dnd сповіщення", f: () => Sh.dnd = !Sh.dnd },
-                { t: "Знімок області", i: "󰄀", k: "screenshot скріншот", f: () => Sh.shot("region") },
-                { t: "Піпетка — колір з екрана", i: "󰈊", k: "color picker", f: () => Sh.run("sleep 0.3; hyprpicker -a") },
-                { t: "Система й процеси", i: "󰄨", k: "диспетчер процесор пам'ять", f: () => Sh.popup("sys") },
-                { t: "Мережа", i: "󰛳", k: "wifi інтернет", f: () => Sh.popup("net") },
-                { t: "Bluetooth", i: "󰂯", k: "блютуз навушники", f: () => Sh.popup("bt") },
-                { t: "Звук", i: "󰕾", k: "гучність мікрофон audio", f: () => Sh.popup("audio") }
+                { t: Tr.t("Заблокувати екран"), i: "󰌾", k: Tr.t("lock блокування"), f: () => Sh.run("sleep 0.2; \"" + S.tools + "/lock\"") },
+                { t: Tr.t("Сон"), i: "󰤄", k: "sleep suspend", f: () => Sh.run("systemctl suspend") },
+                { t: Tr.t("Меню вимкнення"), i: "󰐥", k: Tr.t("вимкнути перезапустити вийти poweroff reboot shutdown logout"), f: () => Sh.popup("power") },
+                { t: Tr.t("Теми"), i: "󰏘", k: Tr.t("themes шпалери"), f: () => Sh.themes() },
+                { t: Tr.t("Буфер обміну"), i: "󰅌", k: "clipboard", f: () => Sh.clipboard() },
+                { t: Tr.t("Режим живлення"), i: "󰓅", k: Tr.t("економія баланс продуктивність power"), f: () => Sh.powerModes(10) },
+                { t: Tr.t("Не турбувати"), i: "󰂛", k: Tr.t("dnd сповіщення"), f: () => Sh.dnd = !Sh.dnd },
+                { t: Tr.t("Знімок області"), i: "󰄀", k: Tr.t("screenshot скріншот"), f: () => Sh.shot("region") },
+                { t: Tr.t("Піпетка — колір з екрана"), i: "󰈊", k: "color picker", f: () => Sh.run("sleep 0.3; hyprpicker -a") },
+                { t: Tr.t("Система й процеси"), i: "󰄨", k: Tr.t("диспетчер процесор пам'ять"), f: () => Sh.popup("sys") },
+                { t: Tr.t("Мережа"), i: "󰛳", k: Tr.t("wifi інтернет"), f: () => Sh.popup("net") },
+                { t: "Bluetooth", i: "󰂯", k: Tr.t("блютуз навушники"), f: () => Sh.popup("bt") },
+                { t: Tr.t("Звук"), i: "󰕾", k: Tr.t("гучність мікрофон audio"), f: () => Sh.popup("audio") }
             ]
             // оцінка збігу: початок назви > початок слова > усередині > літери по порядку
             function score(q, s) {
@@ -49,24 +49,24 @@ Sheet {
             }
             readonly property var results: {
                 const raw = inp.text.trim(), q = raw.toLowerCase(), out = []
-                if (raw[0] === ">" && raw.length > 1) return [{ kind: "Команда", t: raw.slice(1).trim(), i: "󰆍", f: () => Sh.run(raw.slice(1)) }]
-                const web = s => ({ kind: "Інтернет", t: "Шукати «" + s + "»", i: "󰖟", f: () => Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(s)]) })
+                if (raw[0] === ">" && raw.length > 1) return [{ kind: Tr.t("Команда"), t: raw.slice(1).trim(), i: "󰆍", f: () => Sh.run(raw.slice(1)) }]
+                const web = s => ({ kind: Tr.t("Інтернет"), t: Tr.t("Шукати «") + s + Tr.t("»"), i: "󰖟", f: () => Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(s)]) })
                 if (raw[0] === "?" && raw.length > 1) return [web(raw.slice(1).trim())]
                 if (!q) {
                     const fav = Apps.favs, rest = Apps.list.filter(e => fav.indexOf(e) < 0 && Apps.usage[Apps.key(e)]).sort((a, b) => Apps.usage[Apps.key(b)] - Apps.usage[Apps.key(a)])
                     const more = fav.length + rest.length < 8 ? Apps.list.filter(e => fav.indexOf(e) < 0 && rest.indexOf(e) < 0) : []
-                    return fav.concat(rest, more).slice(0, 8).map(e => ({ kind: "", t: e.name, s: e.comment || e.genericName, app: e }))
+                    return fav.concat(rest, more).slice(0, 8).map(e => ({ kind: "", t: Apps.name(e), s: Apps.about(e), app: e }))
                 }
                 const c = l.calc(raw)
-                if (c !== null) out.push({ kind: "Копіювати", t: c, s: raw, i: "󰃬", w: 999, f: () => Quickshell.execDetached(["wl-copy", c]) })
+                if (c !== null) out.push({ kind: Tr.t("Копіювати"), t: c, s: raw, i: "󰃬", w: 999, f: () => Quickshell.execDetached(["wl-copy", c]) })
                 for (const e of Apps.list) {
-                    const w = Math.max(score(q, e.name), score(q, e.genericName) * 0.7, score(q, Apps.key(e)) * 0.8, score(q, (e.keywords || []).join(" ")) * 0.6)
-                    if (w > 0) out.push({ kind: "", t: e.name, s: e.comment || e.genericName, app: e, w: w + Math.min(15, (Apps.usage[Apps.key(e)] || 0) * 2) + 5 })
+                    const w = Math.max(score(q, e.name), score(q, Apps.name(e)), score(q, e.genericName) * 0.7, score(q, Apps.key(e)) * 0.8, score(q, (e.keywords || []).join(" ")) * 0.6)
+                    if (w > 0) out.push({ kind: "", t: Apps.name(e), s: Apps.about(e), app: e, w: w + Math.min(15, (Apps.usage[Apps.key(e)] || 0) * 2) + 5 })
                 }
-                for (const a of actions) { const w = Math.max(score(q, a.t), score(q, a.k) * 0.8); if (w > 25) out.push(Object.assign({ kind: "Дія", w: w }, a)) }
+                for (const a of actions) { const w = Math.max(score(q, a.t), score(q, a.k) * 0.8); if (w > 25) out.push(Object.assign({ kind: Tr.t("Дія"), w: w }, a)) }
                 if (q.length > 1) for (const x of settings) {
                     const w = Math.max(score(q, x.t), score(q, x.h) * 0.6)
-                    if (w > 30) out.push({ kind: "Налаштування", t: x.t, s: x.p, i: "󰒓", w: w * 0.8, f: () => Sh.settings(x.n, x.t) })
+                    if (w > 30) out.push({ kind: Tr.t("Налаштування"), t: x.t, s: x.p, i: "󰒓", w: w * 0.8, f: () => Sh.settings(x.n, x.id) })
                 }
                 out.sort((a, b) => b.w - a.w)
                 const r = out.slice(0, 8)
@@ -86,7 +86,7 @@ Sheet {
                     verticalAlignment: TextInput.AlignVCenter; clip: true; focus: true
                     color: S.text; font.family: S.sans; font.pixelSize: S.px(17); selectionColor: S.accent; selectedTextColor: S.onAccent
                     Component.onCompleted: forceActiveFocus()
-                    Dot { visible: !inp.text; height: parent.height; text: "Програми, налаштування, 2+2, ?пошук"; color: S.sub; font.pixelSize: S.hpx(20) }
+                    Dot { visible: !inp.text; height: parent.height; text: Tr.t("Програми, налаштування, 2+2, ?пошук"); color: S.sub; font.pixelSize: S.hpx(20) }
                     Keys.onPressed: e => {
                         const n = l.results.length
                         e.accepted = true
