@@ -6,7 +6,6 @@ import Quickshell.Services.Pipewire
 import Quickshell.Hyprland
 import Quickshell.Networking
 import Quickshell.Bluetooth
-import Quickshell.Services.Mpris
 import QtQuick
 
 // Стан системи з подій (D-Bus, PipeWire, Hyprland) — без опитувань і зайвих процесів.
@@ -60,7 +59,7 @@ Singleton {
 
     // ── хвилька звуку на панелі: cava працює, лише поки щось грає ──
     property var wave: []
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
+    readonly property var player: Media.any
     readonly property alias sounding: snd.on
     Sounding { id: snd }
     // справжнє «на весь екран». w.hasFullscreen тут не годиться: Hyprland ставить його і єдиному вікну на столі (fullscreen_on_one_column),

@@ -411,7 +411,7 @@ Scope {
     property var infoValues: ({})
     property string infoLine: ""
     property var player: null
-    property var visiblePlayers: []      // плеєри без дублів (див. computeVisiblePlayers)
+    readonly property var visiblePlayers: computeVisiblePlayers()
     property date now: new Date()
     property string openScreenName: ""
 
@@ -479,22 +479,9 @@ Scope {
     }
 
     function pickPlayer(filterName) {
-        const ps = Mpris.players.values
-        if (filterName && String(filterName).trim().length > 0) {
-            const needle = String(filterName).trim().toLowerCase()
-            for (let i = 0; i < ps.length; i++) {
-                const idn = (ps[i].identity || "").toLowerCase()
-                const dn = (ps[i].desktopEntry || "").toLowerCase()
-                if (idn.indexOf(needle) >= 0 || dn.indexOf(needle) >= 0) return ps[i]
-            }
-            return null
-        }
-        let first = null
-        for (let i = 0; i < ps.length; i++) {
-            if (ps[i].playbackState === MprisPlaybackState.Playing) return ps[i]
-            if (first === null) first = ps[i]
-        }
-        return first
+        const f = String(filterName || "").trim().toLowerCase()
+        if (!f) return Media.any
+        return Media.real.find(p => (p.identity || "").toLowerCase().indexOf(f) >= 0 || (p.desktopEntry || "").toLowerCase().indexOf(f) >= 0) || null
     }
 
     function buildInfoScript() {
@@ -575,115 +562,22 @@ Scope {
 
     signal refreshSections()
 
-    // ── браузерні джерела: Chrome дає трек без обкладинки («(154) … - YouTube»), а plasma-browser-integration —
-    //    з обкладинкою й виконавцем. Показуємо друге, поки браузер працює (після закриття воно «висить»). ──
-    function normTitle(t) {
-        return String(t || "").replace(/^\(\d+\)\s*/, "").replace(/\s+[-–—]\s+(YouTube|YouTube Music|SoundCloud|Spotify)$/i, "").trim().toLowerCase()
-    }
-    function sameTrack(a, b) {
-        const x = normTitle(a.trackTitle), y = normTitle(b.trackTitle)
-        return x.length > 0 && y.length > 0 && (x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1)
-    }
-    function isPlasma(p) { return !!p && (p.dbusName || "").indexOf("plasma-browser-integration") !== -1 }
-    function browserAlive() {
-        const ps = Mpris.players.values
-        for (let i = 0; i < ps.length; i++) {
-            const n = ((ps[i].dbusName || "") + " " + (ps[i].identity || "")).toLowerCase()
-            if (!isPlasma(ps[i]) && /chrom|firefox|brave|vivaldi|opera|edge|zen/.test(n)) return true
-        }
-        return false
-    }
-    function artOf(p) {
-        if (!p) return ""
-        if (p.trackArtUrl) return p.trackArtUrl
-        const ps = Mpris.players.values
-        for (let i = 0; i < ps.length; i++)
-            if (ps[i] !== p && ps[i].trackArtUrl && sameTrack(p, ps[i])) return ps[i].trackArtUrl
-        for (let i = 0; i < ps.length; i++) {
-            if (ps[i] !== p && !sameTrack(p, ps[i])) continue
-            let u = ""
-            try { u = String((ps[i].metadata || {})["xesam:url"] || "") } catch (e) {}
-            const m = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/)
-            if (m) return "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg"
-        }
-        return ""
-    }
-    function titleOf(p) {
-        return p ? String(p.trackTitle || "").replace(/^\(\d+\)\s*/, "").replace(/\s+[-–—]\s+YouTube$/i, "") : ""
-    }
-
-    // ===== ДЕДУПЛІКАЦІЯ ДЖЕРЕЛ (як у Player.qml шпалер) =====
-    // Chrome часто віддає ОДНЕ відео як ДВА MPRIS-джерела. Опції беруться з секції плеєра у sidepanel.json:
-    //   "dedupe": true, "ignore": ["назва"], "hideStopped": true, "maxCards": 0 (0 = без обмеження)
+    // ===== ПЛЕЄРИ: що показувати, вирішує ../../shared/Media.qml (без дублів і привидів, той, що грає, — перший) =====
+    // опції секції "player" у sidepanel.json:  "ignore": ["назва"], "maxCards": 1 (0 = без обмеження)
     function playerOpts() {
         const specs = sectionSpecs
         for (let i = 0; i < specs.length; i++) if (specs[i].type === "player") return specs[i]
         return ({})
     }
-
-    // "вага" джерела: з виконавцем і обкладинкою краще, ніж без них
-    function playerScore(p) { return (p.trackArtist ? 2 : 0) + (p.trackArtUrl ? 1 : 0) + (isPlasma(p) ? 1 : 0) }
-
-    function playerIgnored(p, ignore) {
-        if (!p || !ignore || ignore.length === 0) return false
-        const name = ((p.dbusName || "") + " " + (p.identity || "")).toLowerCase()
-        for (let i = 0; i < ignore.length; i++)
-            if (name.indexOf(String(ignore[i]).toLowerCase()) !== -1) return true
-        return false
-    }
-
-    // Дубль: тривалість збігається (±2 с) і (збігається назва АБО однаковий момент: ±5 с і той самий стан).
-    function playerIsDup(p, ps, o) {
-        if (!p) return false
-        const ignore = Array.isArray(o.ignore) ? o.ignore : []
-        if (playerIgnored(p, ignore)) return true
-        if (isPlasma(p) && !browserAlive()) return true
-        let ip = -1
-        for (let i = 0; i < ps.length; i++) if (ps[i] === p) ip = i
-        const hideStopped = o.hideStopped !== false
-
-        // зупинене джерело ховаємо, якщо є хоч одне активне; якщо зупинені всі — лишаємо першу НЕігноровану
-        // (раніше, якщо першим стояло ігнороване джерело, зникала навіть остання картка)
-        if (hideStopped && p.playbackState === MprisPlaybackState.Stopped) {
-            let firstStopped = null
-            for (let i = 0; i < ps.length; i++) {
-                const q = ps[i]
-                if (playerIgnored(q, ignore)) continue
-                if (q.playbackState !== MprisPlaybackState.Stopped) return true
-                if (firstStopped === null) firstStopped = q
-            }
-            return firstStopped !== p
-        }
-
-        if (o.dedupe === false) return false
-        for (let i = 0; i < ps.length; i++) {
-            const q = ps[i]
-            if (q === p || playerIgnored(q, ignore)) continue
-            if (hideStopped && q.playbackState === MprisPlaybackState.Stopped) continue   // воно й так сховане
-            const lp = p.length || 0
-            const lq = q.length || 0
-            if (lp <= 0 || lq <= 0 || Math.abs(lp - lq) > 2) continue
-            const sameTitle = sameTrack(p, q)
-            const sameMoment = p.isPlaying === q.isPlaying && Math.abs(p.position - q.position) <= 5
-            if (!sameTitle && !sameMoment) continue
-            if (playerScore(q) > playerScore(p) || (playerScore(q) === playerScore(p) && i < ip)) return true
-        }
-        return false
-    }
-
     function computeVisiblePlayers() {
-        const ps = Mpris.players.values
-        const o = playerOpts()
-        const out = []
-        for (let i = 0; i < ps.length; i++)
-            if (!playerIsDup(ps[i], ps, o)) out.push(ps[i])
+        const o = playerOpts(), ig = Array.isArray(o.ignore) ? o.ignore : []
+        const out = Media.list.filter(p => p && !ig.some(x => Media.tag(p).indexOf(String(x).toLowerCase()) >= 0))
         return (o.maxCards > 0) ? out.slice(0, o.maxCards) : out
     }
 
     function refreshAll() {
         now = new Date()
         player = pickPlayer()
-        visiblePlayers = computeVisiblePlayers()
         if (!volProc.running) volProc.running = true
         if (!micProc.running) micProc.running = true
         if (!briProc.running) briProc.running = true
@@ -773,7 +667,6 @@ Scope {
         target: Mpris.players
         function onValuesChanged() {
             root.player = root.pickPlayer()
-            root.visiblePlayers = root.computeVisiblePlayers()
             root.refreshSections()
         }
     }
@@ -1315,7 +1208,7 @@ Scope {
                                 readonly property var secCfg: root.sectionAt(secIndex)
                                 readonly property string playerFilter: secCfg.player || ""
                                 readonly property bool hideWhenIdle: secCfg.hideWhenIdle === true || root.sideFun      // «Нічого не грає» замінила сценка теми з кнопкою музики
-                                // джерела для карток: один плеєр за фільтром, або всі без дублів (див. playerIsDup)
+                                // джерела для карток: один плеєр за фільтром, або всі без дублів (shared/Media.qml)
                                 readonly property var list: {
                                     if (playerFilter.length > 0) {
                                         const one = root.pickPlayer(playerFilter)
@@ -1379,8 +1272,8 @@ Scope {
                                             active: root.open
                                             showVolume: playerSec.secCfg.volume === true
                                             // обкладинка/назва — з будь-якого джерела цього треку (див. artOf)
-                                            artUrl: { root.visiblePlayers; return root.artOf(modelData) }
-                                            title: root.titleOf(modelData)
+                                            artUrl: { root.visiblePlayers; return Media.artOf(modelData) }
+                                            title: Media.titleOf(modelData)
                                         }
                                     }
                                 }

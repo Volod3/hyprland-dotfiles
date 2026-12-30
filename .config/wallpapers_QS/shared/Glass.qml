@@ -14,6 +14,7 @@ ShaderEffect {
     property real style: Skin.style      // матеріал теми
     property color c1: Skin.c1
     property color c2: Skin.c2
+    property real ox: 0                  // лівий край на екрані: діоди, зорі й бульбашки матеріалу не їдуть разом із краєм
     property real lit: 0                 // світло від курсора
     anchors.fill: parent
     blending: true

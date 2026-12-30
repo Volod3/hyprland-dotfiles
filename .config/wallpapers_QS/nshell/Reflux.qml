@@ -42,7 +42,7 @@ Gizmo {
     FileView { id: tl; path: rx.mdir + "titles.json"; blockLoading: true; printErrors: false }
     readonly property var titles: { try { return JSON.parse(tl.text()) } catch (e) { return [] } }
     readonly property bool scored: titles.length > 0
-    readonly property bool busyElse: Mpris.players.values.some(p => p.isPlaying)                   // грає своя музика — не заважаємо
+    readonly property bool busyElse: Media.busy                   // грає своя музика — не заважаємо
     Process { id: band; stdinEnabled: true; command: [S.tools + "/deck", "bar", rx.mdir] }
     function tell(x) { if (band.running) band.write(x + "\n") }
     function vibe() {
@@ -98,7 +98,7 @@ Gizmo {
     }
     // ── автомат: усі треки гри. Грає mpv, тож трек видно в боковій панелі й на екрані блокування, працюють клавіші музики ──
     property int track: 0
-    readonly property var mp: Mpris.players.values.find(p => p.trackAlbum === "Drunken Goddess Reflux") || null
+    readonly property var mp: Media.real.find(p => p.trackAlbum === "Drunken Goddess Reflux") || null
     readonly property bool jukeOn: !!mp && mp.isPlaying
     Process { id: juke }
     onMpChanged: if (!mp) { stopT.stop() }
@@ -106,7 +106,7 @@ Gizmo {
     onNowChanged: { const i = titles.indexOf(now); if (i >= 0 && i !== track) { track = i; save() } }
     function spinUp(i) {
         track = (i + titles.length) % titles.length; save(); quiet()
-        const p = Mpris.players.values.find(x => x.isPlaying && x !== mp); if (p && p.canPause) p.pause()
+        for (const p of Media.real) if (p.isPlaying && p !== mp && p.canPause) p.pause()
         juke.running = false
         juke.command = ["mpv", "--no-config", "--script=/etc/mpv/scripts/mpris.so", "--no-video", "--no-terminal", "--loop-playlist=inf", "--volume=70", "--audio-client-name=Drunken Goddess Reflux", "--playlist-start=" + track, mdir + "tracks"]
         juke.running = true

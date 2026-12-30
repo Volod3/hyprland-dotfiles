@@ -179,6 +179,7 @@ Item {
 
     // чи джерело в списку stack.ignore (порівняння без урахування регістру по dbusName та identity)
     function isIgnored(p) {
+        if (p && (p.dbusName || "").indexOf("MediaPlayer2.playerctld") >= 0) return true;      // дзеркало чужого плеєра
         if (!p || !ignore || ignore.length === 0) return false;
         const name = ((p.dbusName || "") + " " + (p.identity || "")).toLowerCase();
         for (let i = 0; i < ignore.length; i++)

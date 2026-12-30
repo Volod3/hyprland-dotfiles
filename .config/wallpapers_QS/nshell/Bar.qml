@@ -55,7 +55,7 @@ Variants {
                 fragmentShader: Qt.resolvedUrl("strip.frag.qsb")
             }
             Glass {
-                hang: 1; tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6
+                hang: 1; ox: bb.x + (bb.parent ? bb.parent.x : 0); tint: S.glassBar; glow: S.a(S.accent, 0.95); rim: 0.9; lens: 6
                 mouse: Qt.vector2d(bb.mx - bb.x - (bb.parent ? bb.parent.x : 0), bb.my)
                 lit: bh.hovered ? 1 : 0
                 Behavior on lit { NumberAnimation { duration: 300; easing.type: Easing.OutQuad } }

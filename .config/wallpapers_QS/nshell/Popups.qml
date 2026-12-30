@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Services.Mpris
 import QtQuick
 
 // ═══════════════════════════════════════════════════════════════════
@@ -60,32 +59,6 @@ Scope {
 
     property string lastClosed: ""
     property real lastClosedAt: 0
-
-    // ── браузерні джерела (як у плеєрі шпалер): Chrome дає трек без обкладинки, plasma-browser-integration — з нею ──
-    function normTitle(t) {
-        return String(t || "").replace(/^\(\d+\)\s*/, "").replace(/\s+[-–—]\s+(YouTube|YouTube Music|SoundCloud|Spotify)$/i, "").trim().toLowerCase()
-    }
-    function sameTrack(a, b) {
-        const x = root.normTitle(a.trackTitle), y = root.normTitle(b.trackTitle)
-        return x.length > 0 && y.length > 0 && (x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1)
-    }
-    function isPlasma(p) { return !!p && (p.dbusName || "").indexOf("plasma-browser-integration") !== -1 }
-    function mediaPlayers() {
-        const ps = Mpris.players.values
-        const alive = ps.some(q => !root.isPlasma(q) && /chrom|firefox|brave|vivaldi|opera|edge|zen/.test(((q.dbusName || "") + " " + (q.identity || "")).toLowerCase()))
-        return ps.filter(p => {
-            if (root.isPlasma(p)) return alive                       // «висить» після закриття браузера
-            return !ps.some(q => q !== p && root.isPlasma(q) && alive && root.sameTrack(p, q))   // дубль трека з plasma
-        })
-    }
-    function artOf(p) {
-        if (!p) return ""
-        if (p.trackArtUrl) return p.trackArtUrl
-        const ps = Mpris.players.values
-        for (let i = 0; i < ps.length; i++)
-            if (ps[i] !== p && ps[i].trackArtUrl && root.sameTrack(p, ps[i])) return ps[i].trackArtUrl
-        return ""
-    }
 
     IpcHandler {
         target: "popup"
@@ -741,7 +714,7 @@ Scope {
                 }
                 return out
             }
-            readonly property var players: root.mediaPlayers()
+            readonly property var players: Media.list
 
             Header {
                 icon: "󰕾"; title: "Звук"
@@ -831,15 +804,15 @@ Scope {
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         width: 54; height: 54; radius: 12
                         color: root.cCardHover
-                        RoundImage { id: pArt; anchors.fill: parent; source: root.artOf(p); radius: 12; maxSide: 128 }   // кути справді заокруглені
+                        RoundImage { id: pArt; anchors.fill: parent; source: Media.artOf(p); radius: 12; maxSide: 128 }   // кути справді заокруглені
                         Icon { anchors.centerIn: parent; visible: pArt.status !== Image.Ready; text: "󰝚"; color: root.cSub }
                     }
                     Column {
                         x: 74; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 74 - 120
                         spacing: 2
-                        Label { width: parent.width; text: String(p.trackTitle || p.identity || "").replace(/^\(\d+\)\s*/, "").replace(/\s+[-–—]\s+YouTube$/i, ""); font.weight: Font.DemiBold; elide: Text.ElideRight }
-                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (root.isPlasma(p) ? "Браузер" : (p.identity || "")); font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight }
+                        Label { width: parent.width; text: Media.titleOf(p) || p.identity || ""; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                        Label { width: parent.width; text: (p.trackArtist || "") + (p.trackArtist ? " · " : "") + (Media.isPlasma(p) ? "Браузер" : (p.identity || "")); font.pixelSize: S.px(11); color: root.cSub; elide: Text.ElideRight }
                     }
                     Row {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
