@@ -18,11 +18,46 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 TOOLS = os.path.join(HERE, "..", "tools")
-MEMORY = os.path.expanduser("~/.local/share/voltix-pal/memory.jsonl")
+MEMORY_DIR = os.path.expanduser("~/.local/share/voltix-pal")
 KEEP = 400
 DEEDS = {"dance": "dance", "sleep": "take a nap", "wake": "wake up", "hop": "jump", "flip": "do a backflip", "fly": "fly somewhere on your wings",
          "travel": "run to the neighbouring workspace", "wave": "wave a hand", "burst": "burst into sparks and gather again", "hide": "hide from the desktop"}
 SCREEN = re.compile(r"екран|экран|screen|бачиш|видишь", re.I)
+# інструменти йдуть у запит лише тоді, коли питання про них (їхній опис — ~1000 токенів, тобто секунди очікування)
+WANT = [
+    ("move", r"танц|dance|стриб|jump|прыг|спат|спи\b|sleep|засни|засн|прокин|просни|wake|сальто|flip|політ|полет|лета|літа|fly|сусід|соседн|workspace|помах|wave|махни|розсип|рассып|burst|схова|спрячь|hide"),
+    ("see_screen", SCREEN.pattern),
+    ("computer_state", r"пам.?ят|памят|\bram\b|memory|процесор|процессор|\bcpu\b|батар|battery|заряд|диск|disk|місц|места|навантаж|нагруз|\bload|повільн|тормоз|лага|лагає|гальм"),
+    ("open", r"відкр|откро|откры|запуст|\bopen|launch|\bstart|увімкн|вимкн|включ|выключ|гучн|громк|volume|тихіш|тише|голосніш|громче|louder|quieter|mute|звук|пауз|pause|наступн|следующ|\bnext|попередн|предыдущ|previous|яскрав|ярк|bright|скрін|скрин|screenshot|ігров|игров|game|сповіщ|уведомл|notif|youtube|ютуб|браузер|browser|telegram|телеграм|discord|дискорд|steam|стім|стим|файл|\bfile|код|\bcode|нотат|замет|\bnote|завдан|задач|\btask|налаштув|настро|setting|мікшер|микшер|mixer|bluetooth|блют|мереж|\bсеть|network|wi-?fi|вайфай"),
+    ("terminal", r"команд|command|термінал|терминал|terminal|shell|консол|console|uptime|ping|\bdf\b|\bls\b"),
+    ("search", r"погод|weather|новин|новост|news|ціна|ціни|цена|цены|курс|price|знайди|найди|пошук|поиск|search|google|гугл|інтернет|интернет|internet|хто так|кто так|who is|що таке|что такое|what is|коли |когда|\bwhen|сайт|\bsite|http|сьогодні|сегодня|today|зараз у світі"),
+]
+
+
+# прості рухи виконуються одразу, без окремого кола до моделі (сховатися й розсипатися — лише через модель)
+QUICK = {"dance": r"танц|dance", "sleep": r"спат|спи\b|sleep|засни", "wake": r"прокинь|просни|wake up", "hop": r"стриб|jump|прыг",
+         "flip": r"сальто|flip", "fly": r"політа|полета|полети|політ|fly", "travel": r"сусідн|соседн|workspace", "wave": r"помахай|помаши|wave"}
+
+
+# програми й дії, які зрозуміло з одного слова, — теж одразу
+ALIAS = {"browser": r"браузер|browser|хром|chrome", "telegram": r"телеграм|telegram|\bтг\b", "discord": r"дискорд|discord", "steam": r"стім|стим|steam",
+         "files": r"файл|провідник|проводник|dolphin|\bfiles", "terminal": r"термінал|терминал|консол|terminal", "code": r"редактор|vs ?code|\bкод\b|\bcode",
+         "notes": r"нотатк|заметк|\bnotes", "tasks": r"диспетчер|task manager", "settings": r"налаштуван|настройк|settings", "mixer": r"мікшер|микшер|mixer",
+         "bluetooth": r"блютуз|bluetooth", "network": r"мереж|\bсеть|сети|wi-?fi|вайфай|network", "youtube": r"ютуб|youtube",
+         "louder": r"гучніш|громче|louder|прибав", "quieter": r"тихіш|тише|quieter|зменш.*звук|убав", "mute": r"без звуку|вимкни звук|выключи звук|\bmute",
+         "pause": r"пауз|pause|зупини музик|останови музык", "next": r"наступн.*(трек|пісн)|следующ.*(трек|песн)|next (track|song)",
+         "previous": r"попередн.*(трек|пісн)|предыдущ.*(трек|песн)|previous (track|song)", "brighter": r"яскравіш|ярче|brighter", "darker": r"темніш|темнее|darker|dimmer",
+         "screenshot": r"скріншот|скриншот|screenshot", "gamemode": r"ігров.*режим|игров.*режим|game ?mode", "notifications": r"сповіщен|уведомлен|notifications"}
+DO = r"відкр|откр|запуст|увімкн|включ|покажи|\bopen|launch|\bstart|\bshow"
+SELF = {"louder", "quieter", "mute", "pause", "next", "previous", "brighter", "darker", "screenshot"}      # самі по собі вже прохання
+
+
+def wanted(q, box):
+    """лише ті інструменти, про які питання; read — разом із search"""
+    names = {n for n, rx in WANT if re.search(rx, q, re.I)}
+    if "search" in names:
+        names.add("read")
+    return [t for t in box if t["function"]["name"] in names]
 
 
 def out(**k):
@@ -41,9 +76,15 @@ MIND = CONF.get("mind") or {}
 SKILLS = load("skills.json")
 
 
+def memory():
+    """у кожного персонажа своя пам'ять розмов"""
+    who = re.sub(r"[^a-z0-9_-]", "", str(wearing().get("id") or "own").lower()) or "own"
+    return os.path.join(MEMORY_DIR, "memory-%s.jsonl" % who)
+
+
 def remember(who, text):
-    os.makedirs(os.path.dirname(MEMORY), mode=0o700, exist_ok=True)
-    fd = os.open(MEMORY, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
+    os.makedirs(MEMORY_DIR, mode=0o700, exist_ok=True)
+    fd = os.open(memory(), os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, "a+", encoding="utf-8") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
         f.write(json.dumps({"at": datetime.datetime.now().isoformat(timespec="minutes"), "who": who, "text": text}, ensure_ascii=False) + "\n")
@@ -58,7 +99,7 @@ def remember(who, text):
 def recall():
     """останні репліки й події — у тому порядку, як було"""
     try:
-        rows = [json.loads(line) for line in open(MEMORY, encoding="utf-8")]
+        rows = [json.loads(line) for line in open(memory(), encoding="utf-8")]
     except (OSError, ValueError):
         return []
     talk = [i for i, r in enumerate(rows) if r["who"] != "event"][-int(MIND.get("remember", 6)):]
@@ -86,13 +127,13 @@ def picture():
 def health():
     """стан комп'ютера одним абзацом"""
     m = {a: int(b.split()[0]) for a, b in (x.split(":") for x in open("/proc/meminfo"))}
-    s = ["RAM used %.1f of %.1f GB" % ((m["MemTotal"] - m["MemAvailable"]) / 1048576, m["MemTotal"] / 1048576), "load " + open("/proc/loadavg").read().split()[0] + " on %d threads" % os.cpu_count()]
+    s = ["memory (RAM): %.1f GB free of %.1f GB" % (m["MemAvailable"] / 1048576, m["MemTotal"] / 1048576), "load " + open("/proc/loadavg").read().split()[0] + " on %d threads" % os.cpu_count()]
     for b in sorted(os.listdir("/sys/class/power_supply")) if os.path.isdir("/sys/class/power_supply") else []:
         p = "/sys/class/power_supply/%s/" % b
         if b.startswith("BAT") and os.path.exists(p + "capacity"):
             s.append("battery %s%% (%s)" % (open(p + "capacity").read().strip(), open(p + "status").read().strip()))
     d = os.statvfs(os.path.expanduser("~"))
-    s.append("disk free %.0f of %.0f GB" % (d.f_bavail * d.f_frsize / 1e9, d.f_blocks * d.f_frsize / 1e9))
+    s.append("disk storage (not memory): %.0f GB free of %.0f GB" % (d.f_bavail * d.f_frsize / 1e9, d.f_blocks * d.f_frsize / 1e9))
     s.append("heaviest: " + ", ".join(x.strip() for x in run(["sh", "-c", "ps -eo comm,%mem --sort=-%mem | sed -n 2,5p"]).splitlines()))
     return "; ".join(s)
 
@@ -199,7 +240,23 @@ def ask(q, lang):
     if SCREEN.search(q) and (p := picture()):
         msgs[-1]["images"] = [p]
     remember("user", q)
-    tools, text = toolbox(), ""
+    box = toolbox()
+    tools, text, facts = wanted(q, box), "", []
+    quick = next((d for d, rx in QUICK.items() if re.search(rx, q, re.I)), None)
+    if quick:                                             # рух — одразу, модель лише прокоментує
+        out(deed=quick)
+        facts.append("You are doing it right now: you %s." % DEEDS[quick])
+    if any(t["function"]["name"] == "computer_state" for t in tools):
+        facts.append("Real numbers about this computer: " + health())
+    hits = [k for k, rx in ALIAS.items() if k in SKILLS and re.search(rx, q, re.I)]
+    if len(hits) == 1 and (hits[0] in SELF or re.search(DO, q, re.I)):
+        res, _ = use("open", {"name": hits[0]})
+        facts.append("You have just done what the user asked: %s (%s)." % (hits[0], res))
+        tools = [t for t in tools if t["function"]["name"] != "open"]
+    skip = {"computer_state"} | ({"move"} if quick else set()) | ({"see_screen"} if msgs[-1].get("images") else set())
+    tools = [t for t in tools if t["function"]["name"] not in skip] or None
+    if facts:                                             # у сам запит: системні рядки посеред розмови Qwen пропускає
+        msgs[-1]["content"] += "\n\n[" + " ".join(facts) + "]"
     try:
         for step in range(6):
             try:
@@ -219,6 +276,9 @@ def ask(q, lang):
                 msgs.append({"role": "tool", "content": res})
                 if img:
                     msgs.append({"role": "user", "content": "The screenshot:", "images": [img]})
+            # далі — без інструментів (запит удвічі коротший), хіба що після пошуку треба прочитати сторінку
+            done = {(c.get("function") or {}).get("name") for c in calls}
+            tools = [t for t in box if t["function"]["name"] == "read"] if "search" in done and tools else None
     except urllib.error.HTTPError as e:
         return out(end={404: "ollama pull " + str(MIND.get("model"))}.get(e.code, "Ollama: %d" % e.code))
     except (OSError, ValueError):
@@ -235,7 +295,7 @@ if __name__ == "__main__":
     elif a[:1] == ["note"] and len(a) > 1:
         remember("event", a[1])
     elif a == ["forget"]:
-        if os.path.exists(MEMORY):
-            os.remove(MEMORY)
+        if os.path.exists(memory()):
+            os.remove(memory())
     else:
         sys.exit(__doc__)

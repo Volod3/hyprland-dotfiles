@@ -32,7 +32,7 @@
   "words": 120,
   "warmth": 0.6,
   "remember": 6,
-  "unloadAfter": "1m",
+  "unloadAfter": "5m",
   "screen": 0.35,
   "internet": true,
   "terminal": true,
