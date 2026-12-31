@@ -40,7 +40,7 @@ curl -fsSL https://raw.githubusercontent.com/Volod3/hyprland-dotfiles/main/insta
 - ставить конфіги, а твої старі відкладає в `~/.config-backup-<дата>`;
 - бере розкладку клавіатури із системи, вмикає екран входу SDDM із темою Voltix і одразу вибирає Hyprland;
 - не чіпає мережу, якщо нею вже хтось керує, і завантажувач.
-- малює пета (Міку й Мамбо) з 3D-моделей просто на твоєму ПК: кілька хвилин, потрібні `nodejs` і `npm` (ставляться самі) і будь-який Chrome/Chromium (якщо нема, сам докачується легкий `chrome-headless-shell`).
+- малює пета (Мамбо) з 3D-моделі просто на твоєму ПК: кілька хвилин, потрібні `nodejs` і `npm` (ставляться самі) і будь-який Chrome/Chromium (якщо нема, сам докачується легкий `chrome-headless-shell`).
 
 | | |
 | --- | --- |
@@ -139,15 +139,15 @@ curl -fsSL https://raw.githubusercontent.com/Volod3/hyprland-dotfiles/main/insta
 
 ## Пет на столі
 
-На столі живе маленький 3D-персонаж: ходить по верхах вікон, стрибає між робочими столами, танцює під музику, ставить таймери й говорить через локальну модель (Ollama). Його можна схопити й кинути. Правий клік відкриває меню.
+На столі живе маленька 3D-Мамбо: ходить по верхах вікон, стрибає між робочими столами, танцює під музику, ставить таймери й говорить через локальну модель (Ollama). Її можна схопити й кинути. Правий клік відкриває меню.
 
-- **Персонажі:** **Міку** (Hatsune Miku) і **Мамбо** (Matikanetannhauser з Uma Musume). Перемикаються в меню «Персонаж» або командою `tools/pet cast mambo`.
-- **Голос** перемикається окремо: меню «Голос» або `tools/pet voice miku|mambo|off`. Коли міняєш персонажа, голос міняється на його власний.
-- **Картинок пета в репозиторії немає.** Тут лежать лише 3D-моделі (`bg_pet/make/models`), голоси (`bg_pet/voices`) і код, що малює анімації. Встановлення саме запускає `tools/pet-build` і за кілька хвилин малює всі рухи в `bg_pet/cast/`. Перемалювати вручну: `~/.config/wallpapers_QS/tools/pet build`.
+- **Персонаж:** **Мамбо** (Matikanetannhauser з Uma Musume). Свій вигляд додається як ще один персонаж і перемикається в меню «Персонаж» або командою `tools/pet cast`.
+- **Голос** перемикається окремо: меню «Голос» або `tools/pet voice mambo|off`.
+- **Картинок пета в репозиторії немає.** Тут лежать лише 3D-модель (`bg_pet/make/models`), голос (`bg_pet/voices`) і код, що малює анімації. Встановлення саме запускає `tools/pet-build` і за кілька хвилин малює всі рухи в `bg_pet/cast/`. Перемалювати вручну: `~/.config/wallpapers_QS/tools/pet build`.
 - Свій вигляд із гіфки, webp або кадрів Shimeji: `tools/pet skin ФАЙЛ`. Він з'явиться в меню як ще один персонаж і в репозиторій не потрапить.
-- Автори моделей і голосів, ліцензії: [`bg_pet/CREDITS.md`](.config/wallpapers_QS/bg_pet/CREDITS.md). Моделі тільки для некомерційного використання.
+- Автори моделі й голосу, ліцензія: [`bg_pet/CREDITS.md`](.config/wallpapers_QS/bg_pet/CREDITS.md). Модель тільки для некомерційного використання.
 
-**English.** The desktop pet is a small 3D character, **Miku** or **Mambo**, that walks on your windows, dances to music and chats through a local model. Use the menu or `tools/pet cast …` / `tools/pet voice …` to switch the character and, separately, the voice. The repository holds only the models, voices and the renderer. The installer renders the animation frames on your PC with `tools/pet-build` (it needs nodejs, npm and a Chromium-based browser, or it downloads `chrome-headless-shell` itself). Model and voice credits are in `bg_pet/CREDITS.md`; non-commercial use only.
+**English.** The desktop pet is a small 3D character, **Mambo**, that walks on your windows, dances to music and chats through a local model. Switch the voice with the menu or `tools/pet voice mambo|off`; your own look from a gif or Shimeji frames can be added with `tools/pet skin FILE`. The repository holds only the model, voice and the renderer. The installer renders the animation frames on your PC with `tools/pet-build` (it needs nodejs, npm and a Chromium-based browser, or it downloads `chrome-headless-shell` itself). Model and voice credits are in `bg_pet/CREDITS.md`; non-commercial use only.
 
 ## Миша
 
@@ -213,6 +213,6 @@ hyprctl configerrors                                            # помилки
 
 - **[ZaZe0](https://github.com/ZaZe0)** — конфіг, з якого виріс Voltix, і допомога в роботі над ним.
 - **[Volod3](https://github.com/Volod3)** — Voltix.
-- Моделі й голоси пета: Project World (Міку, CC BY 4.0), MichelezRose (Мамбо, CC BY-NC 3.0) — подробиці в [`bg_pet/CREDITS.md`](.config/wallpapers_QS/bg_pet/CREDITS.md).
+- Модель і голос пета: MichelezRose (Мамбо, CC BY-NC 3.0) — подробиці в [`bg_pet/CREDITS.md`](.config/wallpapers_QS/bg_pet/CREDITS.md).
 
 **Credits.** Voltix grew out of the config by [ZaZe0](https://github.com/ZaZe0), who also helped along the way.

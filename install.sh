@@ -256,7 +256,7 @@ L
     info "старі конфіги: $BK" "old configs: $BK"
 }
 
-# ───────── пет: Міку й Мамбо малюються з 3D-моделей на цьому ПК ─────────
+# ───────── пет: Мамбо малюється з 3D-моделі на цьому ПК ─────────
 pets() {
     step "Пет: малюю персонажів (кілька хвилин)" "Pet: rendering the characters (a few minutes)"
     if ! has node || ! has npm; then
@@ -359,7 +359,7 @@ main() {
     info "• поставить конфіги; старі відкладе в ~/.config-backup-<дата>" "• installs the configs; old ones go to ~/.config-backup-<date>"
     [ "$DO_LOGIN" = 0 ] || info "• увімкне екран входу SDDM із темою Voltix" "• turns on the SDDM login screen with the Voltix theme"
     info "• повернути все назад: ця сама команда з ключем --restore" "• undo: the same command with --restore"
-    info "• намалює пета (Міку й Мамбо) з 3D-моделей — кілька хвилин" "• renders the desktop pet (Miku and Mambo) from 3D models, a few minutes"
+    info "• намалює пета (Мамбо) з 3D-моделі — кілька хвилин" "• renders the desktop pet (Mambo) from a 3D model, a few minutes"
     info "• мова — із системи: українська, англійська або російська (міняється в Win+I)" "• the interface follows your system language: English, Ukrainian or Russian (change it in Win+I)"
     ask "Починаємо? [Y/n]" "Continue? [Y/n]" || die "Скасовано. (Без термінала додай --yes.)" "Cancelled. (Without a terminal add --yes.)"
 

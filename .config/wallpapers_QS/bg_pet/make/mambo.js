@@ -2,11 +2,11 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const S = 8400;            // метри моделі → одиниці кадру (висота ≈ 10300, як у Міку)
+const S = 8400;            // метри моделі → одиниці кадру (висота ≈ 10300 — під кадр у rig.js)
 // клітинки атласів: очі — пара клітинок 1/8 ширини, рядки по 1/8; рот — 1/4 ширини, рядки по 1/8
 const EYE = {open: [0, 0], half: [3, 0], shut: [0, 2], joy: [1, 2], x: [3, 1], star: [1, 3], spin: [2, 3], wide: [0, 3]};
 const MOUTH = {none: [0, 0], smile: [1, 0], open: [2, 0], frown: [3, 0], oh: [1, 1], grin: [2, 1], wave: [3, 2], kiss: [2, 2], wide: [1, 2], cat: [3, 3]};
-// вирази з анімацій: імена ті самі, що в Міку
+// вирази з анімацій: імена з rig.js
 const ALIAS = {shut: ['shut', null], joy: ['joy', null], smile: [null, 'smile'], open: [null, 'open'], oh: [null, 'oh'], none: [null, null],
                dizzy: ['spin', 'wave'], x: ['x', null], star: ['star', null], grin: [null, 'grin'], half: ['half', null], wide: [null, 'wide'], cat: [null, 'cat']};
 const PHYS = [  // префікс ланцюжка → жорсткість, вага, гальмування

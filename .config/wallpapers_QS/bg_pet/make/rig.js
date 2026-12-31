@@ -1,9 +1,8 @@
 // Спільні рухи: обидві моделі мають MMD-кістки з тими самими іменами, тож пози однакові
 import * as T from 'three';
 import {OutlineEffect} from 'three/examples/jsm/effects/OutlineEffect.js';
-import * as miku from './miku.js';
 import * as mambo from './mambo.js';
-const CAST={miku,mambo};
+const CAST={mambo};  // нові персонажі: make/<хто>.js + запис у cast.json
 function lights(s){ s.add(new T.AmbientLight(0xffffff,1.35)); const d=new T.DirectionalLight(0xffffff,1.9); d.position.set(1.2,2.2,3); s.add(d); }
 const S=Math.sin,C=Math.cos,TAU=Math.PI*2,D=Math.PI/180, X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1);
 let foot=0, r,fx,s,d,cam,wr={},chains=[]; const W=560,H=600, UN=10900; // кадр: UN одиниць на висоту H·0.92

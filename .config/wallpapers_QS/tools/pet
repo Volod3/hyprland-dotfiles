@@ -1,5 +1,5 @@
 #!/bin/bash
-# pet cast [miku|mambo|own]  ·  voice [miku|mambo|own|off] — персонаж і голос (без імені — наступний); pet worn — що зараз
+# pet cast [mambo|own]  ·  voice [mambo|own|off] — персонаж і голос (без імені — наступний); pet worn — що зараз
 # pet build [хто] — перемалювати персонажів із 3D-моделей  ·  pet skin ФАЙЛ [--name Ім'я] | skin off — свій вигляд із картинок
 # pet [toggle|show|hide|menu|state|restart|quit]  ·  say "текст"  ·  ask "питання"  ·  timer 25 · stopwatch · stop · pet · dance · fly · sleep · travel · burst …
 me=$HOME/.config/wallpapers_QS; sh=$me/bg_pet/shell.qml
