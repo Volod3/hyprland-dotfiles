@@ -1,0 +1,14 @@
+// settings of the editor itself, reloads on save
+{
+  "startFile": "",              // open this file on start, "" = ask
+  "autosave": false,            // save right away
+  "backup": true,               // make a .bak before saving
+  "scanQml": true,              // look for options in the .qml files too
+  "fontSize": 14,               // px
+  "radius": 10,                 // px
+  "background": "#111a30",
+  "surface": "#1c2945",
+  "text": "#dce4f7",
+  "accent": "#f2b48c",
+  "recent": []                  // fills itself
+}

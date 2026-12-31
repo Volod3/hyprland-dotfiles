@@ -1,0 +1,257 @@
+// desktop pet config
+// control it:  qs -p .../shell.qml ipc call pet <command>
+//   toggle, show, hide, poke, restart, stopwatch, stoptimer,
+//   say "text", timer 25, action dance
+// reloads on save, comments and trailing commas are fine
+// broke the json? old settings stay, look in the console
+//
+// paths: relative to shell.qml, "~/..." or absolute
+
+{
+  // pet
+  "name": "NotO",              // shown in the timer notification
+  "scale": 1.0,                // 1.0 = 96 px
+  "footPadding": 0,            // empty px under the feet in your sprite
+  "facing": "left",            // if your sprite looks left
+  "pixelArt": true,            // no smoothing
+
+  "peaceful": false,           // false = hardcore, hit a wall hard enough and it's over
+  "alwaysOnTop": true,         // even over fullscreen
+
+
+  // physics
+  "physics": {
+    "gravity": 1200,           // px/s2
+    "bounce": 0.35,            // floor, 0..1
+    "wallBounce": 0.55,        // walls
+    "ceilingBounce": 0.5,      // ceiling
+    "friction": 0.97,          // closer to 1 = slides longer
+    "airDrag": 0.985,          // air
+
+    "throwThreshold": 250,     // slower than this = you just put it down
+    "throwBoost": 0.7,         // throw harder
+    "maxThrowSpeed": 2400,
+
+    "spinFactor": 0.65,        // spin from throws and hits
+    "spinAccel": 0.9,
+    "spinDamping": 0.98        // how fast it stops spinning in the air
+  },
+
+
+  // walking around
+  "wander": {
+    "enabled": true,
+    "intervalMs": [2000, 15000],   // pause between walks, from .. to, ms
+    "speed": 140,                  // px/s
+    "hopChance": 0.25,             // chance to hop first, 0..1
+    "hopSpeed": 340,
+    "rotateChance": 0.0            // chance to roll instead of walking
+    // "workspaceTravel": { "enabled": true, "chance": 0.12, "speed": 260 }   // walks to other workspaces by itself
+  },
+
+
+  // hardcore (peaceful: false)
+  "hardcore": {
+    "shatterSpeed": 2300,          // speed that breaks it
+    // "shatterOnFloor": true,     // floor counts too
+    "pieceCount": 30,
+    "pieceLifetimeMs": 10000,
+    "burstForce": 1.0,             // how far the pieces fly
+    "splatterEnabled": true,
+    "splatterColor": "#d90429",
+    "dropsPerPiece": 3,
+    "dropLifetimeMs": 10000,
+    "fullRestart": false           // true = restart the whole qs after that
+  },
+
+
+  // sprites
+  // idle, walk, drag, fly. extra: happy, dance, sleep, music
+  // no sprite for a state? idle is used
+  // "frames": ["a.png", "b.png", ...] + "fps", or just one gif
+  "sprites": {
+    "idle": { "frames": ["sprites/noto_idle.gif"], "fps": 4 },
+    "walk": { "frames": ["sprites/noto_walk.gif"], "fps": 4 },
+    "drag": { "frames": ["sprites/noto_idle.gif"], "fps": 4 },
+    "fly":  { "frames": ["sprites/noto_idle.gif"], "fps": 4 }
+  },
+
+
+  // sounds
+  // I don't ship any, put yours in pet/sounds and add them like "sounds/meow.ogg"
+  // onPick, onDrop, onThrow, onShatter, onLand, onPoke, onTimer, onTravel
+  // { "volume": 0..2, "files": [...] }
+  // last item "random" plays one of them, "all" plays everything at once
+  "sounds": {
+    "volume": 1.0,               // master volume, 0 = quiet
+    // "maxVoices": 4,             // sounds at the same time
+    // "interrupt": true,          // new sound cuts the old one
+
+    "onPick": {                    // grabbed
+      "volume": 0.4,
+      "files": []
+    },
+
+    "onDrop": {                    // put down
+      "volume": 0.4,
+      "files": []
+    },
+
+    "onThrow": {                   // yeeted
+      "volume": 0.4,
+      "files": []
+    },
+
+    "onShatter": {                 // rip
+      "volume": 0.4,
+      "files": []
+    },
+
+    // random noises when nothing happens
+    "randomReactions": {
+      "volume": 0.4,
+      "randomIntervalMs": [1000, 60000],   // from .. to, ms
+      "files": []
+    }
+  },
+
+
+  // right click menu
+  // "cmd" runs a command, "action" is one of these:
+  // poke, dance, sleep, wake, hop, flip, shatter, hide, restart, quit,
+  // mute, stopwatch, stoptimer, timer:25, say:text, travel / travel:left / travel:right
+  "menu": [
+    { "label": "󰓅 Performance", "cmd": "powerprofilesctl set performance" },
+    { "label": "💗 Pet",    "action": "poke" },
+    { "label": "Sound",             "action": "mute" },     // label changes by itself
+    { "label": "💬 Talk",   "action": "chat" },
+    { "label": "🗑️ Clear history", "action": "deleteHistory" },
+    { "label": "Dance",       "action": "dance" },
+    { "label": "Sleep",           "action": "sleep" },
+    { "label": "Timer 25 min",    "action": "timer:25" },
+    { "label": "Stopwatch",      "action": "stopwatch" },
+    { "label": "Stop timer",     "action": "stoptimer" },
+    { "label": "Config",          "cmd": "zeditor ~/.config/quickshell/pet/pet.json" },
+    { "label": "󰑓 Restart", "action": "restart" },
+    { "label": "󰐥 Hide", "action": "hide" }
+  ],
+
+
+  // brain (local llm, ollama)
+  // off = just a pet, no chat and no history
+  // answers in the language you write in
+  // setup:
+  //   sudo pacman -S ollama-cuda && sudo systemctl enable --now ollama
+  //   ollama pull qwen3.5:4b
+  // talk from the menu or:  qs -p .../shell.qml ipc call pet ask "how are you?"
+  "brain": {
+    "enabled": true,
+    "url": "http://127.0.0.1:11434",
+    "model": "qwen3.5:4b",   // anything from `ollama list`, needs vision if you want screenshots
+    "think": false,                    // false = answers right away
+    "maxTokens": 120,                  // the bubble is small, keep it short
+    "temperature": 0.8,                // 0 = boring, 1+ = chaos
+    "history": 6,                      // how many messages it remembers while talking
+    "toolSteps": 5,                    // tool calls per answer
+
+    // saved next to pet.json, "" = don't save
+    "historyFile": "chat_history.json",
+    "historyKeep": 500,                // entries in the file
+
+    // also remembers what happened to it: thrown, petted, music, workspaces...
+    // and yes, it remembers how it died
+    "logEvents": true,
+    "eventsInContext": true,           // the model sees these too, so it can complain
+    "eventsContext": 5,                // how many of them
+    "keepAlive": "10m",                // how long the model stays loaded
+    "timeoutMs": 90000,
+    // "system": "You are {name}, ...",   // your own character
+
+    // when the answer is empty
+    // one phrase or a list, [] = stay quiet
+    "emptyReply": ["…meow?", "Nya!", "Done~", "Mrrp :3"],
+
+    // free will
+    "autonomy": {
+      "enabled": true,
+      "intervalMs": [90000, 300000],   // how often it thinks what to do, ms
+      "inChat": true,                  // can do things while chatting
+      "fallbackRandom": true,          // model said nonsense? pick something random
+      // what it is allowed to do: dance, sleep, wake, hop, flip, travel, look, say, nothing,
+      // poke, hide, shatter (it can choose that. you were warned)
+      "actions": ["dance", "sleep", "wake", "hop", "flip", "travel", "look", "say", "nothing", "poke", "shatter"]
+    },
+
+    // programs it can open when you ask
+    // only these, nothing else
+    // array = program + args, string = shell, { "cmd": ..., "desc": "hint for the model" }
+    "commands": {
+      "htop":     { "cmd": ["kitty", "-e", "htop"], "desc": "system monitor" },
+      "browser":  { "cmd": "xdg-open https://duckduckgo.com", "desc": "web browser" },
+      "files":    { "cmd": "dolphin", "desc": "file manager" },
+      "terminal": { "cmd": "kitty", "desc": "terminal" }
+    },
+
+    // lets it see the screen (needs grim and a vision model)
+    // from the menu, by itself, or after onEvents
+    // goes only to your ollama, never saved to disk
+    "look": {
+      "enabled": false,
+      "scale": 0.5,                    // smaller = faster
+      "quality": 70,                   // jpeg
+      "onEvents": [],                  // "workspace", "music", "death", "throw", "run"...
+      "cooldownMs": 12000             // min pause between looks, ms
+    },
+
+    "commentTracks": true,             // comments on new tracks
+    "chatter": {                       // talks by itself sometimes
+      "enabled": false,
+      "intervalMs": [300000, 900000]   // 5 to 15 min
+    }
+  },
+
+  // menu, bubble and timer colors
+  "menuTheme": { "bg": "#1a1b26", "border": "#7aa2f7", "text": "#c0caf5", "hover": "#333856", "font": "JetBrainsMono Nerd Font" },
+
+
+  // effects
+  "effects": {
+    "shadow": true,
+    "squash": true,            // squishy
+    "hearts": true,            // when you pet it
+    "heartColor": "#ff5d8f",
+    "sleepAfterMs": 0          // ms of peace before it falls asleep, 0 = never
+  },
+
+
+  // windows are platforms
+  "platforms": {
+    "enabled": true,           // walks on top of your windows
+    "refreshMs": 400,          // ms
+    "edgeFall": true,          // falls when its center is past the edge
+    "wanderOffChance": 0.25    // chance to step off by itself
+  },
+
+
+  // music (mpris)
+  "music": {
+    "enabled": true,           // dances when something plays
+    "announceTracks": true,    // shows the track name
+    "beatMs": 520,             // dance tempo
+    "hopChance": 0.0,
+    "noteColor": "#7dcfff"
+  },
+
+
+  // hyprland workspaces
+  "workspaces": {
+    "allowSwitch": true,       // false = the pet never switches workspaces, whatever is set below
+    "throwToSwitch": true,     // throw it sideways to switch workspace
+    "throwSwitchSpeed": 1900,  // how hard you have to throw
+
+    "enterOnSwitch": true,     // runs in after you when you switch
+    "enterOffset": 30,         // px behind the edge
+    "enterSpeed": 260,         // px/s
+    "invertSide": false        // swap the sides
+  }
+}

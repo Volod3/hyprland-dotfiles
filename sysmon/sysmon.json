@@ -1,0 +1,111 @@
+// system panel config
+// waybar already shows the numbers, this one shows who is eating them
+// open/close:
+//   qs -p ~/.config/quickshell/sysmon/shell.qml ipc call sysmon toggle
+// reloads on save, comments and trailing commas are fine
+// delete any key and the default is used
+//
+// colors: a name from "colors" ("accent", "warn"...) or a hex like "#d982b5"
+// with transparency "#80d982b5", alpha goes first
+
+{
+  // order of the sections, remove one and it's gone
+  //   header, graphs, procs, gpu, energy, io
+  "sections": ["header", "graphs", "procs", "gpu", "energy", "io"],
+
+  "panel": {
+    "edge": "right",                 // right / left
+    "width": 420,
+    "marginTop": 8,                  // px from waybar
+    "marginRight": 10,               // px from the screen edge
+    "marginLeft": 10,
+    "padding": 16,                   // inside
+    "spacing": 18,                   // between sections
+    "opacity": 0.9,                 // background, 0..1
+    "animMs": 180,                   // ms
+    "slide": 10,                     // px, slides down from the top
+    // same border as the side panel
+    "border": {
+      "width": 2,                    // 0 = off
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",           // "" = no gradient
+      "angle": 90,                   // 0 left to right, 90 top to bottom
+      "opacity": 0.8,
+      "radius": 22,
+      "glow": 5,                    // px inside, 0 = off
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    }
+  },
+
+  "colors": {
+    "background": "#0f2236",
+    "card":       "#1b3550",         // gpu cards
+    "accent":     "#f2b48c",
+    "accent2":    "#5ec4d8",
+    "onAccent":   "#2a1a12",         // text on accent color
+    "text":       "#f3ece6",
+    "subtext":    "#9fb3c4",
+    "track":      "#14ffffff",       // empty part of the core bars
+    "warn":       "#ffd166",         // yellow, so it doesn't mix with the accent
+    "crit":       "#f38ba8"
+  },
+
+  "fonts": {
+    "icon": "JetBrainsMono Nerd Font",
+    "text": "",                      // "" = system font
+    "numbers": "",                   // for digits, e.g. "JetBrainsMono Nerd Font"
+    "sizes": { "title": 17, "label": 13, "small": 12, "section": 11, "icon": 16 }
+  },
+
+  // section titles, {m} = minutes on the graphs
+  "titles": {
+    "graphs": "Last {m} min",
+    "procs":  "Who is eating it",
+    "gpu":    "Graphics cards",
+    "energy": "Energy",
+    "io":     "Fans · network · disk"
+  },
+
+  // small hints under the sections, "" hides one, "show": false hides all
+  "hints": {
+    "show": false,
+    "cores":    "one bar is one core",
+    "procsCpu": "% of one core like in htop, all processes of an app are one row",
+    "procsMem": "memory is approximate, shared parts are counted more than once",
+    "energy":   "the power graph works only on battery"
+  },
+
+  "labels": {
+    "none": "—",                     // when there is no value
+    "loading": "collecting data…"
+  },
+
+  "update": {
+    "intervalSec": 2,                // seconds
+    "historySec": 120,               // seconds of history on the graphs
+    "background": false,             // true = keep collecting when closed
+                                     // graphs are ready right away, costs a bit of cpu
+    "nvidiaSmi": true                // false = never ask nvidia-smi
+                                     // it only asks when the gpu is already awake, so sleep is safe
+  },
+
+  "sensors": {
+    "disk": "/",                     // which partition to show
+    "cpuTemp": "/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input"
+  },
+
+  "header": {
+    "title": "System",
+    // "close": false = keep the panel open
+    // icons: chart terminal monitor settings sleep bolt plug fan power, or any symbol
+    "buttons": [
+      { "icon": "chart", "cmd": "kitty -e htop" }
+    ]
+  },
+
+  "procs": {
+    "count": 6,                      // rows
+    "warn": 40                       // % cpu, red from here
+  }
+}

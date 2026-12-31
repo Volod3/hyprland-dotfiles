@@ -1,0 +1,494 @@
+// parallax wallpaper config
+// saved = reloaded, no restart needed
+// comments and trailing commas are fine here
+// if you break something the old settings stay, check the qs console
+//
+// works for clock, player, visualizer, lyrics and every widget:
+//   "atLayer": N       sits on layer N and moves with it
+//   "afterLayer": N    sits between N and N+1
+//   "followLayer": N   moves like layer N, 6.5 is ok too
+//   "zOffset": 0.1     nudge it above/below neighbours
+//   "parallax": false  stay still
+// layers count from 0, and 0 is the farthest one
+//
+// paths: relative to shell.qml, "~/...", absolute or a url
+
+{
+  // parallax
+  "parallax": {
+    // far to near
+    // per layer: "x"/"y" in px, "scale", "opacity",
+    // "depth": 0..1 how much it moves (parallax_generator writes it for you),
+    // "crop": true fills the screen, "speed" in px/s makes it drift (nice for clouds)
+    "layers": [
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer00.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer01.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer02.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer03.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer04.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer05.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer06.png", "crop": true },
+      { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer07.png", "crop": true }
+    ],
+
+    "strength": 70,     // how far the closest layer moves, px
+    "invert": false,    // true = layers go towards the cursor
+    "smoothMs": 500,    // higher = lazier
+    "pollMs": 33        // how often to ask hyprland where the cursor is, ms
+  },
+
+
+  // visualizer (needs cava)
+  "visualizer": {
+    "enabled": true,
+    "afterLayer": 6,
+    "style": "guitar",           // "bars", "wave", "blocks", "dots", "lollipop", "circle", "ribbons", "strings", "guitar"
+
+    "bars": {
+      "count": 128,
+      "bidirectional": true,   // grow both up and down
+      "maxHeight": 300,        // px, per side if bidirectional
+      "spacing": 0,            // px between bars
+      "overflow": 95,   // px past the screen edges, negative = narrower
+      "offsetY": -600,         // from the bottom of the screen, negative = higher
+      "radius": 6,             // px
+      "opacity": 0.8,
+      "gain": 1.1,             // boost if your music is quiet
+      "animMs": 50,            // 0 = no animation
+
+      // frequency goes colorLow to colorHigh, height goes colorBottom to colorTop
+      // "frequency" or "height"
+      "colorMode": "height",
+      "colorLow":  "#f2b48c",  // bass
+      "colorHigh": "#5ec4d8",  // highs
+      "edgeOpacity": 1.0,      // tips of the bars, 0..1
+      "centerOpacity": 0.45,   // middle line, 0..1
+
+      "colorTop": "#1E1636",   // only for "height"
+      "colorBottom": "#1b3550"
+    },
+
+    // for style "wave"
+    "wave": {
+      "points": 64,            // less = soft hills, more = spiky
+      "smooth": 6,             // 1 = straight lines
+      "fillOpacity": 0.55,     // 0..1
+      "lineWidth": 2,          // px, 0 = no outline
+      "lineOpacity": 1.0       // 0..1
+    },
+
+    // the rest of the styles, colors and height come from "bars"
+    "blocks":   { "height": 6, "gap": 3, "gapX": 2 },          // like an old led meter
+    "dots":     { "size": 10, "gap": 4 },                      // columns of dots
+    "lollipop": { "stem": 2, "head": 11 },                     // lollipops, yes
+    "circle":   { "x": 965, "y": 540, "radius": 170,           // spin is degrees per second
+                  "lineWidth": 4, "spin": 6 },
+    "strings":  { "points": 240, "waves": 14, "speed": 6 },    // neon strings
+    "guitar": {                      // my favourite. bars on the sides, strings between them
+      "direction": "inward",         // "inward" or "up"
+                                     // inward = bars grow from the screen edges, up = they stand
+      "left": 0, "right": 0,         // gap from the screen edges, px
+      "bleed": 100,                  // how much hides behind the edge so parallax doesn't show a gap
+      "barsWidth": 260,              // bar length for inward, block width for up, px
+      "barsHeight": 200,             // px, can't be more than bars.maxHeight
+      "bars": 20, "barGap": 4,       // bars per side and the gap between them
+      "strings": 10,                  // real guitars have 6, I know
+      "stringGap": 34,               // px, 0 = spread over the full height
+      "thick": 4, "thin": 1.5,       // top and bottom string, px
+      "color": "",                   // "" = same as bars
+      "opacity": 0.95,
+      "nut": 0,                      // the thing strings sit on, px
+                                     // 0 = no nut, strings come right out of the bars
+      "amplitude": 28,               // how wide they swing, px
+      "waves": 2,                    // waves on the bass string, every next one gets +1
+      "speed": 28,                   // wobble speed
+      "sensitivity": 8,              // how easily sound plucks a string
+      "decayMs": 450,                // how long it rings, ms
+      "hum": 0.2                     // tiny wobble while music plays, 0 = only on hits
+    },
+    // "ribbons" uses points and smooth from "wave"
+
+    // little caps that fall down slowly
+    "peaks": {
+      "enabled": true,
+      "height": 3,             // px
+      "gap": 2,                // px above the bar
+      "color": "",             // "" = bar color
+      "opacity": 0.9,
+      "holdMs": 300,           // how long it hangs before falling, ms
+      "fallSpeed": 0.6         // part of the height per second
+    },
+
+    // jump on bass hits
+    "pulse": {
+      "enabled": true,
+      "bands": 0.12,           // which part of the low end counts as bass, 0..1
+      "minLevel": 0.5,         // ignore hits quieter than this, 0..1
+      "sensitivity": 10,       // lower = flashes more often
+      "minGapMs": 120,         // min time between flashes, ms
+      "decayMs": 220,          // ms
+      "glowBoost": 0.8,        // 0 = leave the glow alone
+      "scaleBoost": 0.08       // 0.08 = +8%
+    },
+
+    // fade out when nothing plays
+    "silence": {
+      "enabled": true,
+      "threshold": 2,          // 0..100, below this it's silence
+      "delayMs": 1500,         // wait before fading, ms
+      "fadeMs": 800            // ms
+    },
+
+    // bars run across the screen instead of standing on their frequency
+    "scroll": {
+      "enabled": false,         // off = normal mode
+      "direction": "center",     // left / right / center / edges
+                               // center = from the middle out, edges = the other way
+      "speed": 60,             // bars per second
+      "source": "average",     // average / bass / peak
+                               // bass is good for rhythm, peak takes the loudest one
+      "floor": 45,             // 0..95, higher = sharper wave
+      "gain": 1.0,             // extra boost for this mode
+      "bands": 16              // less = lighter on cpu
+    },
+
+    "glow": {
+      "enabled": true,
+      "opacity": 0.9,
+      "blur": 1.0,             // 0..1
+      "radius": 48             // px
+    },
+
+    "cava": {
+      "framerate": 60,
+      "noiseReduction": 77,
+      "input": "pipewire",
+      "source": "auto"
+    }
+  },
+
+
+  // clock
+  "clock": {
+    "enabled": true,
+    "atLayer": 1,
+
+    "x": 965,
+    "y": 200,
+    "anchor": "center",      // "top-left" or "center"
+
+    "format": "hh:mm:ss",         // qt format, "dd.MM  hh:mm" works too
+    "color": "#e8d5e3",
+    "font": {
+      "family": "URW Gothic",
+      "size": 200, // yes, it is huge
+      "bold": true
+    }
+  },
+
+
+  // music player (mpris)
+  "player": {
+    "enabled": true,
+    "afterLayer": 7,
+
+    "x": 865,
+    "y": 850,
+    "width": 200,
+    "height": 350,
+
+    // one card per audio source
+    "stack": {
+      "direction": "both-horizontal",   // right / left / down / up / both-horizontal / both-vertical
+      "spacing": 20,
+      "maxCards": 0,                    // 0 = no limit
+      "hideWhenIdle": true,             // hide when there are no players
+      "hideStopped": true,              // hide stopped ones if something else is playing
+      "dedupe": true,                   // browsers love to report the same track twice
+      "ignore": []                      // e.g. ["plasma-browser-integration"]
+    },
+
+    "show": {
+      "cover": true,
+      "time": true
+    },
+
+    // alpha is 0..1
+    "colors": {
+      "background": "#16223d",  "backgroundAlpha": 0.22,
+      "border":     "#8fa4d4",  "borderAlpha": 0.3,
+
+      "text": "#dce4f7",
+      "titleAlpha": 1.0,
+      "artistAlpha": 0.72,
+      "timeAlpha": 0.6,
+
+      "cover":    "#2a3f6e",  "coverAlpha": 0.2,
+      "progress": "#b87a9e",  "progressAlpha": 1.0,  "progressTrackAlpha": 0.25,
+      "button":   "#2a3f6e",  "buttonAlpha": 0.26,   "buttonBorderAlpha": 0.35,
+      "icon":     "#dce4f7",  "iconAlpha": 1.0
+    },
+
+    // px
+    "sizes": {
+      "cardRadius": 28,
+      "borderWidth": 1,
+      "coverMargin": 24,
+      "coverRadius": 18,
+
+      "titleSize": 16,
+      "artistSize": 13,
+      "timeSize": 11,
+
+      "iconSize": 26,
+      "playIconSize": 24,
+      "playButtonSize": 54,
+      "buttonSpacing": 22,
+      "buttonsBottomMargin": 18,
+
+      "progressHeight": 4,
+      "seekKnobSize": 12,
+
+      "idleIconSize": 90,
+      "idleTextSize": 16
+    },
+
+    "text": {
+      "fontFamily": "",                  // "" = system font
+      "idleText": "Nothing is playing",
+      "idleIcon": "♪",
+      "coverPlaceholder": "♪",
+      "unknownTrack": "Unknown track"
+    },
+
+    // hold the button (holdAllMs) to fold/unfold all cards at once
+    "collapse": {
+      "enabled": true,
+      "startCollapsed": false,
+      "height": 96,                      // folded card, px
+      "hideButtonSize": 24,
+      "hideButtonAlwaysVisible": false,  // false = only on hover
+      "hideIcon": "−",
+      "expandIcon": "+",
+      "holdAllMs": 1000,
+
+      // buttons when folded
+      "iconSize": 18,
+      "playButtonSize": 28,
+      "playIconSize": 14,
+      "buttonsBottomMargin": 8
+    },
+
+    "behavior": {
+      "keepPausedOnSkip": true           // skipping a track on pause keeps the pause
+    },
+
+    "timing": {
+      "pollMs": 1000                     // ms
+    },
+
+    "animation": {
+      "enabled": true,                   // false = no animations at all
+      "appearMs": 500,                   // ms, card shows up
+      "fadeMs": 300,                     // playing <-> idle
+      "collapseMs": 350,
+      "trackChangeMs": 260,              // ms
+      "trackSlidePx": 40,
+      "buttonAnimMs": 180,
+      "hoverScale": 1.12,
+      "pressScale": 0.86,
+      "progressAnimMs": 1000,
+      "idlePulse": true
+    },
+
+    // volume slider on the cover
+    "volume": {
+      "enabled": true,
+      "alwaysVisible": false,            // false = only on hover
+      "wheel": true,                     // scroll over the card
+      "wheelStep": 0.05,                 // per wheel click, 0..1
+      "height": 28,
+      "margin": 10,
+      "background": "#16223d",
+      "backgroundAlpha": 0.55
+    }
+  },
+
+  // lyrics (lrclib)
+  // looks them up by artist, title and length
+  // with timestamps: lines are in sync
+  // plain text only: timing is a guess, see plain.mode
+  // nothing found: shows a note and goes away
+  "lyrics": {
+    "enabled": true,
+    "afterLayer": 6,
+    "zOffset": 0,
+
+    "x": 965,
+    "y": 600,
+    "width": 1000,
+    "height": 400,
+    "anchor": "center",         // "top-left" or "center"
+
+    // which player to follow
+    "source": {
+      "ignore": [],             // e.g. ["firefox"]
+      "hideWhenPaused": false   // true = hide on pause
+    },
+
+    // where to get them
+    "fetch": {
+      "server": "https://lrclib.net",   // or your own lrclib
+      "timeoutMs": 8000,
+      "durationTolerance": 5,   // max difference in track length, seconds
+      "preferSynced": true,     // synced first, plain text second
+      "cleanTitle": true,       // drops (feat. ...), [Official Video] and other junk before searching
+      "retryMs": 15000,         // retry on network errors, 3 times max, 0 = don't
+      "debounceMs": 350         // players need a moment to send everything after a skip
+    },
+
+    // timing
+    "sync": {
+      "offsetMs": 0,            // + = earlier, - = later
+      "pollMs": 1000,           // how often to check the position with the player, ms
+      "tickMs": 50              // how often to look for the current line, ms
+    },
+
+    // lyrics without timestamps
+    "plain": {
+      "mode": "estimate",       // "estimate" or "hidden"
+      "highlight": true,        // false = no highlight, just scroll
+      "introFrac": 0.06,        // part of the track before the first line
+      "outroFrac": 0.08,        // part of the track after the last line
+      "pauseWeight": 14,        // pause between verses, counted in letters
+      "hintMs": 4000            // how long the hint stays, 0 = until the next track
+    },
+
+    // placement
+    "layout": {
+      "mode": "list",           // "list" or "line"
+      "position": 0.5,          // current line: 0 top, 0.5 middle, 1 bottom
+      "padding": 0,             // px
+      "visibleLines": 4,        // lines above and below the current one
+      "fadeStep": 0.18,         // each next line is dimmer by this much
+      "minAlpha": 0.12,         // but never dimmer than this
+      "pastAlpha": 0.7          // for lines already sung
+    },
+
+    // font
+    "text": {
+      "fontFamily": "",         // "" = system font
+      "size": 30,               // px, for list mode
+      "bold": true,
+      "italic": false,
+      "letterSpacing": 0,
+      "align": "center",        // left / center / right
+      "lineSpacing": 14,        // px
+      "currentScale": 1.15,     // 1 = same size as the rest
+      "style": "outline",       // normal / outline / raised / sunken
+      "styleColor": "#000000",
+      "styleAlpha": 0.6
+    },
+
+    // for line mode
+    "line": {
+      "size": 44,
+      "showNext": true,         // next line, dimmed
+      "nextAlpha": 0.35,
+      "nextScale": 0.7          // compared to the current line
+    },
+
+    // alpha is 0..1
+    "colors": {
+      "text": "#BBA7FA",        "textAlpha": 0.55,     // normal lines
+      "current": "#B0B0B0",     "currentAlpha": 1.0,   // current line
+      "notice": "#dce4f7",      "noticeAlpha": 0.8     // notes and hints
+    },
+
+    // glass behind the text, alpha 0 = off
+    "background": {
+      "color": "#16223d",  "alpha": 0.0,
+      "border": "#8fa4d4", "borderAlpha": 0.3,
+      "borderWidth": 0,
+      "radius": 28
+    },
+
+    // the note when there are no lyrics
+    "notice": {
+      "showMs": 4000,           // ms, 0 = until the next track
+      "size": 22,
+      "showLoading": false      // show a note while searching
+    },
+
+    "texts": {
+      "notFound": "No lyrics for this one",
+      "instrumental": "♪ Instrumental ♪",
+      "error": "Couldn't load the lyrics",
+      "loading": "Looking for lyrics…",
+      "plainHint": "Lyrics are not synced, timing is a guess",   // "" = no hint
+      "interlude": "♪"          // for empty lines, "" = leave them empty
+    },
+
+    "animation": {
+      "enabled": true,          // false = no animations at all
+      "fadeMs": 400,            // ms
+      "scrollMs": 500,          // ms
+      "scaleMs": 250,           // ms
+      "colorMs": 250,           // ms
+      "lineChangeMs": 240,      // ms, line mode
+      "slidePx": 24             // px, line mode
+    }
+  },
+
+
+  // widgets: pictures, gifs, videos
+  // what you can set:
+  //   "type": "image" | "video", "source": path
+  //   "x", "y", "anchor": "top-left" | "center", "width"/"height" (0 = auto)
+  //   "opacity", "rotation", "scale", "mirror", "radius", "fit": contain/cover/stretch/none
+  //   "borderWidth", "borderColor", "borderAlpha"
+  //   "onClick": { "left": "shell command", "right": ["program", "arg"], "middle": ... }
+  //   "hit": "alpha" | "box",  "hitAlpha": 20,  "pointer": false
+  //   video: "volume", "muted", "loop", "autoplay", "speed", "clickToPause",
+  //          "controls": true | { "pause", "seek", "volume", "always", "color", ... }
+  "widgets": {
+    "enabled": false,
+    "items": [
+      {
+        "type": "image",
+        "source": "./assets/gifs/mimi_spining.gif",
+        "x": 1470, "y": 860,
+        "height": 200,
+        "anchor": "center",
+        "atLayer": 8,
+        "opacity": 1.0,
+
+        "onClick": {
+          "left": "notify-send 'THE MIMI!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!' & mpv --no-video --really-quiet ./assets/sounds/cute-squeaky-toy-noise.mp3",
+          "right": ["kitty", "-e", "htop"]
+        }
+      },
+      {
+        "type": "video",
+        "source": "~/Videos/clip.mp4",
+        "x": 100, "y": 600,
+        "width": 480,
+        "afterLayer": 7,
+
+        "volume": 0.6,
+        "muted": false,
+        "loop": false,
+        "controls": { "pause": true, "seek": true, "volume": true, "always": false }
+      }
+    ]
+  },
+
+
+  // cursor over the wallpaper, uncomment if you want it to hide
+  // "cursor": {
+  //   "enabled": true,
+  //   "mode": "idle",         // visible / idle / instant / hidden
+  //   "hideAfterMs": 3000,    // idle
+  //   "instantMs": 60         // instant
+  // }
+}

@@ -1,0 +1,263 @@
+// side panel config
+// open/close:  qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle
+// reloads on save, comments and trailing commas are fine
+// broke the json? old settings stay, look in the console
+//
+// any command here can be:
+//   a string:        "pavucontrol"
+//   an array:        ["kitty", "-e", "htop"]   (tiles only, no shell)
+//   a long script:   { "sh": ["line 1", "line 2"] }
+
+{
+  // you
+  "user": {
+    // "name": "you",               // your username if not set
+    "avatar": "~/.face",             // any picture or gif
+    "avatarAnimated": true           // false = first frame only
+  },
+
+
+  // panel
+  "panel": {
+    "side": "left",                  // left / right
+    "width": 480,
+    "marginTop": 56,                 // room for waybar, px
+    "marginBottom": 10,
+    "slideMs": 320,                  // ms
+    "opacity": 0.8,                  // background
+    "border": {
+      "width": 2,
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",
+      "angle": 90,
+      "opacity": 0.8,
+      "radius": 28,
+      "glow": 5,
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    }
+  },
+  // borders, "panel" and "apps" have their own
+  //   width: px, 0 = off
+  //   color, color2: gradient, "" in color2 = one color
+  //   angle: 0 left to right, 90 top to bottom
+  //   opacity: 0..1
+  //   radius: px
+  //   glow: px inside, 0 = off. glowColor, glowOpacity 0..1
+
+  // apps, the column next to the panel
+  // pinned = .desktop names without .desktop, look in /usr/share/applications
+  // or just right click an app, this list updates itself
+  "apps": {
+    "enabled": true,                 // false = no column
+    "width": 400,
+    "height": 720,                   // px
+    "gap": 10,                       // px from the panel
+    "columns": 5,                    // pinned icons per row
+    "collapsed": false,              // folded into the little tab
+    "toggle": { "width": 14, "height": 64 },   // the tab, px
+    "border": {
+      "width": 2,
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",
+      "angle": 90,
+      "opacity": 0.8,
+      "radius": 28,
+      "glow": 5,
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    },
+    "pinned": ["steam", "discord", "org.kde.dolphin", "org.telegram.desktop", "com.ktechpit.whatsie", "dev.zed.Zed", "org.vinegarhq.Sober", "com.dec05eba.gpu_screen_recorder", "org.rncbc.qpwgraph", "app.zen_browser.zen", "vesktop", "com.linuxsoundboard.app"]
+  },
+
+  "fonts": {
+    "icon": "JetBrainsMono Nerd Font",
+    "text": ""                       // "" = system font
+  },
+
+  "colors": {
+    "background": "#0f2236",
+    "accent":     "#f2b48c",
+    "onAccent":   "#2a1a12",         // text and icons on accent color
+    "text":       "#f3ece6",
+    "tile":       "#1b3550",
+    "border":     "#5ec4d8"
+  },
+
+
+  // greeting (cat approved)
+  "greeting": {
+    "format": "{greeting}, {name}!",
+    "times": [
+      { "from": "06:00", "to": "11:59", "text": "Good morning, nya" },
+      { "from": "12:00", "to": "17:59", "text": "Hi, meow" },
+      { "from": "18:00", "to": "22:59", "text": "Good evening, purr" },
+      { "from": "23:00", "to": "05:59", "text": "Good night" }    // over midnight works too
+    ],
+    "fallback": "Meow"         // if no time matched
+  },
+
+  // the line under the greeting
+  // ready ones: uptime, battery, powerprofile, load, memory, kernel, date, time
+  // or yours: { "cmd": "command", "label": "...", "prefix": "...", "suffix": "..." }
+  "info": [
+    "uptime",
+    { "preset": "battery", "label": "Bat" },
+    { "preset": "time" }
+  ],
+
+
+  // buttons at the top
+  // "close": false = keep the panel open
+  "actions": [
+    { "icon": "", "cmd": "swaync-client -t -sw" },             // notifications
+    { "icon": "", "cmd": "~/.config/quickshell/sidepanel/scripts/powermenu.sh" }     // power
+  ],
+
+
+  // tile presets
+  // what a tile can have:
+  //   title, icon, sub, align: "left" | "center"
+  //   stateCmd   first line on/off (or "state,text"), second line is the text
+  //   toggleCmd / run is left click, rightCmd is right click
+  //   requires   show only if this program exists
+  //   closeOnClick: true   close the panel after a click
+  //   alwaysActive: true   always lit, good for launchers
+  //   colors: color, hoverColor, activeColor, borderColor, textColor, iconColor, subColor, onActiveColor
+  "presets": {
+    "wifi": {
+      "title": "Wi-Fi",
+      "icon": "",
+      "align": "center",
+      "stateCmd": { "sh": [
+        "if [ \"$(nmcli radio wifi)\" = enabled ]; then",
+        "  echo on",
+        "  nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1==\"yes\"{print $2; exit}'",
+        "else",
+        "  echo off; echo Off",
+        "fi"
+      ]},
+      "toggleCmd": { "sh": [
+        "if [ \"$(nmcli radio wifi)\" = enabled ]; then nmcli radio wifi off",
+        "else nmcli radio wifi on; fi"
+      ]},
+      "rightCmd": "nm-connection-editor"
+    },
+
+    "bluetooth": {
+      "title": "Bluetooth",
+      "icon": "",
+      "align": "center",
+      "stateCmd": { "sh": [
+        "if rfkill list bluetooth | grep -q 'Soft blocked: no'; then",
+        "  echo on",
+        "  command -v bluetoothctl >/dev/null 2>&1 && bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-",
+        "else",
+        "  echo off; echo Off",
+        "fi"
+      ]},
+      "toggleCmd": { "sh": [
+        "if rfkill list bluetooth | grep -q 'Soft blocked: no'; then rfkill block bluetooth",
+        "else rfkill unblock bluetooth; fi"
+      ]},
+      "rightCmd": "blueman-manager"
+    },
+
+    "output": {
+      "title": "Output",
+      "icon": "",
+      "align": "center",
+      "closeOnClick": true,
+      "stateCmd": { "sh": [
+        "echo off",
+        "wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -m1 'node.description' | cut -d'\"' -f2"
+      ]},
+      "toggleCmd": "pavucontrol"
+    },
+
+    "mic": {
+      "title": "Microphone",
+      "icon": "",
+      "align": "center",
+      "stateCmd": { "sh": [
+        "if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then echo off; echo Muted",
+        "else echo on; echo On; fi"
+      ]},
+      "toggleCmd": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+    },
+
+    "power": {
+      "title": "Power",
+      "icon": "",
+      "align": "center",
+      // lit on performance
+      "stateCmd": { "sh": [
+        "p=$(powerprofilesctl get 2>/dev/null || echo balanced)",
+        "echo \"$p,$p\""
+      ]},
+      "toggleCmd": "~/.config/quickshell/sidepanel/scripts/powercycle.sh"
+    },
+
+    "screenshot": {
+      "title": "Screenshot",
+      "icon": "",
+      "align": "center",
+      "closeOnClick": true,
+      "requires": "hyprshot",
+      "sub": "Region",
+      "toggleCmd": "sleep 0.45; hyprshot -m region --freeze -o \"$(xdg-user-dir PICTURES)/Screenshots\""
+    },
+
+    "pet": {
+      "title": "Pet",
+      "icon": "",
+      "align": "center",
+      "closeOnClick": true,
+      "run": "qs -p ~/.config/quickshell/pet/shell.qml ipc call pet toggle"
+    }
+  },
+
+
+  // sections, top to bottom
+  "sections": [
+
+    // tiles. row and col start from 1, span = how many columns
+    {
+      "type": "tiles",
+      "grid": { "columns": 4, "gap": 8, "rowHeight": 72 },
+      "items": [
+        { "id": "wifi",       "row": 1, "col": 1, "span": 2 },
+        { "id": "bluetooth",  "row": 1, "col": 3, "span": 2 },
+
+        { "id": "power",      "row": 2, "col": 1, "span": 2 },
+        { "id": "mic",        "row": 2, "col": 3, "span": 2 },
+
+        { "id": "output",     "row": 3, "col": 1, "span": 2 },
+        { "id": "screenshot", "row": 3, "col": 3, "span": 2 },
+
+        { "id": "pet",        "row": 4, "col": 1, "span": 4 }
+      ]
+    },
+
+    // sliders: volume, mic, brightness or your own
+    // { "type": "custom", "icon": "...", "min": 0, "max": 100,
+    //   "getCmd": "prints a number", "setCmd": "uses {value} or {pct}" }
+    {
+      "type": "sliders",
+      "items": ["volume", "mic", "brightness"]
+    },
+
+    // player (mpris)
+    {
+      "type": "player",
+      "hideWhenIdle": false,         // true = hide when nothing plays
+      "dedupe": true,                // same track from the browser twice, no thanks
+      "hideStopped": true,           // hide stopped ones if something else is playing
+      "ignore": [],                  // players to skip
+      "maxCards": 0,                 // 0 = no limit
+      "volume": true                 // volume slider
+      // "player": "spotify"         // only this one
+      // "emptyText": "♪  Nothing is playing"
+    }
+  ]
+}

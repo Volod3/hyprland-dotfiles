@@ -1,0 +1,131 @@
+// calendar config
+// open/close: click the clock in waybar or
+//   qs -p ~/.config/quickshell/calendar/shell.qml ipc call calendar toggle
+// wheel or left/right = months, up/down = years, space = today, esc = close
+// reloads on save, comments and trailing commas are fine
+// delete any key and the default is used
+//
+// colors: a name from "colors" ("accent", "holiday"...) or a hex like "#f2b48c"
+// with transparency "#80f2b48c", alpha goes first
+
+{
+  // order of the sections, remove one and it's gone
+  // day = the line about the selected day
+  // counters = weekend, end of the year and the moon
+  "sections": ["clock", "month", "day", "counters", "upcoming"],
+
+  "panel": {
+    "edge": "right",                 // right / left
+    "width": 340,
+    "marginTop": 8,                  // px from waybar
+    "marginRight": 10,               // px from the screen edge
+    "marginLeft": 10,
+    "padding": 16,                   // inside
+    "spacing": 14,                   // between sections
+    "opacity": 0.8,                  // background, 0..1
+    "cardOpacity": 0.8,             // cards, 0..1
+    "animMs": 180,                   // ms
+    "slide": 10,                     // px, slides down from the top
+    // same border as the other panels
+    "border": {
+      "width": 2,                    // 0 = off
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",           // "" = no gradient
+      "angle": 90,                   // 0 left to right, 90 top to bottom
+      "opacity": 0.8,
+      "radius": 22,
+      "glow": 5,                     // px inside, 0 = off
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    }
+  },
+
+  "colors": {
+    "background": "#0f2236",
+    "card":       "#1b3550",
+    "accent":     "#f2b48c",         // today and the seconds
+    "accent2":    "#5ec4d8",         // selected day
+    "onAccent":   "#2a1a12",         // text on accent color
+    "text":       "#f3ece6",
+    "subtext":    "#9fb3c4",
+    "holiday":    "#f2b48c",         // unless the holiday has its own color
+    "weekend":    "#5ec4d8",         // sat and sun
+    "track":      "#14ffffff"        // empty part of the year bar
+  },
+
+  "fonts": {
+    "text": "",                      // "" = system font
+    "numbers": "",                   // for digits, e.g. "JetBrainsMono Nerd Font"
+    "sizes": { "clock": 46, "title": 17, "label": 14, "day": 14, "small": 12, "section": 11, "moon": 30 }
+  },
+
+  "clock": {
+    "seconds": true                  // next to the big clock
+  },
+
+  "grid": {
+    "cell": 36,                      // day cell, px
+    "radius": 10,                    // px
+    "weekNumbers": true,             // iso weeks
+    "otherMonthOpacity": 0.3,        // days of other months, 0 = hide
+    "fixedRows": false,              // true = always 6 rows, panel keeps its height
+    "alwaysYear": true               // year next to the month name
+  },
+
+  "counters": {
+    "enabled": true,                 // days till the weekend, the only counter that matters
+    "yearBar": true                  // how much of the year is gone
+  },
+
+  "moon": {
+    "enabled": true                  // moon phase
+  },
+
+  "upcoming": {
+    "count": 4                       // how many to show, 0 = hide
+  },
+
+  // "MM-DD" = every year, "YYYY-MM-DD" = once
+  // "color" is optional
+  "holidays": {
+    "easter": true,                  // easter and trinity, counted by itself every year
+    "list": [
+      { "date": "01-01", "name": "New Year" },
+      { "date": "03-08", "name": "Women's Day" },
+      { "date": "05-01", "name": "Labour Day" },
+      { "date": "05-08", "name": "Remembrance and Victory Day" },
+      { "date": "06-28", "name": "Constitution Day" },
+      { "date": "07-15", "name": "Ukrainian Statehood Day" },
+      { "date": "08-24", "name": "Independence Day" },
+      { "date": "10-01", "name": "Defenders Day" },
+      { "date": "12-25", "name": "Christmas" },
+    ],
+    // your own dates, birthdays and so on
+    "my": [
+      // { "date": "02-14", "name": "Valentine's Day", "color": "#f38ba8" },
+    ]
+  },
+
+  // all the texts, change whatever you want
+  "labels": {
+    "week": "wk",
+    "dayHint": "hover or click a day",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "yesterday": "yesterday",
+    "inPrefix": "in",
+    "agoSuffix": "ago",
+    "weekTitle": "Soon",
+    "toWeekend": "till the weekend",
+    "weekendNow": "weekend!!!",
+    "toYearEnd": "till the new year",
+    "yearPassed": "year done:",
+    "moonTitle": "Moon",
+    "lit": "lit",
+    "toFull": "full moon in",
+    "fullToday": "full moon today",
+    "upcomingTitle": "Next holidays",
+    "easter": "Easter",
+    "trinity": "Trinity Sunday"
+  }
+}

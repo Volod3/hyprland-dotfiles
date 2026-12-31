@@ -1,0 +1,7 @@
+pet/chat_history.json
+pet/.muted
+*.bak
+*.log
+__pycache__/
+.venv/
+*.onnx
