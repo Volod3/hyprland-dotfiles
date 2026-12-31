@@ -23,6 +23,7 @@ ShellRoot {
 
     IpcHandler {
         target: "pet"
+        function appear(): void { pal.deed("show") }         // «show» у qs ipc — службове слово
         function toggle(): void { pal.deed("toggle") }
         function act(what: string): void { pal.deed(what) }
         function say(text: string): void { pal.deed("show"); pal.say(text) }

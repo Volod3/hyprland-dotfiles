@@ -150,7 +150,7 @@ def character(lang):
     own = load("own/skin.json")
     own = own if own.get("on") else {}
     n = own.get("name") or CONF.get("name") or "Lumka"
-    me = MIND.get("character") or (own and "You are {name}, a tiny desktop companion living on a Linux desktop and walking on top of its windows. You are cheerful and friendly. "
+    me = MIND.get("character") or own.get("character") or (own and "You are {name}, a tiny desktop companion living on a Linux desktop and walking on top of its windows. You are cheerful and friendly. "
         "Speak naturally; one or two short sentences, under 25 words, no lists, no markdown.") or (
         "You are {name}, a tiny firefly girl, a lamplighter with a glowing lantern tail and see-through wings, living on a Linux desktop and walking on top of its windows. "
         "You are warm, curious, a little cheeky, fond of night, music and small lights. Speak naturally; one or two short sentences, under 25 words, no lists, no markdown.")

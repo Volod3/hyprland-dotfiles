@@ -96,7 +96,7 @@ PanelWindow {
     }
 
     // ── що вона робить ──
-    function start(what, sec) { doing = what; until = clock + (sec || 1e9); calm = 0 }
+    function start(what, sec) { if (what !== "walk" && what !== "flit") goal = null; doing = what; until = clock + (sec || 1e9); calm = 0 }
     function rest() { doing = ""; goal = null; nextRoam = clock + rnd(...of("roam", "every", [3, 16])) }
     function wakeUp() { if (doing === "sleep") rest() }
     function deed(cmd) {
@@ -134,6 +134,7 @@ PanelWindow {
         start("flit", goal.time + 1); voice.play("flutter", 0.7)
     }
     function travel(d) {
+        if (d < 0 && desk <= 1) d = 1                        // лівіше першого столу нічого немає
         carried = true; goal = { x: d > 0 ? width + half * 3 : -half * 3, quick: true, then: () => { shift(d); px = d > 0 ? -half * 2 : width + half * 2; goal = { x: d > 0 ? width * 0.25 : width * 0.75, quick: true } } }
         start("walk", 40); note("You ran to another workspace.")
     }
