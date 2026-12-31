@@ -292,5 +292,5 @@ PanelWindow {
         onDeed: d => w.deed(d)
         onStarted: w.say("…", 120000)
     }
-    Voice { id: voice; volume: w.of("", "volume", 0.4) }
+    Voice { id: voice; volume: w.of("", "volume", 0.4); own: w.own }
 }
