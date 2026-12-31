@@ -7,6 +7,13 @@
 
 </div>
 
+> [!IMPORTANT]
+> **Voltix побудований на основі конфіга [ZaZe0](https://github.com/ZaZe0).** Це форк: основа — робота ZaZe0, а Voltix — окремий проєкт, що виріс із неї з дозволу автора.
+> Якщо побачиш у ZaZe0 схожий стіл — це оригінал, а не копія: ZaZe0 зробив його раніше, просто не викладав. Дякую за основу, дозвіл і допомогу! 💛
+>
+> **Voltix is based on the config by [ZaZe0](https://github.com/ZaZe0).** It is a fork: the foundation is ZaZe0's work, and Voltix is a separate project grown from it with the author's permission.
+> If you see a similar desktop from ZaZe0, that is the original, not a copy: it was made earlier and simply wasn't published. Thank you for the foundation, the permission and the help! 💛
+
 **Voltix** — робочий стіл на **Arch Linux + Hyprland (Lua-конфіг) + Quickshell** у стилі «рідке скло»:
 анімовані паралакс-шпалери з візуалізатором музики, 6 тем, що перефарбовують увесь інтерфейс,
 бокова панель як у KDE, буфер обміну, екран блокування, OSD, меню пристроїв і ще купа всього.

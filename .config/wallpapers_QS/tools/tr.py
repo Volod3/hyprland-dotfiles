@@ -103,8 +103,8 @@ def used():
     side = open(os.path.join(QS, "bg_sidepanel/sidepanel.json"), encoding="utf-8").read()      # з коментарями — читаємо як текст
     for m in re.finditer(r"""'([^']*)'|"(?:title|sub|text|fallback|emptyText)": "([^"]*)\"""", side):
         add(m[1] or m[2], "sidepanel.json")
-    for m in re.finditer(r'"label":\s*"([^"]*)"', open(os.path.join(QS, "bg_pet/pet.json"), encoding="utf-8").read()):
-        add(json.loads('"%s"' % m[1]), "pet.json")
+    for m in re.finditer(r'"text":\s*"([^"]*)"', open(os.path.join(QS, "bg_pet/pal.json"), encoding="utf-8").read()):
+        add(json.loads('"%s"' % m[1]), "pal.json")
     return out
 
 

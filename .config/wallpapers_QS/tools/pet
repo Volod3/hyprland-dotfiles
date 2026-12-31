@@ -1,12 +1,17 @@
-#!/usr/bin/env bash
-# pet show | hide | toggle | state | <будь-яка команда пета: say "текст", ask "питання", timer 25, chat, poke …>
-SH="$HOME/.config/wallpapers_QS/bg_pet/shell.qml"; FLAG="$HOME/.cache/pet-hidden"
-on() { pgrep -xf "qs -p $SH" >/dev/null; }
-c=${1:-toggle}
-[ "$c" = state ] && { on && [ ! -e "$FLAG" ] && echo on || echo off; exit; }
-if [ "$c" = toggle ]; then on && [ ! -e "$FLAG" ] && c=hide || c=show; fi
-case "$c" in
-  show) rm -f "$FLAG"; if on; then qs -p "$SH" ipc call pet appear; else setsid -f qs -p "$SH" >/dev/null 2>&1; fi ;;
-  hide) on && qs -p "$SH" ipc call pet hide ;;
-  *)    on || { setsid -f qs -p "$SH" >/dev/null 2>&1; sleep 2; }; qs -p "$SH" ipc call pet "$@" ;;
+#!/bin/bash
+# pet [toggle|show|hide|menu|state|restart|quit]  ·  say "текст"  ·  ask "питання"  ·  timer 25 · stopwatch · stop · pet · dance · fly · sleep · travel · burst …
+me=$HOME/.config/wallpapers_QS; sh=$me/bg_pet/shell.qml
+alive() { pgrep -xf "qs -p $sh" >/dev/null; }
+call() { qs -p "$sh" ipc call pet "$@"; }
+up() { alive && return; setsid -f "$me/tools/qsrun" "$sh" >/dev/null 2>&1; for _ in {1..40}; do sleep .1; call state >/dev/null 2>&1 && return; done; }
+down() { pkill -xf "qs -p $sh"; }
+case ${1:-toggle} in
+  state)   if alive; then call state; else echo off; fi ;;
+  quit)    down ;;
+  restart) down; sleep .3; up ;;
+  hide)    if alive; then call act hide; fi ;;
+  toggle)  if alive; then call act toggle; else up; call act show; fi ;;
+  show)    up; call act show ;;
+  say|ask) up; call "$1" "${*:2}" ;;
+  *)       up; call act "$*" ;;
 esac

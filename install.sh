@@ -30,7 +30,7 @@ KEEP=(
     quickshell-settings/overrides.json
     wallpapers_QS/bg_sidepanel/favorites.json wallpapers_QS/bg_sidepanel/sidepanel.json
     wallpapers_QS/bt-autoconnect.json
-    wallpapers_QS/bg_pet/pet.json
+    wallpapers_QS/bg_pet/pal.json wallpapers_QS/bg_pet/skills.json
     wallpapers_QS/sounds/config.json wallpapers_QS/sounds/custom wallpapers_QS/sounds/original
     wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux
 )
