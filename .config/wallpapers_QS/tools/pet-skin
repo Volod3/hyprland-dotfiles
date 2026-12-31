@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""pet-skin — свій вигляд пета з готових картинок. Усе лишається на цьому комп'ютері (bg_pet/own/ не йде в репозиторій).
+
+  pet-skin ФАЙЛ [ФАЙЛ-ХОДА] [--name Ім'я] [--left]   гіфка / webp / png, тека або zip з кадрами Shimeji (shime1.png …)
+  pet-skin off | on                                  повернути Люмку / знову свій вигляд
+--left — на картинках персонаж дивиться вліво (у Shimeji так завжди, там це ставиться само)."""
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import zipfile
+
+from PIL import Image, ImageChops, ImageDraw, ImageSequence
+
+OWN = os.path.expanduser("~/.config/wallpapers_QS/bg_pet/own")
+TALL = 420
+MAXF = 240
+# кадри Shimeji за загальноприйнятою нумерацією: настрій → (кадри, мс на кадр)
+SHIME = {"idle": ([1], 400), "walk": ([1, 2, 1, 3], 150), "held": ([5, 6, 5, 7], 180), "air": ([4], 300), "land": ([18, 19], 130),
+         "sleep": ([20, 21], 700), "sit": ([11], 500), "joy": ([1, 2, 1, 3], 110)}
+
+
+def clear(im):
+    """прибрати однотонний фон, якщо прозорості немає"""
+    im = im.convert("RGBA")
+    if im.getchannel("A").getextrema()[0] < 250:
+        return im
+    w, h = im.size
+    corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    c = [im.getpixel(p)[:3] for p in corners]
+    if max(max(abs(a - b) for a, b in zip(c[0], x)) for x in c) > 24:
+        return im
+    rgb = im.convert("RGB")
+    key = next(k for k in ((255, 0, 254), (1, 255, 2), (3, 2, 255)) if max(abs(a - b) for a, b in zip(k, c[0])) > 90)
+    for p in corners:
+        if rgb.getpixel(p) != key:
+            ImageDraw.floodfill(rgb, p, key, thresh=40)
+    d = ImageChops.difference(rgb, Image.new("RGB", im.size, key)).convert("L").point(lambda v: 255 if v else 0)
+    im.putalpha(d)
+    return im
+
+
+def frames(path):
+    im = Image.open(path)
+    n = getattr(im, "n_frames", 1)
+    step = max(1, -(-n // MAXF))
+    out = []
+    for i, f in enumerate(ImageSequence.Iterator(im)):
+        ms = f.info.get("duration") or 100
+        if i % step == 0:
+            out.append([clear(f), ms])
+        else:
+            out[-1][1] += ms
+    return out
+
+
+def box(fs):
+    b = None
+    for f, _ in fs:
+        x = f.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+        if x:
+            b = x if not b else (min(b[0], x[0]), min(b[1], x[1]), max(b[2], x[2]), max(b[3], x[3]))
+    return b or (0, 0, *fs[0][0].size)
+
+
+def save(fs, mood, k, out):
+    b = box(fs)
+    w, h = max(1, round((b[2] - b[0]) * k)), max(1, round((b[3] - b[1]) * k))
+    ims = [f.crop(b).resize((w, h), Image.LANCZOS if k < 1 or min(fs[0][0].size) > 200 else Image.BICUBIC) for f, _ in fs]
+    ims[0].save(f"{out}/{mood}.webp", save_all=True, append_images=ims[1:], duration=[max(20, d) for _, d in fs], loop=0, quality=92, method=4)
+    return {"file": mood + ".webp", "w": w, "h": h, "still": len(ims) == 1}
+
+
+def shimeji(root):
+    """найповніша тека з shimeN.png"""
+    best = {}
+    for r, _, fs in os.walk(root):
+        d = {int(m[1]): os.path.join(r, f) for f in fs if (m := re.fullmatch(r"shime0*(\d+)\.png", f, re.I))}
+        if len(d) > len(best):
+            best = d
+    return best
+
+
+def main(a):
+    if a in (["on"], ["off"]):
+        p = OWN + "/skin.json"
+        if not os.path.exists(p):
+            sys.exit("Свого вигляду ще немає: pet-skin ФАЙЛ")
+        s = json.load(open(p))
+        s["on"] = a == ["on"]
+        json.dump(s, open(p, "w"), ensure_ascii=False, indent=1)
+        return
+    name, left = "", "--left" in a
+    a = [x for x in a if x != "--left"]
+    if "--name" in a:
+        i = a.index("--name")
+        name = a[i + 1]
+        del a[i:i + 2]
+    if not a or a[0].startswith("-"):
+        sys.exit(__doc__)
+    for x in a:
+        if not os.path.exists(x):
+            sys.exit("Немає файлу: " + x)
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory(dir=os.path.dirname(OWN)) as out:
+        src = a[0]
+        if zipfile.is_zipfile(src):
+            with zipfile.ZipFile(src) as z:                  # лише картинки: програм з архіву не чіпаємо
+                pics = [i for i in z.infolist() if re.search(r"\.(png|gif|webp)$", i.filename, re.I) and i.file_size < 3e7][:2000]
+                for i in pics:
+                    z.extract(i, tmp)
+            src = tmp
+        moods = {}
+        if os.path.isdir(src):
+            sh = shimeji(src)
+            if 1 in sh:
+                left = True
+                for m, (ns, ms) in SHIME.items():
+                    if all(n in sh for n in ns):
+                        moods[m] = [[clear(Image.open(sh[n])), ms] for n in ns]
+            else:
+                pics = sorted((os.path.join(r, f) for r, _, fs in os.walk(src) for f in fs if re.search(r"\.(gif|webp|png)$", f, re.I)), key=lambda p: (not p.lower().endswith((".gif", ".webp")), -os.path.getsize(p)))
+                if not pics:
+                    sys.exit("У теці чи архіві немає картинок")
+                for m, pat in (("walk", "walk|run"), ("sleep", "sleep"), ("dance", "danc"), ("held", "drag|held|pinch"), ("air", "fall|fly|jump"), ("idle", "idle|stand")):
+                    hit = next((p for p in pics if re.search(pat, os.path.basename(p), re.I)), None)
+                    if hit:
+                        moods[m] = frames(hit)
+                moods.setdefault("idle", frames(pics[0]))
+        else:
+            moods["idle"] = frames(src)
+            if len(a) > 1:
+                moods["walk"] = frames(a[1])
+        b = box(moods["idle"])
+        k = TALL / max(1, b[3] - b[1])
+        skin = {"on": True, "name": name, "left": left, "tall": TALL, "moods": {}}
+        for m, fs in moods.items():
+            q = box(fs)                                       # інший масштаб файлу ходи — підігнати за зростом
+            km = TALL / max(1, q[3] - q[1]) if m == "walk" and len(a) > 1 else k
+            skin["moods"][m] = save(fs, m, km, out)
+        json.dump(skin, open(out + "/skin.json", "w"), ensure_ascii=False, indent=1)
+        shutil.rmtree(OWN, ignore_errors=True)
+        shutil.copytree(out, OWN)
+    print("Готово:", ", ".join("%s %d×%d" % (m, x["w"], x["h"]) for m, x in skin["moods"].items()))
+
+
+main(sys.argv[1:])

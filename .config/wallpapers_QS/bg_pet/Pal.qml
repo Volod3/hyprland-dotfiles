@@ -10,8 +10,12 @@ PanelWindow {
     id: w
     property var conf: ({})
     property bool present: true
+    property var own: null                                  // свій вигляд із картинок (own/skin.json) або null — Люмка
+    readonly property var doll: wardrobe.item
     function of(group, key, def) { const g = group ? conf[group] : conf; const v = g ? g[key] : undefined; return v === undefined ? def : v }
     function rnd(a, b) { return a + Math.random() * (b - a) }
+
+    readonly property string title: own && own.name ? own.name : of("", "name", "")
 
     visible: present; color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -234,9 +238,11 @@ PanelWindow {
     }
     Item {
         id: body
-        visible: !w.gone; width: doll.width; height: w.tallness; x: w.px - width / 2; y: w.py - height * 0.976
+        visible: !w.gone; width: w.tallness * 0.8; height: w.tallness; x: w.px - width / 2; y: w.py - height * 0.976
         transform: [Scale { origin.x: body.width / 2; xScale: w.side }, Rotation { origin.x: body.width / 2; origin.y: body.height * 0.6; angle: w.spin }]
-        Puppet { id: doll; height: w.tallness; skin: w.of("", "skin", "lumka"); mood: w.mood; beat: w.of("music", "beat", 520); glow: w.mood === "sleep" ? 0.35 : w.mood === "dance" ? 0.75 + 0.45 * Math.abs(Math.sin(clock * 1000 / beat * Math.PI)) : 0.85 + 0.15 * Math.sin(clock * 1.6) }
+        Loader { id: wardrobe; sourceComponent: w.own ? figure : puppet }
+        Component { id: puppet; Puppet { height: w.tallness; skin: w.of("", "skin", "lumka"); mood: w.mood; beat: w.of("music", "beat", 520); glow: w.mood === "sleep" ? 0.35 : w.mood === "dance" ? 0.75 + 0.45 * Math.abs(Math.sin(clock * 1000 / beat * Math.PI)) : 0.85 + 0.15 * Math.sin(clock * 1.6) } }
+        Component { id: figure; Figure { height: w.tallness; skin: w.own; mood: w.mood; beat: w.of("music", "beat", 520) } }
     }
     Item { id: grip; visible: !w.gone; x: w.px - width / 2; y: w.py - height; width: w.tallness * 0.52; height: w.tallness * 0.86 }
     MouseArea {
@@ -276,9 +282,9 @@ PanelWindow {
     function note(text) { mind.note(text) }
     readonly property rect about: Qt.rect(px - tallness * 0.3, py - tallness, tallness * 0.6, tallness)
     Words { id: words; near: w.about; room: Qt.size(w.width, w.height) }
-    Clockwork { id: clockwork; near: w.about; raised: words.shown ? words.height + 6 : 0; room: Qt.size(w.width, w.height); onDone: { w.deed("pet"); voice.play("timer", 1.6); w.say(Tr.t("Час вийшов!"), 9000); Quickshell.execDetached(["notify-send", "-a", "Voltix", w.of("", "name", ""), Tr.t("Час вийшов!")]) } }
+    Clockwork { id: clockwork; near: w.about; raised: words.shown ? words.height + 6 : 0; room: Qt.size(w.width, w.height); onDone: { w.deed("pet"); voice.play("timer", 1.6); w.say(Tr.t("Час вийшов!"), 9000); Quickshell.execDetached(["notify-send", "-a", "Voltix", w.title, Tr.t("Час вийшов!")]) } }
     Menu { id: menu; items: w.of("", "menu", []); near: w.about; room: Qt.size(w.width, w.height); onPicked: it => { if (it.run) Quickshell.execDetached(["sh", "-c", it.run]); else w.deed(it.do) } }
-    Chat { id: chat; near: w.about; room: Qt.size(w.width, w.height); name: w.of("", "name", ""); onSent: t => w.ask(t); onOpenChanged: if (open) { voice.play("ask"); doll.gaze = 0 } }
+    Chat { id: chat; near: w.about; room: Qt.size(w.width, w.height); name: w.title; onSent: t => w.ask(t); onOpenChanged: if (open) { voice.play("ask"); doll.gaze = 0 } }
     Mind {
         id: mind; conf: w.conf
         onWords: (t, end) => w.say(t, end ? 0 : 120000)
