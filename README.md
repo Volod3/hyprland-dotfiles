@@ -188,3 +188,10 @@ Win+I → **Звук**: куди йде звук і мікрофон (клік �
 qs log -p ~/.config/wallpapers_QS/bg_parallax_MDRG/shell.qml   # помилки шпалер (так само для інших bg_*)
 hyprctl configerrors                                            # помилки конфіга Hyprland
 ```
+
+## Автори й подяка
+
+- **[ZaZe0](https://github.com/ZaZe0)** — конфіг, з якого виріс Voltix, і допомога в роботі над ним.
+- **[Volod3](https://github.com/Volod3)** — Voltix.
+
+**Credits.** Voltix grew out of the config by [ZaZe0](https://github.com/ZaZe0), who also helped along the way.
