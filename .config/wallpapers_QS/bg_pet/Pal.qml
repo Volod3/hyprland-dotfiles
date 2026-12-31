@@ -10,14 +10,18 @@ PanelWindow {
     id: w
     property var conf: ({})
     property bool present: true
-    property var own: null                                  // свій вигляд із картинок (own/skin.json) або null — Люмка
-    readonly property var doll: wardrobe.item
+    property var skin: null                                 // вибраний персонаж: cast/<хто>/skin.json або own/skin.json (+ dir)
+    property var sound: null                                // голос: { dir, takes } або null — мовчить
+    signal change(string kind, string arg)                  // «cast …» / «voice …» — вибір зберігає shell.qml
+    readonly property var doll: figure
+    readonly property string wearer: skin ? skin.dir || "" : ""
+    onWearerChanged: if (wearer && present && clock > 2 && !gone) { start("wave", 1.8); voice.play("hello"); sparks.burst(7, "heart") }
     function of(group, key, def) { const g = group ? conf[group] : conf; const v = g ? g[key] : undefined; return v === undefined ? def : v }
     function rnd(a, b) { return a + Math.random() * (b - a) }
 
-    readonly property string title: own && own.name ? own.name : of("", "name", "")
+    readonly property string title: skin && skin.name ? (skin.names || {})[Tr.lang] || skin.name : of("", "name", "")
 
-    visible: present; color: "transparent"
+    visible: present && !!skin; color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "voltix-pal"
     WlrLayershell.layer: of("", "aboveFullscreen", true) ? WlrLayer.Overlay : WlrLayer.Top
@@ -104,6 +108,7 @@ PanelWindow {
         if (what === "toggle") return deed(present && !gone ? "hide" : "show")
         if (what === "hide") { menu.open = chat.open = false; present = false; return }
         if (what === "quit") return Qt.quit()
+        if (what === "cast" || what === "voice") return change(what, arg || "next")
         if (!present) { present = true; gone = false; px = width * rnd(0.3, 0.7); py = -10; vx = vy = 0; grounded = false; start("", 0); voice.play("hello") }
         else if (what === "show") { wakeUp(); start("wave", 1.8); voice.play("hello") }
         if (gone && what !== "show") return
@@ -241,9 +246,7 @@ PanelWindow {
         id: body
         visible: !w.gone; width: w.tallness * 0.8; height: w.tallness; x: w.px - width / 2; y: w.py - height * 0.976
         transform: [Scale { origin.x: body.width / 2; xScale: w.side }, Rotation { origin.x: body.width / 2; origin.y: body.height * 0.6; angle: w.spin }]
-        Loader { id: wardrobe; sourceComponent: w.own ? figure : puppet }
-        Component { id: puppet; Puppet { height: w.tallness; skin: w.of("", "skin", "lumka"); mood: w.mood; beat: w.of("music", "beat", 520); glow: w.mood === "sleep" ? 0.35 : w.mood === "dance" ? 0.75 + 0.45 * Math.abs(Math.sin(clock * 1000 / beat * Math.PI)) : 0.85 + 0.15 * Math.sin(clock * 1.6) } }
-        Component { id: figure; Figure { height: w.tallness; skin: w.own; mood: w.mood; beat: w.of("music", "beat", 520) } }
+        Figure { id: figure; height: w.tallness; skin: w.skin || ({}); mood: w.mood; beat: w.of("music", "beat", 520) }
     }
     Item { id: grip; visible: !w.gone; x: w.px - width / 2; y: w.py - height; width: w.tallness * 0.52; height: w.tallness * 0.86 }
     MouseArea {
@@ -292,5 +295,5 @@ PanelWindow {
         onDeed: d => w.deed(d)
         onStarted: w.say("…", 120000)
     }
-    Voice { id: voice; volume: w.of("", "volume", 0.4); own: w.own }
+    Voice { id: voice; volume: w.of("", "volume", 0.4); sound: w.sound }
 }

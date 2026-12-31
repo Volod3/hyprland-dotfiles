@@ -31,6 +31,7 @@ KEEP=(
     wallpapers_QS/bg_sidepanel/favorites.json wallpapers_QS/bg_sidepanel/sidepanel.json
     wallpapers_QS/bt-autoconnect.json
     wallpapers_QS/bg_pet/pal.json wallpapers_QS/bg_pet/skills.json wallpapers_QS/bg_pet/own
+    wallpapers_QS/bg_pet/wear.json wallpapers_QS/bg_pet/cast
     wallpapers_QS/sounds/config.json wallpapers_QS/sounds/custom wallpapers_QS/sounds/original
     wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux
 )
@@ -52,6 +53,8 @@ PKGS=(
     breeze breeze-icons breeze-cursors breeze-gtk plasma-integration dolphin kate ark filelight kio-extras
     # тулзи оболонки
     python python-pillow python-numpy python-scipy ffmpeg
+    # пет: персонажів малює з 3D-моделей node + браузер (свій Chrome/Chromium або легкий headless, докачується сам)
+    nodejs npm
     # шрифти (решта лежить у репозиторії)
     ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols noto-fonts noto-fonts-emoji
 )
@@ -253,6 +256,21 @@ L
     info "старі конфіги: $BK" "old configs: $BK"
 }
 
+# ───────── пет: Міку й Мамбо малюються з 3D-моделей на цьому ПК ─────────
+pets() {
+    step "Пет: малюю персонажів (кілька хвилин)" "Pet: rendering the characters (a few minutes)"
+    if ! has node || ! has npm; then
+        note "Пет без персонажів: нема nodejs/npm. Постав їх і запусти ~/.config/wallpapers_QS/tools/pet-build" \
+             "The pet has no characters: nodejs/npm are missing. Install them and run ~/.config/wallpapers_QS/tools/pet-build"
+        return 0
+    fi
+    if ! "$CFG/wallpapers_QS/tools/pet-build" --if-changed; then
+        note "Персонажів пета не вдалося намалювати (причина вище). Спробуй пізніше: ~/.config/wallpapers_QS/tools/pet-build" \
+             "Could not render the pet characters (see above). Try later: ~/.config/wallpapers_QS/tools/pet-build"
+    fi
+    return 0
+}
+
 # ───────── перевірка до того, як чіпати вхід ─────────
 verify() {
     step "Перевіряю" "Checking"
@@ -341,6 +359,7 @@ main() {
     info "• поставить конфіги; старі відкладе в ~/.config-backup-<дата>" "• installs the configs; old ones go to ~/.config-backup-<date>"
     [ "$DO_LOGIN" = 0 ] || info "• увімкне екран входу SDDM із темою Voltix" "• turns on the SDDM login screen with the Voltix theme"
     info "• повернути все назад: ця сама команда з ключем --restore" "• undo: the same command with --restore"
+    info "• намалює пета (Міку й Мамбо) з 3D-моделей — кілька хвилин" "• renders the desktop pet (Miku and Mambo) from 3D models, a few minutes"
     info "• мова — із системи: українська, англійська або російська (міняється в Win+I)" "• the interface follows your system language: English, Ukrainian or Russian (change it in Win+I)"
     ask "Починаємо? [Y/n]" "Continue? [Y/n]" || die "Скасовано. (Без термінала додай --yes.)" "Cancelled. (Without a terminal add --yes.)"
 
@@ -350,6 +369,7 @@ main() {
     fetch
     complete
     configs
+    pets
     verify
     [ "$DO_LOGIN" = 0 ] || login
     [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && "$CFG/wallpapers_QS/tools/nsh" restart >/dev/null 2>&1 || true

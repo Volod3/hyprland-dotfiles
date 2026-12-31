@@ -1360,5 +1360,10 @@
 "Усе, почнемо з чистого аркуша": "All right, a clean slate",
 "Час вийшов!": "Time's up!",
 "Напиши мені щось…": "Write me something…",
-"Розмова вимкнена в налаштуваннях пета": "Chat is turned off in the pet's settings"
+"Розмова вимкнена в налаштуваннях пета": "Chat is turned off in the pet's settings",
+"Голос": "Voice",
+"Нема такого": "No such one",
+"Персонаж": "Character",
+"Персонажі ще не зібрані: tools/pet-build": "Characters are not built yet: tools/pet-build",
+"без голосу": "no voice"
 }

@@ -1,0 +1,46 @@
+{
+ "miku": {
+  "name": "Міку",
+  "names": {
+   "en": "Miku",
+   "ru": "Мику"
+  },
+  "takes": {
+   "ask": 4,
+   "burst": 1,
+   "drop": 3,
+   "flutter": 2,
+   "gather": 3,
+   "giggle": 4,
+   "hello": 5,
+   "hum": 6,
+   "land": 2,
+   "pick": 5,
+   "timer": 3,
+   "whee": 3,
+   "yawn": 2
+  }
+ },
+ "mambo": {
+  "name": "Мамбо",
+  "names": {
+   "en": "Mambo",
+   "ru": "Мамбо"
+  },
+  "takes": {
+   "ask": 4,
+   "burst": 1,
+   "drop": 3,
+   "flutter": 2,
+   "gather": 4,
+   "giggle": 3,
+   "hello": 4,
+   "hum": 6,
+   "land": 3,
+   "pick": 4,
+   "timer": 4,
+   "whee": 3,
+   "yawn": 2
+  }
+ }
+}

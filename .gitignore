@@ -12,3 +12,8 @@ chat_history*.json
 .config/wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux/
 .config/wallpapers_QS/sounds/original/
 .config/wallpapers_QS/bg_pet/own/
+.config/wallpapers_QS/bg_pet/cast/
+.config/wallpapers_QS/bg_pet/wear.json
+.config/wallpapers_QS/bg_pet/make/node_modules/
+.config/wallpapers_QS/bg_pet/make/work/
+.config/wallpapers_QS/bg_pet/make/out.js

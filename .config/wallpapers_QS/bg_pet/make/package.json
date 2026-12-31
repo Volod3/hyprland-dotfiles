@@ -1,0 +1,11 @@
+{
+  "name": "voltix-pet-make",
+  "private": true,
+  "type": "module",
+  "description": "Renders the Voltix desktop pets from their 3D models",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0",
+    "three": "0.170.0"
+  }
+}

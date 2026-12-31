@@ -24,6 +24,8 @@ mkdir -p "$REPO/.local/share/fonts/clock" && cp -a "$HOME/.local/share/fonts/clo
 cd "$REPO/.config"
 rm -rf wallpapers_QS/sounds/original    # звуки гри належать її авторам: їх нарізає tools/themes/sfx_reflux.py
 rm -rf wallpapers_QS/bg_pet/own          # свої картинки пета — не для публікації
+rm -rf wallpapers_QS/bg_pet/cast wallpapers_QS/bg_pet/wear.json      # намальовані персонажі й вибір — їх робить tools/pet-build на кожному ПК
+rm -rf wallpapers_QS/bg_pet/make/node_modules wallpapers_QS/bg_pet/make/work wallpapers_QS/bg_pet/make/out.js
 rm -rf wallpapers_QS/sounds/custom      # власні звуки користувача — не для публікації
 rm -rf wallpapers_QS/bg_parallax_MDRG/assets/parallax_backgrounds/reflux      # арт гри належить її авторам: його завантажує tools/themes/gen_reflux.py
 # резервні копії, кеші, логи, особисте

@@ -1,6 +1,5 @@
 {
- "name": "Люмка",
- "skin": "lumka",
+ "name": "",
  "height": 200,
  "aboveFullscreen": true,
  "volume": 0.4,
@@ -21,6 +20,8 @@
   { "text": "Секундомір", "icon": "󱎫", "do": "stopwatch" },
   { "text": "Стоп таймер", "icon": "󰓛", "do": "stop" },
   { "text": "Забути розмову", "icon": "󰃢", "do": "forget" },
+  { "text": "Персонаж", "icon": "󰀄", "do": "cast next" },
+  { "text": "Голос", "icon": "󰕾", "do": "voice next" },
   { "text": "Файл налаштувань", "icon": "󰒓", "run": "xdg-open ~/.config/wallpapers_QS/bg_pet/pal.json" },
   { "text": "Сховати", "icon": "󰈉", "do": "hide" }
  ],

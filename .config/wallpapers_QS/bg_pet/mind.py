@@ -146,14 +146,20 @@ def use(name, a):
     return "No such tool.", None
 
 
-def character(lang):
+def wearing():
+    """хто зараз пет — так само, як вирішує shell.qml"""
     own = load("own/skin.json")
-    own = own if own.get("on") else {}
-    n = own.get("name") or CONF.get("name") or "Lumka"
-    me = MIND.get("character") or own.get("character") or (own and "You are {name}, a tiny desktop companion living on a Linux desktop and walking on top of its windows. You are cheerful and friendly. "
-        "Speak naturally; one or two short sentences, under 25 words, no lists, no markdown.") or (
-        "You are {name}, a tiny firefly girl, a lamplighter with a glowing lantern tail and see-through wings, living on a Linux desktop and walking on top of its windows. "
-        "You are warm, curious, a little cheeky, fond of night, music and small lights. Speak naturally; one or two short sentences, under 25 words, no lists, no markdown.")
+    people = [w for w in (load("cast/index.json") or []) if isinstance(w, str)] + (["own"] if own.get("on") else [])
+    who = (load("wear.json") or {}).get("cast")
+    who = who if who in people else (people[0] if people else "")
+    return own if who == "own" else load("cast/%s/skin.json" % who) if who else {}
+
+
+def character(lang):
+    skin = wearing()
+    n = skin.get("name") or CONF.get("name") or "Pal"
+    me = MIND.get("character") or skin.get("character") or ("You are {name}, a tiny desktop companion living on a Linux desktop and walking on top of its windows. You are cheerful and friendly. "
+        "Speak naturally; one or two short sentences, under 25 words, no lists, no markdown.")
     now = datetime.datetime.now()
     return (me.replace("{name}", n) + " Reply in the language the user writes in (usually %s). Now it is %s; your own knowledge is older, so trust this date and the tools. "
             "Use tools when the user asks for something they can do, at once and without asking again. Never invent numbers: take them from the tools or say you could not find them."

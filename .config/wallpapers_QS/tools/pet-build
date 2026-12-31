@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# pet-build [--if-changed] [хто…] [--sheet рухи…] — малює персонажів пета з 3D-моделей (bg_pet/make) у bg_pet/cast/ХТО
+# Потрібні node і npm; браузер — наявний Chrome/Chromium або легкий chrome-headless-shell (докачується один раз).
+set -euo pipefail
+QS="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+SRC="$QS/bg_pet/make"; OUT="$QS/bg_pet/cast"
+WORK="${XDG_CACHE_HOME:-$HOME/.cache}/voltix-pets"
+say() { printf '\033[1;35m[pet]\033[0m %s\n' "$*"; }
+stamp() { ( cd "$SRC" && find . -type f ! -path './node_modules/*' ! -path './work/*' ! -name out.js -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 ); }
+if [ "${1:-}" = --if-changed ]; then
+    shift
+    [ -f "$OUT/index.json" ] && [ "$(cat "$OUT/.stamp" 2>/dev/null)" = "$(stamp)" ] && { say "персонажі вже зібрані / pets are already built"; exit 0; }
+fi
+command -v node >/dev/null && command -v npm >/dev/null || { say "потрібні nodejs і npm / nodejs and npm are needed"; exit 1; }
+
+mkdir -p "$WORK" "$OUT"
+# робоча копія без node_modules у конфігу
+( cd "$SRC" && tar --exclude=work --exclude=node_modules --exclude=out.js -cf - . ) | ( cd "$WORK" && tar -xf - )
+cd "$WORK"
+if ! cmp -s package-lock.json node_modules/.package-lock.json.src 2>/dev/null || [ ! -d node_modules/three ]; then
+    say "ставлю три пакунки для рендеру (three, esbuild, puppeteer-core)…"
+    npm ci --no-audit --no-fund --loglevel=error
+    cp package-lock.json node_modules/.package-lock.json.src
+fi
+
+chrome="${PET_CHROME:-}"
+if [ -z "$chrome" ]; then
+    for b in google-chrome-stable google-chrome chromium chromium-browser brave brave-browser vivaldi-stable microsoft-edge-stable; do
+        if command -v "$b" >/dev/null; then chrome="$(readlink -f "$(command -v "$b")")"; break; fi
+    done
+fi
+# у brave/vivaldi з AUR команда — скрипт-обгортка; puppeteer їй підходить
+if [ -z "$chrome" ]; then
+    chrome="$(find "$WORK/browser" -type f -name chrome-headless-shell -perm -u+x 2>/dev/null | head -1)"
+    if [ -z "$chrome" ]; then
+        say "браузера Chrome/Chromium нема — докачую chrome-headless-shell (~280 МБ, один раз)…"
+        npx --yes @puppeteer/browsers install chrome-headless-shell@stable --path "$WORK/browser" >/dev/null
+        chrome="$(find "$WORK/browser" -type f -name chrome-headless-shell -perm -u+x | head -1)"
+    fi
+fi
+[ -x "$chrome" ] || { say "не знайшов браузер для рендеру / no browser to render with"; exit 1; }
+
+who=(); sheet=(); given=$#
+while [ $# -gt 0 ]; do
+    case "$1" in --sheet) shift; sheet=(sheet "$@"); break ;; *) who+=("$1") ;; esac; shift
+done
+[ ${#who[@]} -gt 0 ] || mapfile -t who < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' cast.json)
+for w in "${who[@]}"; do
+    say "малюю: $w"
+    nice -n 10 node build.mjs "$chrome" "$OUT" "$w" "${sheet[@]}"
+done
+# список зібраних (у порядку cast.json) — його читає пет
+python3 - "$WORK/cast.json" "$OUT" <<'E'
+import json, os, sys
+order = list(json.load(open(sys.argv[1])))
+have = [w for w in order if os.path.isfile(os.path.join(sys.argv[2], w, "skin.json"))]
+json.dump(have, open(os.path.join(sys.argv[2], "index.json"), "w"))
+E
+[ "$given" -gt 0 ] || stamp > "$OUT/.stamp"
+[ ${#sheet[@]} -gt 0 ] && say "кадри для перевірки: $WORK/work" || say "готово: $OUT"

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Пет із готових картинок (own/, складає tools/pet-skin). Має ті самі ручки, що й Puppet; картинку ще й похитує, стискає й нахиляє.
+// Пет із готових анімацій: cast/<хто>/ (tools/pet-build) або own/ (tools/pet-skin). Намальовані рухи показує як є, просту картинку похитує, стискає й нахиляє.
 Item {
     id: sp
     property var skin: ({})
@@ -41,7 +41,7 @@ Item {
                     Rotation { origin.x: sp.width / 2; origin.y: sp.height * 0.976; angle: sp.now.lean }, Translate { y: sp.now.lift * sp.height }]
         AnimatedImage {
             width: sp.pic.w * sp.k; height: sp.pic.h * sp.k; x: sp.width / 2 - (sp.pic.ax ?? sp.pic.w / 2) * sp.k; y: sp.height * 0.976 - (sp.pic.ay ?? sp.pic.h) * sp.k
-            source: sp.pic.file ? Qt.resolvedUrl("own/" + sp.pic.file) + "?" + (sp.skin.stamp || 0) : ""
+            source: sp.pic.file ? Qt.resolvedUrl((sp.skin.dir || "own/") + sp.pic.file) + "?" + (sp.skin.stamp || 0) : ""
             playing: sp.visible && !sp.pic.still; cache: false; smooth: true; mipmap: true
         }
     }
