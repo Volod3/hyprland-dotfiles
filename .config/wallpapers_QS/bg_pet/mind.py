@@ -20,12 +20,13 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 TOOLS = os.path.join(HERE, "..", "tools")
 MEMORY_DIR = os.path.expanduser("~/.local/share/voltix-pal")
 KEEP = 400
-DEEDS = {"dance": "dance", "sleep": "take a nap", "wake": "wake up", "hop": "jump", "flip": "do a backflip", "fly": "fly somewhere on your wings",
-         "travel": "run to the neighbouring workspace", "wave": "wave a hand", "burst": "burst into sparks and gather again", "hide": "hide from the desktop"}
+DEEDS = {"dance": "dance", "sleep": "take a nap", "wake": "wake up", "hop": "jump", "flip": "do a backflip", "fly": "leap and glide somewhere",
+         "travel": "run to the neighbouring workspace", "wave": "wave a hand", "cheer": "cheer «ei-ei-mun!» with a raised fist", "sit": "sit down for a while",
+         "look": "look around curiously", "trip": "trip and fall over on purpose, then get up", "hide": "hide from the desktop"}
 SCREEN = re.compile(r"екран|экран|screen|бачиш|видишь", re.I)
 # інструменти йдуть у запит лише тоді, коли питання про них (їхній опис — ~1000 токенів, тобто секунди очікування)
 WANT = [
-    ("move", r"танц|dance|стриб|jump|прыг|спат|спи\b|sleep|засни|засн|прокин|просни|wake|сальто|flip|політ|полет|лета|літа|fly|сусід|соседн|workspace|помах|wave|махни|розсип|рассып|burst|схова|спрячь|hide"),
+    ("move", r"танц|dance|стриб|jump|прыг|спат|спи\b|sleep|засни|засн|прокин|просни|wake|сальто|flip|політ|полет|лета|літа|fly|сусід|соседн|workspace|помах|wave|махни|сядь|сісти|посид|sit|подивись|look|спіткн|споткн|trip|упади|впади|підбад|подбодр|cheer|ей-ей|эй-эй|схова|спрячь|hide"),
     ("see_screen", SCREEN.pattern),
     ("computer_state", r"пам.?ят|памят|\bram\b|memory|процесор|процессор|\bcpu\b|батар|battery|заряд|диск|disk|місц|места|навантаж|нагруз|\bload|повільн|тормоз|лага|лагає|гальм"),
     ("open", r"відкр|откро|откры|запуст|\bopen|launch|\bstart|увімкн|вимкн|включ|выключ|гучн|громк|volume|тихіш|тише|голосніш|громче|louder|quieter|mute|звук|пауз|pause|наступн|следующ|\bnext|попередн|предыдущ|previous|яскрав|ярк|bright|скрін|скрин|screenshot|ігров|игров|game|сповіщ|уведомл|notif|youtube|ютуб|браузер|browser|telegram|телеграм|discord|дискорд|steam|стім|стим|файл|\bfile|код|\bcode|нотат|замет|\bnote|завдан|задач|\btask|налаштув|настро|setting|мікшер|микшер|mixer|bluetooth|блют|мереж|\bсеть|network|wi-?fi|вайфай"),
@@ -34,9 +35,10 @@ WANT = [
 ]
 
 
-# прості рухи виконуються одразу, без окремого кола до моделі (сховатися й розсипатися — лише через модель)
+# прості рухи виконуються одразу, без окремого кола до моделі (сховатися — лише через модель)
 QUICK = {"dance": r"танц|dance", "sleep": r"спат|спи\b|sleep|засни", "wake": r"прокинь|просни|wake up", "hop": r"стриб|jump|прыг",
-         "flip": r"сальто|flip", "fly": r"політа|полета|полети|політ|fly", "travel": r"сусідн|соседн|workspace", "wave": r"помахай|помаши|wave"}
+         "flip": r"сальто|flip", "fly": r"політа|полета|полети|політ|fly", "travel": r"сусідн|соседн|workspace", "wave": r"помахай|помаши|wave",
+         "cheer": r"ей-ей|эй-эй|підбадьор|подбодр|cheer", "sit": r"сядь|посидь|присядь|\bsit\b", "trip": r"спіткнись|споткнись|впади|упади"}
 
 
 # програми й дії, які зрозуміло з одного слова, — теж одразу
@@ -72,7 +74,14 @@ def load(name):
 
 
 CONF = load("pal.json")
-MIND = CONF.get("mind") or {}
+MIND = dict(CONF.get("mind") or {})
+try:      # сторінка «Пет» у Win+I переважає pal.json
+    _U = json.load(open(os.environ.get("NSHELL_USER") or os.path.expanduser("~/.config/hypr/user-settings.json"), encoding="utf-8"))
+    for _k in ("internet", "terminal"):
+        if isinstance(_U.get("pet." + _k), bool):
+            MIND[_k] = _U["pet." + _k]
+except (OSError, ValueError):
+    pass
 SKILLS = load("skills.json")
 
 
@@ -188,12 +197,8 @@ def use(name, a):
 
 
 def wearing():
-    """хто зараз пет — так само, як вирішує shell.qml"""
-    own = load("own/skin.json")
-    people = [w for w in (load("cast/index.json") or []) if isinstance(w, str)] + (["own"] if own.get("on") else [])
-    who = (load("wear.json") or {}).get("cast")
-    who = who if who in people else (people[0] if people else "")
-    return own if who == "own" else load("cast/%s/skin.json" % who) if who else {}
+    """пет — Мамбо (ім'я й характер — у cast/mambo/skin.json, а якщо ще не зібрана — у make/cast.json)"""
+    return load("cast/mambo/skin.json") or (load("make/cast.json") or {}).get("mambo") or {"id": "mambo", "name": "Мамбо"}
 
 
 def character(lang):

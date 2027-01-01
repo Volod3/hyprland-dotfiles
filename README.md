@@ -139,15 +139,16 @@ curl -fsSL https://raw.githubusercontent.com/Volod3/hyprland-dotfiles/main/insta
 
 ## Пет на столі
 
-На столі живе маленька 3D-Мамбо: ходить по верхах вікон, стрибає між робочими столами, танцює під музику, ставить таймери й говорить через локальну модель (Ollama). Її можна схопити й кинути. Правий клік відкриває меню.
+На столі живе маленька 3D-Мамбо (Matikanetannhauser з Uma Musume): ходить і бігає по верхах вікон, стрибає між робочими столами, танцює під музику, сідає перепочити, роззирається, часом спотикається, кричить «ей-ей-мун!», ставить таймери й говорить через локальну модель (Ollama).
 
-- **Персонаж:** **Мамбо** (Matikanetannhauser з Uma Musume). Свій вигляд додається як ще один персонаж і перемикається в меню «Персонаж» або командою `tools/pet cast`.
-- **Голос** перемикається окремо: меню «Голос» або `tools/pet voice mambo|off`.
+- **Погладити** — поводи мишкою туди-сюди по її голові (можна й із затиснутою кнопкою) або просто клацни.
+- **Схопити й кинути** — потягни за тіло. Кинеш сильно об край екрана — вдариться й посидить із зірочками над головою.
+- **Правий клік** — меню. **Win+I → «Пет»** — розмір, голос і гучність, як часто вона муркоче, характер (спокійна / непосида), чи лазить на вікна, чи ходить за тобою між столами, чи засинає, підлаштування під тему (сяйво й кольори) і розмова.
+
 - **Картинок пета в репозиторії немає.** Тут лежать лише 3D-модель (`bg_pet/make/models`), голос (`bg_pet/voices`) і код, що малює анімації. Встановлення саме запускає `tools/pet-build` і за кілька хвилин малює всі рухи в `bg_pet/cast/`. Перемалювати вручну: `~/.config/wallpapers_QS/tools/pet build`.
-- Свій вигляд із гіфки, webp або кадрів Shimeji: `tools/pet skin ФАЙЛ`. Він з'явиться в меню як ще один персонаж і в репозиторій не потрапить.
 - Автори моделі й голосу, ліцензія: [`bg_pet/CREDITS.md`](.config/wallpapers_QS/bg_pet/CREDITS.md). Модель тільки для некомерційного використання.
 
-**English.** The desktop pet is a small 3D character, **Mambo**, that walks on your windows, dances to music and chats through a local model. Switch the voice with the menu or `tools/pet voice mambo|off`; your own look from a gif or Shimeji frames can be added with `tools/pet skin FILE`. The repository holds only the model, voice and the renderer. The installer renders the animation frames on your PC with `tools/pet-build` (it needs nodejs, npm and a Chromium-based browser, or it downloads `chrome-headless-shell` itself). Model and voice credits are in `bg_pet/CREDITS.md`; non-commercial use only.
+**English.** The desktop pet is a small 3D **Mambo** that walks and runs on your windows, dances to music, sits, looks around, trips now and then, cheers and chats through a local model. Pet her by rubbing the mouse over her head; drag her body to throw her. Settings live in Win+I → "Pet". The repository holds only the model, voice and the renderer. The installer renders the animation frames on your PC with `tools/pet-build` (it needs nodejs, npm and a Chromium-based browser, or it downloads `chrome-headless-shell` itself). Model and voice credits are in `bg_pet/CREDITS.md`; non-commercial use only.
 
 ## Миша
 

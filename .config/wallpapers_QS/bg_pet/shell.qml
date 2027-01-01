@@ -2,60 +2,63 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Пет Voltix. Персонажі — cast/<хто>/ (малює tools/pet-build з 3D-моделей у make/), голоси — voices/<хто>/,
-// свій вигляд із картинок — own/ (tools/pet skin ФАЙЛ). Вибір — wear.json; команди — tools/pet (cast, voice, show, hide, say "…", ask "…", timer 25, dance…).
+// Пет Voltix — Мамбо. Кадри — cast/mambo/ (малює tools/pet-build з 3D-моделі в make/), голос — voices/mambo/.
+// Базові налаштування — pal.json; поверх них — сторінка «Пет» у Win+I (pet.* у ~/.config/hypr/user-settings.json).
+// Команди — tools/pet (show, hide, say "…", ask "…", timer 25, dance, cheer, sit…).
 ShellRoot {
     id: root
-    property var conf: ({})
+    property var base: ({})
     property bool ready: false
     FileView {
         path: Quickshell.shellPath("pal.json"); blockLoading: true; watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.conf = JSON.parse(text()) } catch (e) { console.warn("pal.json: " + e.message + " — лишаю попередні налаштування") } }
+        onLoaded: { try { root.base = JSON.parse(text()) } catch (e) { console.warn("pal.json: " + e.message + " — лишаю попередні налаштування") } }
     }
-    FileView { id: flag; path: Quickshell.env("HOME") + "/.cache/voltix-pal"; blockLoading: true; printErrors: false }      // on | away — сховану не показуємо й після перезапуску
+    // on | away — сховану не показуємо й після перезапуску. Поки файл не прочитано, пет схований і нічого туди не пише
+    FileView { id: flag; path: Quickshell.env("HOME") + "/.cache/voltix-pal"; blockLoading: true; printErrors: false; onLoaded: root.wake(false); onLoadFailed: root.wake(true) }
+    function wake(missing) { if (ready) return; pal.present = missing || String(flag.text() || "").trim() !== "away"; ready = true }
+    FileView { id: userFile; path: Quickshell.env("NSHELL_USER") || Quickshell.env("HOME") + "/.config/hypr/user-settings.json"; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
+    readonly property var user: { try { return JSON.parse(userFile.text()) } catch (e) { return ({}) } }
+    function u(k, def) { const v = user["pet." + k]; return v === undefined ? def : v }
 
-    // ── хто і яким голосом ──
-    FileView { id: wearing; path: Quickshell.shellPath("wear.json"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
-    FileView { id: built; path: Quickshell.shellPath("cast/index.json"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
+    // pal.json + те, що вибрано у Win+I
+    readonly property var conf: {
+        const c = JSON.parse(JSON.stringify(base || {})), g = (k) => c[k] = Object.assign({}, c[k] || {})
+        g("roam"); g("windows"); g("desks"); g("music"); g("mind")
+        c.height = Number(u("height", c.height || 200))
+        c.volume = u("voice", true) ? Number(u("volume", Math.round((c.volume ?? 0.4) * 100))) / 100 : 0
+        c.chatter = ({ often: [15, 60], normal: [30, 150], rare: [120, 480], never: [1e6, 1e6] })[u("chatter", "normal")] || c.chatter
+        c.roam.on = u("roam", c.roam.on ?? true)
+        const pace = ({ calm: [10, 40], normal: [3, 16], lively: [1.5, 7] })[u("pace", "normal")]; if (pace) c.roam.every = pace
+        c.roam.fly = u("fly", true) ? (c.roam.fly ?? 0.3) : 0
+        c.windows.climb = u("climb", c.windows.climb ?? true)
+        c.desks.follow = u("desks", c.desks.follow ?? true)
+        c.music.dance = u("dance", c.music.dance ?? true)
+        c.music.titles = u("titles", c.music.titles ?? true)
+        c.aboveFullscreen = u("above", c.aboveFullscreen ?? true)
+        c.napAfter = Number(u("nap", 0)) * 60
+        c.mind.on = u("mind", c.mind.on ?? true)
+        return c
+    }
+
+    // ── Мамбо і голос ──
+    FileView { id: look; path: Quickshell.shellPath("cast/mambo/skin.json"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
     FileView { id: voiceList; path: Quickshell.shellPath("voices/voices.json"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
-    readonly property var wear: { try { return JSON.parse(wearing.text()) } catch (e) { return ({}) } }
-    readonly property var cast: { try { return JSON.parse(built.text()) } catch (e) { return [] } }          // зібрані персонажі
+    readonly property var skin: { try { return Object.assign(JSON.parse(look.text()), { dir: "cast/mambo/", stamp: Date.now() }) } catch (e) { return null } }
     readonly property var voices: { try { return JSON.parse(voiceList.text()) } catch (e) { return ({}) } }
-    property var ownSkin: null
-    FileView { id: dress; path: Quickshell.shellPath("own/skin.json"); blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: root.readOwn(); onLoadFailed: root.ownSkin = null }
-    function readOwn() { try { const o = JSON.parse(dress.text()); ownSkin = o.on ? o : null } catch (e) { ownSkin = null } }
-    readonly property var people: cast.concat(ownSkin ? ["own"] : [])
-    readonly property string who: people.indexOf(wear.cast) >= 0 ? wear.cast : people.length ? people[0] : ""
-    FileView { id: look; path: root.who && root.who !== "own" ? Quickshell.shellPath("cast/" + root.who + "/skin.json") : ""; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload() }
-    readonly property var skin: {
-        if (who === "own") return ownSkin ? Object.assign({}, ownSkin, { dir: "own/", stamp: Date.now() }) : null
-        try { const o = JSON.parse(look.text()); return Object.assign(o, { dir: "cast/" + who + "/", stamp: Date.now() }) } catch (e) { return null }
-    }
-    readonly property var tongues: Object.keys(voices).concat(ownSkin && ownSkin.sounds ? ["own"] : [], ["off"])
-    readonly property string voice: tongues.indexOf(wear.voice) >= 0 ? wear.voice : voices[who] ? who : tongues[0]
-    readonly property var sound: voice === "off" ? null : voice === "own" ? { dir: "own/sounds/", takes: ownSkin.sounds }
-                                 : voices[voice] ? { dir: "voices/" + voice + "/", takes: voices[voice].takes } : null
-    function nameOf(id) {
-        if (id === "off") return Tr.t("без голосу")
-        if (id === "own") return Tr.t("свій")
-        const v = voices[id]; return v ? (v.names || {})[Tr.lang] || v.name : id
-    }
-    // вибір: «next» — наступний, або ім'я; персонаж тягне за собою свій голос
-    function choose(kind, arg) {
-        const list = kind === "cast" ? people : tongues, cur = kind === "cast" ? who : voice
-        if (!list.length) return pal.say(Tr.t("Персонажі ще не зібрані: tools/pet-build"))
-        const id = arg && arg !== "next" ? arg : list[(list.indexOf(cur) + 1) % list.length]
-        if (list.indexOf(id) < 0) return pal.say(Tr.t("Нема такого") + ": " + id)
-        const w = Object.assign({}, wear); w[kind] = id
-        if (kind === "cast") w.voice = voices[id] ? id : id === "own" && ownSkin && ownSkin.sounds ? "own" : w.voice
-        wearing.setText(JSON.stringify(w) + "\n")
-        if (kind === "voice") pal.say(Tr.t("Голос") + ": " + nameOf(id), 2200)
-    }
+    readonly property var sound: voices.mambo ? { dir: "voices/mambo/", takes: voices.mambo.takes } : null
+
+    // ── під тему: колір, сяйво, яскравість, відтінок ──
+    readonly property bool themed: u("themed", true)
+    readonly property var looks: ({ sky: [0, 1, 0], nothing: [0.35, 0.97, 0], neon: [0.85, 1.03, 0.05], mountains: [0, 0.9, 0.1], synthwave: [0.65, 0.97, 0.08], reflux: [0.4, 1, 0.06] })
+    readonly property var theme: themed ? looks[Skin.id] || looks.sky : [0, 1, 0]
+    readonly property color accent: themed && Skin.id !== "sky" ? (Skin.id === "nothing" ? "#ffffff" : Skin.c1) : "#ffb36b"
+
     function tell() { if (ready) flag.setText((pal.present ? "on" : "away") + "\n") }
 
-    Pal { id: pal; conf: root.conf; skin: root.skin; sound: root.sound; present: false; onPresentChanged: root.tell(); onChange: (kind, arg) => root.choose(kind, arg) }
-    Component.onCompleted: { pal.present = String(flag.text() || "").trim() !== "away"; ready = true; tell() }
+    Pal { id: pal; conf: root.conf; skin: root.skin; sound: root.sound; accent: root.accent; glow: root.theme[0]; shade: root.theme[1]; tint: root.theme[2]; present: false; onPresentChanged: root.tell() }
+    Component.onCompleted: if (flag.loaded) wake(false)
+    Timer { running: !root.ready; interval: 1500; onTriggered: { flag.reload(); if (flag.loaded) root.wake(false) } }
 
     IpcHandler {
         target: "pet"
@@ -64,8 +67,8 @@ ShellRoot {
         function act(what: string): void { pal.deed(what) }
         function say(text: string): void { pal.deed("show"); pal.say(text) }
         function ask(text: string): void { pal.deed("show"); pal.ask(text) }
-        function dress(): void { dress.reload(); built.reload(); look.reload(); voiceList.reload() }
+        function dress(): void { look.reload(); voiceList.reload() }
         function state(): string { return pal.present ? "on" : "away" }
-        function worn(): string { return root.who + " " + root.voice + " | " + root.people.join(",") + " | " + root.tongues.join(",") }
+        function doing(): string { return pal.mood + " " + Math.round(pal.px) + " " + Math.round(pal.py) }     // що робить і де стоїть (для перевірок)
     }
 }

@@ -75,6 +75,10 @@ DEFAULTS = {
     # динамічна підсвітка (tools/ambilight → Hyperion)
     "led.on": True, "led.mode": "screen", "led.color": "#ff8a00", "led.effect": "Warm mood blobs", "led.brightness": 100,
     "led.saturation": 100, "led.temperature": 6600, "led.smooth": 150, "led.fps": 30, "led.border": False,
+    # пет Мамбо (bg_pet/shell.qml читає сам; pet.on — показати / сховати через tools/pet)
+    "pet.height": 200, "pet.themed": True, "pet.above": True, "pet.voice": True, "pet.volume": 40, "pet.chatter": "normal",
+    "pet.roam": True, "pet.pace": "normal", "pet.fly": True, "pet.climb": True, "pet.desks": True, "pet.nap": 0,
+    "pet.dance": True, "pet.titles": True, "pet.mind": True, "pet.internet": True, "pet.terminal": True,
     "game.background": True, "game.latency": False, "gpu.games": True,
     "game.auto": True,            # ігровий режим вмикається сам, коли запускаєш гру (tools/gamemode watch)          # додаткові кнопки миші → дії (Win+I → Миша й тачпад → Кнопки миші)
 }
@@ -618,6 +622,11 @@ def cmd_get():
     for k, v in DEFAULTS.items():
         vals[k] = d.get(k, v)
     vals["lid.on_ac"] = on_ac()
+    try:          # пет видно, якщо він запущений і не схований
+        alive = subprocess.run(["pgrep", "-xf", "qs -p " + os.path.join(HOME, ".config/wallpapers_QS/bg_pet/shell.qml")], capture_output=True).returncode == 0
+        vals["pet.on"] = alive and open(os.path.join(HOME, ".cache/voltix-pal")).read().strip() != "away"
+    except OSError:
+        vals["pet.on"] = False
     vals["power.profile"] = (re.findall(r'"([\w-]+)"', run(ppd)[1]) or [""])[0]
     _, ps = run([POWERD, "status"])
     try:
@@ -799,6 +808,11 @@ def cmd_set(key, raw):
         d[key] = coerce(key, raw)
         save(d)
         run([POWERD, "apply"], timeout=20)
+    elif key == "pet.on":
+        run([os.path.join(HOME, ".config/wallpapers_QS/tools/pet"), "show" if str(raw).lower() in ("1", "true", "on") else "hide"], timeout=15)
+    elif key.startswith("pet."):
+        d[key] = coerce(key, raw)
+        save(d)
     elif key.startswith(("ui.", "snow.")):
         d[key] = coerce(key, raw)
         save(d)

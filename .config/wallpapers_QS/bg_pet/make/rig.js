@@ -18,7 +18,7 @@ const q=new T.Quaternion(),q2=new T.Quaternion();
 const turn=(n,x=0,y=0,z=0)=>{ const b=d.B[n]; if(!b)return; q.setFromEuler(new T.Euler(x*D,y*D,z*D,'YXZ')); q2.copy(wr[n]); b.quaternion.copy(q2.clone().invert().multiply(q).multiply(q2).multiply(b.quaternion)); };
 const leg=(c,x,z=0,knee=0,foot=0)=>{ for(const s of ['','D']){ turn('足'+s+c,x,0,z); turn('ひざ'+s+c,knee,0,0); turn('足首'+s+c,foot,0,0) } };
 const arm=(c,x,z,el=0,ez=0)=>{ const k=c==='L'?1:-1; turn('腕'+c,x,0,z*k); turn('ひじ'+c,el,0,ez*k) }; // z<0 — опустити
-function reset(){ face=[]; for(const n in d.rest){ d.B[n].quaternion.copy(d.rest[n].q); d.B[n].position.copy(d.rest[n].p) } d.m.position.set(0,0,0); d.m.rotation.set(0,0,0); }
+function reset(){ face=[]; for(const n in d.rest){ d.B[n].quaternion.copy(d.rest[n].q); d.B[n].position.copy(d.rest[n].p) } d.m.position.set(0,0,0); d.m.rotation.set(0,0,0); d.m.rotation.order='XYZ'; }
 function physics(first){
   const w=new T.Vector3(),w1=new T.Vector3(),wq=new T.Quaternion(),dir=new T.Vector3(),to=new T.Vector3();
   for(const c of chains) for(const n of c.n){ const b=n.b; b.quaternion.copy(n.rq); b.updateMatrixWorld(true); w.setFromMatrixPosition(b.matrixWorld); const goal=n.tail.clone().applyMatrix4(b.matrixWorld), L=goal.distanceTo(w);
@@ -41,7 +41,17 @@ const A={
  wave:{sec:1,yaw:12,f:u=>{ const a=u*TAU; arm('L',-46,44,-20,30+S(a*2)*26); arm('R',0,-36,-12,6); turn('頭',-2,-4,8+S(a)*3); turn('上半身',0,0,-3+S(a)*1.5); leg('R',0,0,4); show('joy','open') }},
  talk:{sec:2.4,yaw:16,f:u=>{ const a=u*TAU; arm('L',-20+S(a)*9,-26+S(a*2)*7,-68+S(a*2)*16); arm('R',-3,-35,-16); turn('頭',S(a*2)*4,S(a)*6,S(a)*5); turn('上半身',1,S(a)*3,0); show(Math.floor(u*17)%3?'open':'smile') }},
  sleep:{sec:5,yaw:18,f:u=>{ const a=u*TAU; stand(); turn('上半身',7+S(a)*1.6,0,2); turn('頭',(21+S(a)*3)*(d.nod??1),6,9+S(a)*1.5); arm('L',-6,0,-10); arm('R',-6,0,-10); d.m.position.y=S(a)*14; show('shut',u<.5?'oh':'smile') }},
- dizzy:{sec:1.6,yaw:6,f:u=>{ const a=u*TAU; turn('上半身',C(a)*5,0,S(a)*8); turn('頭',C(a+.5)*9,0,S(a+.5)*14); arm('L',S(a)*12,-14+S(a)*10,-26); arm('R',-S(a)*12,-14-S(a)*10,-26); leg('L',0,3,5); leg('R',0,-3,5); d.m.position.x=S(a)*90; show('shut','oh','dizzy') }}
+ dizzy:{sec:1.6,yaw:6,f:u=>{ const a=u*TAU; turn('上半身',C(a)*5,0,S(a)*8); turn('頭',C(a+.5)*9,0,S(a+.5)*14); arm('L',S(a)*12,-14+S(a)*10,-26); arm('R',-S(a)*12,-14-S(a)*10,-26); leg('L',0,3,5); leg('R',0,-3,5); d.m.position.x=S(a)*90; show('shut','oh','dizzy') }},
+
+ // ── нові рухи Мамбо ──
+ pat:{sec:2.4,yaw:10,f:u=>{ const a=u*TAU; arm('L',-38,-22,-74,10); arm('R',-38,-22,-74,10); turn('上半身',4,0,S(a)*3); turn('頭',8,S(a)*4,S(a)*11); turn('首',0,0,S(a)*3); d.m.position.y=Math.abs(S(a))*40; show('joy','cat') }},
+ bonk:{sec:0.9,yaw:18,f:u=>{ const a=u*TAU; turn('上半身',-12+S(a*2)*3,0,S(a)*4); turn('頭',-12,0,S(a*2)*6); arm('L',S(a*2)*24,46+S(a*3)*26,-30); arm('R',-S(a*2)*24,46-S(a*3)*26,-30); leg('L',-12,5,14); leg('R',-6,-5,8); show('ouch') }},
+ sit:{sec:4,yaw:48,f:u=>{ const a=u*TAU; leg('L',-84+S(a)*8,4,Math.max(0,S(a))*16,-20); leg('R',-84-S(a)*8,-4,Math.max(0,-S(a))*16,-20); turn('下半身',-6,0,0); turn('上半身',-4,0,0); arm('L',14,-58,-12); arm('R',14,-58,-12); turn('頭',-2+S(a*2)*2,S(a)*10,S(a)*4); d.m.position.y=-1060; show(Math.abs(u-.4)<.02?'shut':'smile') }},
+ cheer:{sec:1.5,yaw:12,f:u=>{ const k=Math.floor(u*3), t=u*3-k, p=Math.pow(Math.sin(Math.min(1,t*1.6)*Math.PI/2),2)*(t<.62?1:1-(t-.62)/.38); arm('R',-16,-20+96*p,-70*(1-p),0); arm('L',-48,-12,-96,0); turn('上半身',-2*p,0,-4*p); turn('頭',-4*p,0,-3*p); d.m.position.y=k===2?Math.sin(Math.min(1,t*1.3)*Math.PI)*320:0; leg('L',0,2,0); leg('R',0,-2,0); show(k===2?'joy':'smile','open') }},
+ trip:{sec:1.6,yaw:72,f:u=>{ const f=Math.min(1,Math.max(0,(u-.18)/.3)), e=f*f, lie=u>.48, a=u*TAU*3; d.m.rotation.order='YXZ'; d.m.rotation.x=e*Math.PI/2*.96; d.m.position.y=e*700; d.m.position.x=-e*4300; turn('上半身',14*(1-e),0,0); arm('L',-60-30*e,-10,-20); arm('R',-60-30*e,-10,-20); leg('L',u<.2?-30:(lie?0:-10),0,lie?30+S(a)*30:10); leg('R',u<.2?16:(lie?0:6),0,lie?30-S(a)*30:20); turn('頭',-10*e,0,0); show(lie?'ouch':'oh') }},
+ look:{sec:3.4,yaw:10,f:u=>{ const a=u*TAU; arm('R',20,-30,-30,6); arm('L',20,-30,-30,6); turn('上半身',-3,0,0); turn('頭',-6,S(a)*34,S(a)*4); turn('上半身',0,S(a)*10,0); turn('下半身',0,S(a)*4,0); d.m.position.y=Math.abs(S(a*2))*20; show('smile') }},
+ run:{sec:.52,yaw:52,f:u=>{ const a=u*TAU,k=S(a); for(const [c,g] of [['L',1],['R',-1]]){ const v=S(a)*g,w=C(a)*g; leg(c,-v*42+6,0,Math.max(0,w)*76+10,-Math.max(0,w)*20) } arm('L',k*48,-30,-84); arm('R',-k*48,-30,-84); turn('上半身',13,k*9,0); turn('頭',-8,-k*6,k*3); turn('下半身',0,-k*8,0); d.m.position.y=-40+Math.abs(C(a))*230; show('smile','open') }},
+ yawn:{sec:2.4,yaw:14,f:u=>{ const p=Math.sin(Math.min(1,u*1.25)*Math.PI); arm('L',-8,-36+124*p,-14,0); arm('R',-8,-36+124*p,-14,0); turn('上半身',-8*p,0,0); turn('頭',-14*p,0,0); leg('L',0,2,0); leg('R',0,-2,0); d.m.position.y=p*60; show(p>.3?'shut':'smile',p>.3?'wide':'smile') }},
 };
 let ready={}; window.names=Object.keys(A);
 window.render=async(who,name,only)=>{ ready[who]??=init(who); await ready[who]; const M=A[name], fps=30, n=Math.round(M.sec*fps), out=[], loops=Math.max(2,Math.ceil(4/M.sec));

@@ -1,7 +1,7 @@
 #!/bin/bash
-# pet cast [mambo|own]  ·  voice [mambo|own|off] — персонаж і голос (без імені — наступний); pet worn — що зараз
-# pet build [хто] — перемалювати персонажів із 3D-моделей  ·  pet skin ФАЙЛ [--name Ім'я] | skin off — свій вигляд із картинок
-# pet [toggle|show|hide|menu|state|restart|quit]  ·  say "текст"  ·  ask "питання"  ·  timer 25 · stopwatch · stop · pet · dance · fly · sleep · travel · burst …
+# pet — Мамбо на робочому столі. pet build — перемалювати з 3D-моделі; решта налаштувань — Win+I → «Пет»
+# pet [toggle|show|hide|menu|state|restart|quit]  ·  say "текст"  ·  ask "питання"  ·  timer 25 · stopwatch · stop
+# дії: pet · dance · cheer · sit · look · trip · bonk · fly · hop · flip · sleep · wake · wave · travel left|right · forget
 me=$HOME/.config/wallpapers_QS; sh=$me/bg_pet/shell.qml
 alive() { pgrep -xf "qs -p $sh" >/dev/null; }
 call() { qs -p "$sh" ipc call pet "$@"; }
@@ -9,10 +9,7 @@ up() { alive && return; setsid -f "$me/tools/qsrun" "$sh" >/dev/null 2>&1; for _
 down() { pkill -xf "qs -p $sh"; }
 case ${1:-toggle} in
   state)   if alive; then call state; else echo off; fi ;;
-  cast|voice) up; call act "$1 ${2:-next}" ;;
-  worn)    up; call worn ;;
   build)   shift; "$me/tools/pet-build" "$@" && { alive && call dress >/dev/null; true; } ;;
-  skin)    shift; "$me/tools/pet-skin" "$@" && { up; call dress >/dev/null; [ "$1" = off ] || { sleep .3; call act "cast own"; }; call appear; } ;;
   quit)    down ;;
   restart) down; sleep .3; up ;;
   hide)    if alive; then call act hide; fi ;;

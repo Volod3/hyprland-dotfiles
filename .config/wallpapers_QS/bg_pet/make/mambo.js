@@ -8,7 +8,7 @@ const EYE = {open: [0, 0], half: [3, 0], shut: [0, 2], joy: [1, 2], x: [3, 1], s
 const MOUTH = {none: [0, 0], smile: [1, 0], open: [2, 0], frown: [3, 0], oh: [1, 1], grin: [2, 1], wave: [3, 2], kiss: [2, 2], wide: [1, 2], cat: [3, 3]};
 // вирази з анімацій: імена з rig.js
 const ALIAS = {shut: ['shut', null], joy: ['joy', null], smile: [null, 'smile'], open: [null, 'open'], oh: [null, 'oh'], none: [null, null],
-               dizzy: ['spin', 'wave'], x: ['x', null], star: ['star', null], grin: [null, 'grin'], half: ['half', null], wide: [null, 'wide'], cat: [null, 'cat']};
+               dizzy: ['spin', 'wave'], x: ['x', null], star: ['star', null], grin: [null, 'grin'], half: ['half', null], wide: [null, 'wide'], cat: [null, 'cat'], ouch: ['x', 'wave']};
 const PHYS = [  // префікс ланцюжка → жорсткість, вага, гальмування
     [/Hair/, .16, .03, .26], [/Ear/, .5, 0, .4], [/Ribbon/, .22, .04, .3], [/Skirt/, .55, 0, .45],
     [/Tail/, .12, .025, .22], [/Mantle|Hood/, .42, .02, .4], [/Sleeve/, .5, 0, .4]];

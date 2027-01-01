@@ -8,7 +8,7 @@ const {p, end} = await page('rig.js', chrome);
 try {
   const N = want.length ? want : await p.evaluate(() => names);
   for (const m of N) {
-    const o = await p.evaluate((w, m, s) => render(w, m, s), who, m, sheet ? [0, 6, 12] : null);
+    const o = await p.evaluate((w, m, s) => render(w, m, s), who, m, sheet ? (process.env.PET_FRAMES || '0,6,12').split(',').map(Number) : null);
     const d = path.join(work, 'f_' + m); fs.rmSync(d, {recursive: true, force: true}); fs.mkdirSync(d);
     o.forEach((x, k) => fs.writeFileSync(path.join(d, String(k).padStart(3, '0') + '.png'), Buffer.from(x.split(',')[1], 'base64')));
     console.log(who, m, o.length);

@@ -16,7 +16,7 @@ Scope {
     property int page: 4
     property var titles: ["Комбінації клавіш", "Оформлення", "Ефекти та ігровий режим", "Про систему",
                           "Живлення та сон", "Екран", "Клавіатура", "Миша й тачпад", "Вікна", "Сповіщення", "Диски", "Теми",
-                          "Звук", "Мережа", "Bluetooth", "Мова, дата й час", "Віддалений доступ", "Шрифти й панель", "Підсвітка"]
+                          "Звук", "Мережа", "Bluetooth", "Мова, дата й час", "Віддалений доступ", "Шрифти й панель", "Підсвітка", "Пет"]
     property bool shown: true              // оболонка тримає вікно напоготові й лише показує / ховає
     property var subtitles: [
         "гарячі клавіші з ~/.config/hypr/hyprland.lua — лише перегляд",
@@ -37,7 +37,8 @@ Scope {
         "мова інтерфейсу, час з інтернету, часовий пояс, годинник на панелі",
         "Tailscale, автовхід, керування з телефона",
         "шрифти, розмір тексту й панелі, скло, хвилька звуку",
-        "світлодіодна стрічка: екран, колір або ефект — Hyperion"
+        "світлодіодна стрічка: екран, колір або ефект — Hyperion",
+        "Мамбо на столі: розмір, голос, характер, тема, розмова"
     ]
 
     // ── описи нових сторінок (pages/SchemaPage.qml) ──
@@ -154,6 +155,41 @@ Scope {
         { needs: "hw.battery", title: "Від батареї", icon: "\uf240", items: [
             { type: "toggle", key: "perf.ambilight_battery", label: "Вимикати без зарядки" },
             { type: "toggle", key: "eco.ambilight", label: "Вимикати в режимі економії" }
+        ]}
+    ]
+    readonly property var petSchema: [
+        { title: "Мамбо", icon: "\uf1b0", items: [
+            { type: "toggle", key: "pet.on", label: "Показувати на столі", hint: "сховати можна й з її меню (права кнопка)" },
+            { type: "slider", key: "pet.height", label: "Розмір", from: 120, to: 320, step: 10, suffix: " px" },
+            { type: "toggle", key: "pet.themed", label: "Під тему", hint: "сяйво, відтінок і колір сердечок і зірочок — з поточної теми" },
+            { type: "toggle", key: "pet.above", label: "Поверх вікон на весь екран" },
+            { type: "note", label: "Як з нею гратися", hint: "погладити — поводи мишкою по голові або клацни · кинути — потягни за тіло · сильно об край — вдариться й посидить із зірочками" }
+        ]},
+        { title: "Голос", icon: "\uf028", items: [
+            { type: "toggle", key: "pet.voice", label: "Голос" },
+            { when: ["pet.voice", "true"], type: "slider", key: "pet.volume", label: "Гучність", from: 5, to: 100, step: 5, suffix: "%" },
+            { when: ["pet.voice", "true"], type: "choice", key: "pet.chatter", label: "Муркоче сама", options: [
+                { v: "often", t: "Часто" }, { v: "normal", t: "Іноді" }, { v: "rare", t: "Рідко" }, { v: "never", t: "Ніколи" } ] }
+        ]},
+        { title: "Поведінка", icon: "\uf004", items: [
+            { type: "toggle", key: "pet.roam", label: "Гуляє сама" },
+            { when: ["pet.roam", "true"], type: "choice", key: "pet.pace", label: "Характер", options: [
+                { v: "calm", t: "Спокійна" }, { v: "normal", t: "Звичайна" }, { v: "lively", t: "Непосида" } ] },
+            { when: ["pet.roam", "true"], type: "toggle", key: "pet.fly", label: "Перелітає з вікна на вікно" },
+            { type: "toggle", key: "pet.climb", label: "Стоїть на вікнах", hint: "інакше ходить лише низом екрана" },
+            { type: "toggle", key: "pet.desks", label: "Ходить за тобою між робочими столами" },
+            { type: "slider", key: "pet.nap", label: "Засинає, якщо не чіпати", from: 0, to: 60, step: 5, suffix: " хв", zeroText: "ніколи" },
+            { type: "toggle", key: "pet.dance", label: "Танцює під музику" },
+            { when: ["pet.dance", "true"], type: "toggle", key: "pet.titles", label: "Називає пісню" }
+        ]},
+        { title: "Розмова", icon: "\uf086", items: [
+            { type: "toggle", key: "pet.mind", label: "Може говорити", hint: "локальна модель через Ollama — розмова не йде в хмару" },
+            { when: ["pet.mind", "true"], type: "toggle", key: "pet.internet", label: "Шукає в інтернеті", hint: "погода, новини, ціни" },
+            { when: ["pet.mind", "true"], type: "toggle", key: "pet.terminal", label: "Дивиться стан ПК командами", hint: "лише безпечні: df, uptime, ping…" },
+            { when: ["pet.mind", "true"], type: "button", label: "Почати розмову з чистого аркуша", text: "Забути розмову", cmd: "~/.config/wallpapers_QS/tools/pet forget" }
+        ]},
+        { title: "Кадри", icon: "\uf1b2", items: [
+            { type: "button", label: "Перемалювати Мамбо з 3D-моделі", hint: "кілька хвилин; знадобиться, якщо кадри пошкодились", text: "Перемалювати", cmd: "~/.config/wallpapers_QS/tools/pet build" }
         ]}
     ]
     readonly property var lookSchema: [
@@ -429,7 +465,7 @@ Scope {
     // ── пошук: індекс з описів сторінок (той самий файл читає лаунчер) ──
     readonly property var index: {
         const pages = [[2, effectsSchema], [4, powerSchema], [5, displaySchema], [6, keyboardSchema], [7, mouseSchema], [8, windowsSchema], [9, notifySchema],
-                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema], [18, ledSchema]]
+                       [10, disksSchema], [11, themesSchema], [12, audioSchema], [13, netSchema], [14, btSchema], [15, timeSchema], [16, remoteSchema], [17, lookSchema], [18, ledSchema], [19, petSchema]]
         const out = titles.map((t, i) => ({ n: i, t: t, p: ["Розділ"], h: [subtitles[i]] }))
         for (const [n, sc] of pages) for (const sec of sc) for (const it of sec.items || [])
             if (it.label) out.push({ n: n, t: it.label, p: [titles[n], sec.title], h: [it.hint || "", sec.title] })
@@ -617,6 +653,7 @@ Scope {
                                 { "p": 11, "icon": "\uf03e", "label": "Теми" },
                                 { "p": 1, "icon": "\uf1fc", "label": "Оформлення" },
                                 { "p": 17, "icon": "\uf031", "label": "Шрифти й панель" },
+                                { "p": 19, "icon": "\uf1b0", "label": "Пет" },
                                 { "p": 2, "icon": "\uf11b", "label": "Ефекти та ігри" },
                                 { "p": 9, "icon": "\uf0f3", "label": "Сповіщення" },
                                 { "p": 0, "icon": "\uf084", "label": "Комбінації клавіш" },
@@ -847,6 +884,7 @@ Scope {
                         Pg { n: 16; sourceComponent: Component { SchemaPage { schema: root.remoteSchema; find: root.page === 16 ? root.find : ""; live: true } } }
                         Pg { n: 17; sourceComponent: Component { SchemaPage { schema: root.lookSchema; find: root.page === 17 ? root.find : "" } } }
                         Pg { n: 18; sourceComponent: Component { SchemaPage { schema: root.ledSchema; find: root.page === 18 ? root.find : ""; live: true } } }
+                        Pg { n: 19; sourceComponent: Component { SchemaPage { schema: root.petSchema; find: root.page === 19 ? root.find : "" } } }
                         Pg { n: 3; sourceComponent: Component { SystemPage { bridge: root.br } } }
                     }
 
