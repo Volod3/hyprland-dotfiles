@@ -155,10 +155,10 @@ PanelWindow {
         wakeUp(); const again = doing === "pat"
         if (doing !== "pat" && doing && !["", "sit", "look", "walk", "joy", "wave", "talk"].includes(doing)) return
         start("pat", 2.4); sparks.burst(again ? 3 : 8, "heart")
-        if (clock - lastPat > 2) { voice.play("giggle"); note("The user petted you.") }
+        if (clock - lastPat > 4) { voice.play("giggle"); note("The user petted you.") }
         lastPat = clock
     }
-    function cheer() { wakeUp(); start("cheer", 1.5, () => start("cheer", 1.5)); voice.play("cheer"); sparks.burst(5, "star") }
+    function cheer(quiet) { wakeUp(); start("cheer", 1.5, () => start("cheer", 1.5)); if (!quiet) voice.play("cheer"); sparks.burst(5, "star") }
     function dizzy() { start("dizzy", 2.6); sparks.orbit(4, 2.6) }
     function trip() { if (!grounded) return; vx = 0; goal = null; voice.play("oops"); start("trip", 1.6, () => start("sit", 1.4)); note("You tripped and fell, then got back up.") }
     function bonk(sp) {                                     // вдарилась об край: відскакує, «ой», а внизу — зірочки
@@ -201,7 +201,7 @@ PanelWindow {
             const s = vy > 0 ? landing(fall, py) : null, y = s ? s.y : height
             if (vy > 0 && py >= y) {
                 py = y
-                if (vy > 260) { doll.now.tall = 1 - Math.min(0.24, vy / 6000); doll.now.wide = 1 + Math.min(0.2, vy / 7000); voice.play("land", Math.min(1.2, vy / 900)); knock(vy) }
+                if (vy > 260) { doll.now.tall = 1 - Math.min(0.24, vy / 6000); doll.now.wide = 1 + Math.min(0.2, vy / 7000); if (vy > 800) voice.play("land", vy / 1400); knock(vy) }
                 if (vy * b > 120) { vy *= -b; vspin = vx * 0.5; vx *= 0.75 }
                 else { const daze = bonked || Math.abs(vspin) > 420 || sp > 1500; vy = 0; vspin = 0; grounded = true; shelf = s; bonked = false; if (daze) dizzy(); else if (doing === "bonk") rest() }
             }
@@ -220,7 +220,7 @@ PanelWindow {
     function knock(v) { doll.kick(Math.min(320, v * 0.2)) }
     function think() {                                      // раз на пів секунди: чим зайнятись
         if (held || !grounded || menu.open || chat.open || mind.busy) return
-        if (clock > nextWord) { const c = of("", "chatter", [30, 150]); nextWord = clock + rnd(c[0], c[1]); if (doing !== "sleep" && c[0] < 1e5) { voice.play(Math.random() < 0.8 ? "hum" : "giggle"); doll.gasp(0.5) } }
+        if (clock > nextWord) { const c = of("", "chatter", [30, 150]); nextWord = clock + rnd(c[0], c[1]); if (doing !== "sleep" && c[0] < 1e5) { voice.play("hum"); doll.gasp(0.5) } }
         if (doing === "walk" && !goal?.quick && Math.random() < 0.006 * of("roam", "clumsy", 1)) return trip()
         if (doing) return
         const nap = of("", "napAfter", 0); if (nap > 0 && calm > nap) return deed("sleep")
@@ -331,7 +331,7 @@ PanelWindow {
     function note(text) { mind.note(text) }
     readonly property rect about: Qt.rect(px - tallness * 0.3, py - tallness, tallness * 0.6, tallness)
     Words { id: words; near: w.about; room: Qt.size(w.width, w.height) }
-    Clockwork { id: clockwork; near: w.about; raised: words.shown ? words.height + 6 : 0; room: Qt.size(w.width, w.height); onDone: { w.cheer(); voice.play("timer", 1.6); w.say(Tr.t("Час вийшов!"), 9000); Quickshell.execDetached(["notify-send", "-a", "Voltix", w.title, Tr.t("Час вийшов!")]) } }
+    Clockwork { id: clockwork; near: w.about; raised: words.shown ? words.height + 6 : 0; room: Qt.size(w.width, w.height); onDone: { w.cheer(true); voice.play("timer"); w.say(Tr.t("Час вийшов!"), 9000); Quickshell.execDetached(["notify-send", "-a", "Voltix", w.title, Tr.t("Час вийшов!")]) } }
     Menu { id: menu; items: w.of("", "menu", []); near: w.about; room: Qt.size(w.width, w.height); onPicked: it => { if (it.run) Quickshell.execDetached(["sh", "-c", it.run]); else w.deed(it.do) } }
     Chat { id: chat; near: w.about; room: Qt.size(w.width, w.height); name: w.title; onSent: t => w.ask(t); onOpenChanged: if (open) { voice.play("ask"); doll.gaze = 0 } }
     Mind {

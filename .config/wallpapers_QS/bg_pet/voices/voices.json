@@ -6,20 +6,20 @@
    "ru": "Мамбо"
   },
   "takes": {
-   "ask": 5,
+   "ask": 3,
    "bump": 2,
-   "cheer": 7,
+   "cheer": 5,
    "drop": 3,
-   "flutter": 4,
-   "giggle": 6,
-   "hello": 4,
-   "hum": 6,
-   "land": 3,
-   "oops": 3,
-   "pick": 5,
+   "flutter": 1,
+   "giggle": 5,
+   "hello": 3,
+   "hum": 4,
+   "land": 2,
+   "oops": 2,
+   "pick": 4,
    "timer": 3,
-   "whee": 3,
-   "yawn": 3
+   "whee": 2,
+   "yawn": 1
   }
  }
 }

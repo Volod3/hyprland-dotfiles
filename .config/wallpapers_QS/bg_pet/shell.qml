@@ -27,7 +27,7 @@ ShellRoot {
         g("roam"); g("windows"); g("desks"); g("music"); g("mind")
         c.height = Number(u("height", c.height || 200))
         c.volume = u("voice", true) ? Number(u("volume", Math.round((c.volume ?? 0.4) * 100))) / 100 : 0
-        c.chatter = ({ often: [15, 60], normal: [30, 150], rare: [120, 480], never: [1e6, 1e6] })[u("chatter", "normal")] || c.chatter
+        c.chatter = ({ often: [25, 90], normal: [60, 240], rare: [180, 600], never: [1e6, 1e6] })[u("chatter", "normal")] || c.chatter
         c.roam.on = u("roam", c.roam.on ?? true)
         const pace = ({ calm: [10, 40], normal: [3, 16], lively: [1.5, 7] })[u("pace", "normal")]; if (pace) c.roam.every = pace
         c.roam.fly = u("fly", true) ? (c.roam.fly ?? 0.3) : 0

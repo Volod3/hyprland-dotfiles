@@ -8,7 +8,7 @@
  "windows": { "climb": true, "stepOff": 0.25 },
  "desks": { "follow": true, "throwSpeed": 1900 },
  "music": { "dance": true, "titles": true, "beat": 520 },
- "chatter": [30, 150],
+ "chatter": [60, 240],
  "napAfter": 0,
  "menu": [
   { "text": "Погладити", "icon": "󰋑", "do": "pet" },
