@@ -94,6 +94,34 @@ def prefetch(cmds):
             _PRE[tuple(c)] = r
 
 
+def ts_login_open():
+    """Tailscale чекає входу в акаунт (NeedsLogin): запустити `tailscale up` у фоні й відкрити його посилання в браузері.
+    True — вхід потрібен (посилання відкрито або ще з'явиться), False — акаунт уже підключено."""
+    try:
+        st = json.loads(subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=5).stdout)
+    except (ValueError, OSError, subprocess.TimeoutExpired):
+        return False
+    if st.get("BackendState") != "NeedsLogin":
+        return False
+    import select
+    import time
+    p = subprocess.Popen(["tailscale", "up"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         start_new_session=True)       # лишається жити, доки не увійдеш
+    end = time.time() + 15
+    while time.time() < end:
+        if not select.select([p.stdout], [], [], 1)[0]:
+            continue
+        line = p.stdout.readline()
+        if not line:
+            break
+        m = re.search(r"https://\S+", line)
+        if m:
+            subprocess.Popen(["xdg-open", m.group(0)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            break
+    return True
+
+
 def ts_alive():
     """tailscaled не працює — не питаємо: клієнт інакше чекає 2 с на кожен виклик."""
     return subprocess.run(["pgrep", "-x", "tailscaled"], capture_output=True).returncode == 0
@@ -652,10 +680,11 @@ def cmd_get():
         ip = (tj.get("Self") or {}).get("TailscaleIPs") or [""]
         vals["remote.ts_now"] = up
         vals["remote.ts_status"] = (tx("Підключено · %s · %s") % ((tj.get("Self") or {}).get("HostName", ""), ip[0])) if up \
-            else tx("Відключено — ПК зараз не видно з телефона")
+            else (tx("Потрібно увійти в акаунт — увімкни «Tailscale зараз», відкриється браузер") if tj.get("BackendState") == "NeedsLogin"
+                  else tx("Відключено — ПК зараз не видно з телефона"))
     except ValueError:
         vals["remote.ts_now"] = False
-        vals["remote.ts_status"] = tx("Tailscale не запущено (вимкнено «Запускати разом із системою»?)")
+        vals["remote.ts_status"] = tx("Служба Tailscale не запущена — увімкни «Tailscale зараз»")
     _, ra = run([REMOTE, "status"])
     try:      # автовхід / Tailscale / SSH / Claude — справжній стан системи, а не лише записане в налаштуваннях
         vals.update({k: v for k, v in json.loads(ra).items() if k.startswith("remote.")})
@@ -743,6 +772,21 @@ def cmd_set(key, raw):
             return
     elif key == "remote.ts_now":               # підключити / відключити просто зараз (оператор — tailscale set --operator)
         on = str(raw).lower() in ("1", "true", "on")
+        if on and not ts_alive():              # служба вимкнена — без неї `tailscale up` нікуди підключатись
+            d["remote.tailscale"] = True       # вмикаємо її разом з автозапуском (remote-access-root: enable --now)
+            save(d)
+            run([REMOTE, "apply"], timeout=30)
+            import time
+            for _ in range(20):                # демон стартує не миттєво: чекаємо його сокет (до 10 с)
+                if os.path.exists("/run/tailscale/tailscaled.sock"):
+                    break
+                time.sleep(0.5)
+        if on and not ts_alive():
+            print(json.dumps({"ok": False, "error": tx("не вдалося запустити службу Tailscale")}, ensure_ascii=False))
+            return
+        if on and ts_login_open():             # акаунт не підключено — `tailscale up` чекав би вхід у браузері
+            print(json.dumps({"ok": True, "key": key, "value": str(raw), "msg": tx("Увійди в Tailscale у браузері")}, ensure_ascii=False))
+            return
         c, _ = run(["tailscale", "up" if on else "down"], timeout=30)
         if c:
             print(json.dumps({"ok": False, "error": tx("не вдалося — tailscaled не запущено?")}, ensure_ascii=False))

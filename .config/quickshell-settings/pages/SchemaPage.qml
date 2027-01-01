@@ -172,7 +172,7 @@ Item {
         id: setP
         stdout: StdioCollector {
             onStreamFinished: {
-                try { const j = JSON.parse(text); page.note = j.ok ? Tr.t("Збережено ✓") : (Tr.t("Помилка: ") + (j.error || "")) } catch (e) {}
+                try { const j = JSON.parse(text); page.note = j.ok ? (j.msg || Tr.t("Збережено ✓")) : (Tr.t("Помилка: ") + (j.error || "")) } catch (e) {}
                 noteTimer.restart()
             }
         }

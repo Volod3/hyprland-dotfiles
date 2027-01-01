@@ -1090,7 +1090,6 @@
 " (вручну до 100% один раз)": " (once to 100%, set by hand)",
 "вимкнено — увімкнеться сам, щойно запустиш гру": "off — turns on by itself as soon as you start a game",
 "Відключено — ПК зараз не видно з телефона": "Disconnected — the PC is not visible from the phone now",
-"Tailscale не запущено (вимкнено «Запускати разом із системою»?)": "Tailscale is not running (is “Start with the system” off?)",
 " · синхронізовано": " · synchronised",
 "не вдалося (немає дозволу?)": "it did not work (no permission?)",
 "час у форматі ГГ:ХХ": "the time must look like HH:MM",
@@ -1365,5 +1364,9 @@
 "Нема такого": "No such one",
 "Персонаж": "Character",
 "Персонажі ще не зібрані: tools/pet-build": "Characters are not built yet: tools/pet-build",
-"без голосу": "no voice"
+"без голосу": "no voice",
+"Служба Tailscale не запущена — увімкни «Tailscale зараз»": "The Tailscale service is not running — turn on “Tailscale now”",
+"Потрібно увійти в акаунт — увімкни «Tailscale зараз», відкриється браузер": "You need to sign in — turn on “Tailscale now” and a browser will open",
+"не вдалося запустити службу Tailscale": "could not start the Tailscale service",
+"Увійди в Tailscale у браузері": "Sign in to Tailscale in the browser"
 }
